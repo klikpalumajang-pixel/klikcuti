@@ -60,7 +60,7 @@ export default function Navbar({
           title="Status Database (Klik untuk tes ulang)"
         >
           <span className={`w-2 h-2 rounded-full ${dbStatus.connected ? 'bg-green-400' : 'bg-red-400 animate-ping'}`}></span>
-          <span className="hidden md:inline">{dbStatus.isSupabase ? 'Supabase' : 'Demo Local'}</span>
+          <span className="hidden md:inline">{dbStatus.isSupabase ? 'Supabase Cloud' : 'Demo Local'}</span>
         </button>
 
         {/* Tombol Sync DB (Khusus Admin) */}
