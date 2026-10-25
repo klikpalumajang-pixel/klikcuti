@@ -98,23 +98,6 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
 
   return (
     <div className="min-h-[100dvh] flex flex-col justify-between bg-[#1A3B2B] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:py-8">
-      {/* Tombol Status Koneksi Database di Atas */}
-      <div className="flex justify-center">
-        <button
-          type="button"
-          onClick={onCheckDb}
-          className={`px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 border shadow-lg transition active:scale-95 cursor-pointer ${
-            dbStatus?.isSupabase
-              ? 'bg-[#0d1e16] text-green-300 border-green-700'
-              : 'bg-amber-950/70 text-amber-300 border-amber-700'
-          }`}
-          title="Klik untuk cek status koneksi database"
-        >
-          <span className={`w-2.5 h-2.5 rounded-full ${dbStatus?.connected ? 'bg-green-400' : 'bg-red-400 animate-ping'}`} />
-          <span>{dbStatus?.message || 'Memeriksa Database...'}</span>
-        </button>
-      </div>
-
       {/* Bagian Tengah: Form Login & Autentikasi */}
       <div className="my-auto w-full max-w-sm mx-auto">
         {/* Logo & Judul Aplikasi */}
