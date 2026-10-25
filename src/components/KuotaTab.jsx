@@ -1,0 +1,211 @@
+import React, { useState, useEffect } from 'react'
+import {
+  CalendarDays,
+  FileEdit,
+  QrCode,
+  Info,
+  CheckCircle,
+  Clock,
+  Sparkles
+} from 'lucide-react'
+import { createQRCodeDataUrl } from '../lib/utils'
+
+export default function KuotaTab({ kuota, user, onNavigate }) {
+  const [qrDataUrl, setQrDataUrl] = useState('')
+
+  useEffect(() => {
+    let isMounted = true
+    const makeQR = async () => {
+      const qrText = `Ditandatangani secara digital oleh: ${user?.nama || 'Pegawai'} | NIP: ${user?.username} | Pengadilan Agama Lumajang | KlikCuti`
+      const url = await createQRCodeDataUrl(qrText, { width: 140 })
+      if (isMounted) setQrDataUrl(url)
+    }
+    makeQR()
+    return () => { isMounted = false }
+  }, [user])
+
+  const k = kuota || {
+    tahunBerjalan: 12,
+    sisaTahunLalu: 0,
+    sisa2TahunLalu: 0,
+    totalHak: 12,
+    diambil: 0,
+    sisa: 12,
+    kuotaBesar: 90,
+    kuotaSakit: 14,
+    kuotaMelahirkan: 90,
+    kuotaPenting: 30,
+    kuotaCLTN: 1096,
+    sisaBesar: 90,
+    sisaSakit: 14,
+    sisaMelahirkan: 90,
+    sisaPenting: 30,
+    sisaCLTN: 1096
+  }
+
+  return (
+    <div className="space-y-4 max-w-2xl mx-auto animate-fade-in">
+      {/* Header Judul */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base md:text-lg font-black text-gray-800">Informasi Kuota Cuti Anda</h2>
+          <p className="text-xs text-gray-500">Rincian sisa hak cuti tahunan & jenis cuti lainnya</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('beranda')}
+          className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-[#1A3B2B] shadow-xs active:scale-95 transition cursor-pointer"
+        >
+          ← Beranda
+        </button>
+      </div>
+
+      {/* KARTU UTAMA: TOTAL SISA CUTI TAHUNAN */}
+      <div className="bg-gradient-to-br from-[#1A3B2B] via-[#244c38] to-[#2D5A46] rounded-3xl p-5 md:p-6 text-white shadow-xl relative overflow-hidden border border-green-900/60">
+        <div className="absolute -right-8 -bottom-8 w-36 h-36 bg-white/5 rounded-full pointer-events-none blur-sm"></div>
+        <div className="absolute right-12 top-0 w-24 h-24 bg-[#B55A30]/20 rounded-full pointer-events-none blur-lg"></div>
+
+        <div className="flex justify-between items-start relative z-10">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-green-200 font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-orange-300" />
+              <span>TOTAL SISA CUTI TAHUNAN</span>
+            </div>
+            <div className="flex items-baseline gap-2 mt-2">
+              <span className="text-5xl md:text-6xl font-black text-white tracking-tight leading-none">
+                {k.sisa}
+              </span>
+              <span className="text-xs md:text-sm text-green-200 font-semibold uppercase tracking-wider">
+                Hari Kerja
+              </span>
+            </div>
+          </div>
+          <span className="bg-[#B55A30] text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-wider shadow-md">
+            Aktif
+          </span>
+        </div>
+
+        {/* Rumus Hak Cuti */}
+        <div className="mt-4 text-[11px] bg-white/10 text-green-100 px-3 py-2 rounded-xl font-mono flex items-center gap-2 border border-white/10">
+          <Info className="w-4 h-4 text-orange-300 shrink-0" />
+          <span>RUMUS: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan</span>
+        </div>
+
+        {/* Ringkasan Hak & Diambil */}
+        <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/15 text-xs">
+          <div className="bg-white/5 p-2.5 rounded-xl border border-white/10">
+            <span className="text-green-200 block text-[10px] font-bold uppercase">Total Hak Tahunan</span>
+            <span className="font-extrabold text-base text-white mt-0.5 block">{k.totalHak} Hari</span>
+          </div>
+          <div className="bg-white/5 p-2.5 rounded-xl border border-white/10">
+            <span className="text-orange-200 block text-[10px] font-bold uppercase">Total Diambil</span>
+            <span className="font-extrabold text-base text-orange-300 mt-0.5 block">{k.diambil} Hari</span>
+          </div>
+        </div>
+      </div>
+
+      {/* RINCIAN CUTI TAHUNAN */}
+      <div className="bg-white rounded-2xl p-4 md:p-5 shadow-xs border border-gray-100">
+        <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider mb-3">
+          Rincian Komponen Cuti Tahunan
+        </h3>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
+            <span className="text-[10px] text-gray-500 block font-semibold">Tahun Berjalan (n)</span>
+            <span className="text-base font-black text-gray-800 mt-1 block">
+              {k.tahunBerjalan} <span className="text-[10px] font-normal text-gray-500">Hari</span>
+            </span>
+          </div>
+          <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
+            <span className="text-[10px] text-gray-500 block font-semibold">Sisa Thn Lalu (n-1)</span>
+            <span className="text-base font-black text-gray-800 mt-1 block">
+              {k.sisaTahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span>
+            </span>
+          </div>
+          <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
+            <span className="text-[10px] text-gray-500 block font-semibold">Sisa 2 Thn Lalu (n-2)</span>
+            <span className="text-base font-black text-gray-800 mt-1 block">
+              {k.sisa2TahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* RINCIAN KUOTA CUTI LAINNYA */}
+      <div className="bg-white rounded-2xl p-4 md:p-5 shadow-xs border border-gray-100">
+        <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider mb-3">
+          Rincian Kuota Cuti Lainnya
+        </h3>
+        <div className="divide-y divide-gray-100 text-xs">
+          <div className="py-2.5 flex justify-between items-center">
+            <span className="text-gray-700 font-semibold">Cuti Sakit ({k.kuotaSakit}):</span>
+            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+              {k.sisaSakit} Hari
+            </span>
+          </div>
+          <div className="py-2.5 flex justify-between items-center">
+            <span className="text-gray-700 font-semibold">Cuti Alasan Penting ({k.kuotaPenting}):</span>
+            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+              {k.sisaPenting} Hari
+            </span>
+          </div>
+          <div className="py-2.5 flex justify-between items-center">
+            <span className="text-gray-700 font-semibold">Cuti Besar / Haji ({k.kuotaBesar}):</span>
+            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+              {k.sisaBesar} Hari
+            </span>
+          </div>
+          <div className="py-2.5 flex justify-between items-center">
+            <span className="text-gray-700 font-semibold">Cuti Melahirkan ({k.kuotaMelahirkan}):</span>
+            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+              {k.sisaMelahirkan} Hari
+            </span>
+          </div>
+          <div className="py-2.5 flex justify-between items-center">
+            <span className="text-gray-700 font-semibold">Di Luar Tanggungan Negara ({k.kuotaCLTN}):</span>
+            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+              {k.sisaCLTN} Hari
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* BARCODE TANDA TANGAN DIGITAL PEGAWAI */}
+      <div className="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 text-center">
+        <div className="inline-flex items-center gap-1.5 text-xs font-black text-gray-700 uppercase tracking-wider mb-3">
+          <QrCode className="w-4 h-4 text-[#B55A30]" />
+          <span>Tanda Tangan Digital Pegawai (QR TTE)</span>
+        </div>
+        <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200/80 inline-block shadow-inner">
+          {k.linkBarcode && k.linkBarcode.startsWith('http') ? (
+            <img
+              src={k.linkBarcode}
+              alt="Barcode Pegawai"
+              className="w-28 h-28 object-contain mx-auto"
+              onError={(e) => {
+                if (qrDataUrl) e.target.src = qrDataUrl
+              }}
+            />
+          ) : qrDataUrl ? (
+            <img src={qrDataUrl} alt="QR Digital Signature" className="w-28 h-28 object-contain mx-auto" />
+          ) : (
+            <div className="w-28 h-28 flex items-center justify-center text-gray-400 text-xs">Membuat QR...</div>
+          )}
+        </div>
+        <p className="text-[11px] text-gray-400 mt-2">
+          Terintegrasi otomatis pada Formulir Permohonan & Pemberian Cuti
+        </p>
+      </div>
+
+      {/* TOMBOL AKSI PENGAJUAN */}
+      <button
+        type="button"
+        onClick={() => onNavigate('pengajuan')}
+        className="w-full bg-[#B55A30] hover:bg-[#cf6a3b] active:bg-[#8f4422] text-white p-4 rounded-2xl font-bold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition cursor-pointer"
+      >
+        <FileEdit className="w-4 h-4" />
+        <span>Buat Pengajuan Cuti Baru</span>
+      </button>
+    </div>
+  )
+}

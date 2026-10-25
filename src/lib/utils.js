@@ -1,0 +1,132 @@
+import QRCode from 'qrcode'
+
+// Bersihkan NIP dari karakter aneh, petik, format scientific E+
+export function cleanNip(val) {
+  if (val === undefined || val === null || val === '') return ''
+  if (typeof val === 'number') {
+    return val.toLocaleString('fullwide', { useGrouping: false }).replace(/\D/g, '')
+  }
+  let str = val
+    .toString()
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\s+/g, '')
+    .replace(/^'+/, '')
+    .trim()
+
+  if (str.toLowerCase() === 'admin') return 'admin'
+
+  if (/^\d+[.,]\d+E\+\d+$/i.test(str)) {
+    let num = Number(str.replace(',', '.'))
+    if (!isNaN(num)) {
+      return num.toLocaleString('fullwide', { useGrouping: false }).replace(/\D/g, '')
+    }
+  }
+  return str.replace(/[^a-zA-Z0-9]/g, '')
+}
+
+// SHA-256 Password Hash di Browser
+export async function hashPassword(password) {
+  const cleanPass = (password || '').toString().trim()
+  if (!cleanPass) return ''
+  try {
+    const encoder = new TextEncoder()
+    const data = encoder.encode(cleanPass)
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+  } catch {
+    // Fallback sederhana jika subtle crypto tidak tersedia
+    return cleanPass
+  }
+}
+
+// Format Tanggal ke DD-MM-YYYY
+export function formatStrDate(d) {
+  if (!d) return '-'
+  if (d instanceof Date && !isNaN(d.getTime())) {
+    const day = String(d.getDate()).padStart(2, '0')
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const year = d.getFullYear()
+    return `${day}-${month}-${year}`
+  }
+  const str = String(d).trim()
+  if (str.includes('-')) {
+    const p = str.split('-')
+    if (p[0].length === 4) return `${p[2].substring(0, 2)}-${p[1]}-${p[0]}`
+    return str
+  }
+  return str
+}
+
+// Format Tanggal ke YYYY-MM-DD untuk input date HTML
+export function toInputDate(d) {
+  if (!d) return ''
+  if (d instanceof Date && !isNaN(d.getTime())) {
+    return d.toISOString().split('T')[0]
+  }
+  const str = String(d).trim()
+  const matchIso = str.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (matchIso) return matchIso[0]
+  const matchId = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/)
+  if (matchId) {
+    const day = matchId[1].padStart(2, '0')
+    const month = matchId[2].padStart(2, '0')
+    const year = matchId[3]
+    return `${year}-${month}-${day}`
+  }
+  return ''
+}
+
+// Generate Data URL Barcode / QR Code
+export async function createQRCodeDataUrl(text, options = {}) {
+  try {
+    return await QRCode.toDataURL(text || 'KlikCuti', {
+      width: options.width || 120,
+      margin: options.margin || 1,
+      color: {
+        dark: options.darkColor || '#000000',
+        light: '#ffffff'
+      }
+    })
+  } catch (err) {
+    console.error('Gagal generate QR Code:', err)
+    return ''
+  }
+}
+
+// Perhitungan Masa Kerja Presisi
+export function hitungMasaKerja(tmtStr, tglPengajuanStr, mkTahunDasar = 0, mkBulanDasar = 0) {
+  const targetDate = tglPengajuanStr ? new Date(tglPengajuanStr) : new Date()
+  let tambahanTahun = 0
+  let tambahanBulan = 0
+
+  if (tmtStr && tmtStr !== '-' && tmtStr.trim() !== '') {
+    const tmtDate = new Date(tmtStr)
+    if (!isNaN(tmtDate.getTime()) && tmtDate <= targetDate) {
+      let diffYears = targetDate.getFullYear() - tmtDate.getFullYear()
+      let diffMonths = targetDate.getMonth() - tmtDate.getMonth()
+      let diffDays = targetDate.getDate() - tmtDate.getDate()
+
+      if (diffDays < 0) diffMonths -= 1
+      if (diffMonths < 0) {
+        diffYears -= 1
+        diffMonths += 12
+      }
+      if (diffYears >= 0) {
+        tambahanTahun = diffYears
+        tambahanBulan = diffMonths
+      }
+    }
+  }
+
+  const totalBulan = Number(mkBulanDasar || 0) + tambahanBulan
+  let totalTahun = Number(mkTahunDasar || 0) + tambahanTahun + Math.floor(totalBulan / 12)
+  let sisaBulan = totalBulan % 12
+
+  if (totalTahun < 0) {
+    totalTahun = 0
+    sisaBulan = 0
+  }
+
+  return `${totalTahun} Tahun ${sisaBulan} Bulan`
+}

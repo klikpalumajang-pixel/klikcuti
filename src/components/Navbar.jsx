@@ -1,0 +1,102 @@
+import React from 'react'
+import { Menu, RefreshCw, LogOut, ShieldCheck, Database } from 'lucide-react'
+
+export default function Navbar({
+  user,
+  dbStatus,
+  onCheckDb,
+  onLogout,
+  onToggleSidebar,
+  onSyncDb
+}) {
+  const isAdmin = user?.role === 'admin'
+  const inisial = (user?.nama || 'P').charAt(0).toUpperCase()
+
+  return (
+    <header className="bg-[#1A3B2B] text-white px-4 py-3 md:py-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] flex justify-between items-center shadow-lg relative z-40 shrink-0 border-b border-green-900/50">
+      <div className="flex items-center gap-3 overflow-hidden">
+        {/* Tombol Sidebar Desktop & Mobile */}
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          className="p-2 bg-[#2D5A46] hover:bg-[#386c55] active:scale-95 rounded-xl transition text-white shrink-0"
+          title="Toggle Sidebar Menu"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
+        {/* Logo & Judul */}
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center">
+            <img
+              src="/logo-aplikasi.png"
+              alt="Logo KlikCuti"
+              className="w-full h-full object-contain drop-shadow"
+              onError={(e) => {
+                e.target.src = '/logo_aplikasi.png'
+              }}
+            />
+          </div>
+          <div>
+            <h1 className="text-base md:text-lg font-black tracking-wide leading-none text-white">KlikCuti</h1>
+            <p className="text-[10px] text-green-200/90 font-medium hidden sm:block tracking-wide mt-1">
+              Kanal Layanan Informasi Kepegawaian untuk Cuti
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Bagian Kanan Header */}
+      <div className="flex items-center gap-2 md:gap-3">
+        {/* Status Database Badge */}
+        <button
+          type="button"
+          onClick={onCheckDb}
+          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border shadow-sm transition active:scale-95 ${
+            dbStatus.isSupabase
+              ? 'bg-[#0d1e16] text-green-300 border-green-700/60'
+              : 'bg-amber-950/40 text-amber-300 border-amber-700/50'
+          }`}
+          title="Status Database (Klik untuk tes ulang)"
+        >
+          <span className={`w-2 h-2 rounded-full ${dbStatus.connected ? 'bg-green-400' : 'bg-red-400 animate-ping'}`}></span>
+          <span className="hidden md:inline">{dbStatus.isSupabase ? 'Supabase' : 'Demo Local'}</span>
+        </button>
+
+        {/* Tombol Sync DB (Khusus Admin) */}
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={onSyncDb}
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#B55A30] hover:bg-[#cf6a3b] active:scale-95 text-white text-xs font-bold rounded-xl shadow transition"
+            title="Sinkronisasi Data"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Sync</span>
+          </button>
+        )}
+
+        {/* Info Pegawai & Avatar */}
+        <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+          <div className="text-right hidden sm:block">
+            <p className="text-xs font-extrabold text-white leading-tight truncate max-w-[160px]">{user?.nama}</p>
+            <p className="text-[10px] text-green-300/80 font-mono leading-none">{isAdmin ? 'Super Admin' : `NIP. ${user?.username}`}</p>
+          </div>
+          <div className="w-8 h-8 rounded-full bg-[#B55A30] flex items-center justify-center text-white font-black text-xs shadow-md border-2 border-orange-300">
+            {inisial}
+          </div>
+        </div>
+
+        {/* Tombol Logout Pojok Kanan */}
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex p-2 bg-red-600/90 hover:bg-red-700 active:scale-95 text-white rounded-xl transition items-center justify-center shadow cursor-pointer"
+          title="Keluar Akun"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
+      </div>
+    </header>
+  )
+}

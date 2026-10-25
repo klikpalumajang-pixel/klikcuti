@@ -1,0 +1,1370 @@
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
+import { cleanNip, hashPassword, formatStrDate, hitungMasaKerja } from '../lib/utils'
+
+// ============================================================================
+// INITIAL SEED DATA UNTUK LOCAL STORAGE FALLBACK (JIKA SUPABASE BELUM DIISI)
+// ============================================================================
+const DEFAULT_HASH_123456 = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
+
+const INITIAL_PEGAWAI = [
+  {
+    nip: '197805142006041014',
+    nama_pegawai: 'Achmad Chozin, S.H.',
+    no_wa: '081234567890',
+    jabatan: 'Sekretaris',
+    golongan: 'IV/a',
+    unit_kerja: 'Pengadilan Agama Lumajang',
+    link_barcode_ttd: '',
+    jenis_kepegawaian: 'PNS',
+    status: 'Aktif'
+  },
+  {
+    nip: '199411262019032008',
+    nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.',
+    no_wa: '081398765432',
+    jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda',
+    golongan: 'III/c',
+    unit_kerja: 'Pengadilan Agama Lumajang',
+    link_barcode_ttd: '',
+    jenis_kepegawaian: 'PNS',
+    status: 'Aktif'
+  },
+  {
+    nip: '197011061994032004',
+    nama_pegawai: 'Mas Khabibah Nur, S.H.',
+    no_wa: '081287654321',
+    jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana',
+    golongan: 'IV/a',
+    unit_kerja: 'Pengadilan Agama Lumajang',
+    link_barcode_ttd: '',
+    jenis_kepegawaian: 'PNS',
+    status: 'Aktif'
+  },
+  {
+    nip: '199001012022031005',
+    nama_pegawai: 'Budi Santoso, S.Kom.',
+    no_wa: '085712345678',
+    jabatan: 'Pranata Komputer Ahli Pertama',
+    golongan: 'III/a',
+    unit_kerja: 'Pengadilan Agama Lumajang',
+    link_barcode_ttd: '',
+    jenis_kepegawaian: 'PNS',
+    status: 'Aktif'
+  }
+]
+
+const INITIAL_USERS = [
+  { username: 'admin', password: DEFAULT_HASH_123456, role: 'admin' },
+  { username: '197805142006041014', password: DEFAULT_HASH_123456, role: 'pegawai' },
+  { username: '199411262019032008', password: DEFAULT_HASH_123456, role: 'pegawai' },
+  { username: '197011061994032004', password: DEFAULT_HASH_123456, role: 'pegawai' },
+  { username: '199001012022031005', password: DEFAULT_HASH_123456, role: 'pegawai' }
+]
+
+const INITIAL_MASA_KERJA = [
+  { nip: '197805142006041014', nama_pegawai: 'Achmad Chozin, S.H.', masa_kerja_tahun: 18, masa_kerja_bulan: 2, tmt: '2006-04-01' },
+  { nip: '199411262019032008', nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.', masa_kerja_tahun: 5, masa_kerja_bulan: 9, tmt: '2019-03-01' },
+  { nip: '197011061994032004', nama_pegawai: 'Mas Khabibah Nur, S.H.', masa_kerja_tahun: 30, masa_kerja_bulan: 4, tmt: '1994-03-01' },
+  { nip: '199001012022031005', nama_pegawai: 'Budi Santoso, S.Kom.', masa_kerja_tahun: 2, masa_kerja_bulan: 6, tmt: '2022-03-01' }
+]
+
+const INITIAL_MASTER_CUTI = [
+  { nip: '197805142006041014', nama_pegawai: 'Achmad Chozin, S.H.', n: 12, n_1: 6, n_2: 0, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 2, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 },
+  { nip: '199411262019032008', nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.', n: 12, n_1: 4, n_2: 2, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 },
+  { nip: '197011061994032004', nama_pegawai: 'Mas Khabibah Nur, S.H.', n: 12, n_1: 3, n_2: 0, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 },
+  { nip: '199001012022031005', nama_pegawai: 'Budi Santoso, S.Kom.', n: 12, n_1: 0, n_2: 0, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 }
+]
+
+const INITIAL_MASTER_LIBUR = [
+  { id: 1, tanggal_libur: '2026-01-01', keterangan: 'Tahun Baru 2026 Masehi' },
+  { id: 2, tanggal_libur: '2026-02-17', keterangan: 'Tahun Baru Imlek 2577' },
+  { id: 3, tanggal_libur: '2026-03-20', keterangan: 'Hari Raya Idul Fitri 1447 H' },
+  { id: 4, tanggal_libur: '2026-03-21', keterangan: 'Hari Raya Idul Fitri 1447 H' },
+  { id: 5, tanggal_libur: '2026-03-23', keterangan: 'Cuti Bersama Idul Fitri 1447 H' },
+  { id: 6, tanggal_libur: '2026-05-01', keterangan: 'Hari Buruh Internasional' },
+  { id: 7, tanggal_libur: '2026-08-17', keterangan: 'Hari Kemerdekaan RI' }
+]
+
+const INITIAL_PETUGAS_CUTI = [
+  { id: 1, nip: '197011061994032004', nama_pegawai: 'Mas Khabibah Nur, S.H.', jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana' },
+  { id: 2, nip: '199411262019032008', nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.', jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda' }
+]
+
+const INITIAL_ATASAN_PNS = [
+  { id: 1, nama_pegawai: 'Dra. Nur Baiti, M.H. (Wakil Ketua)', nip: '196810231994032001' },
+  { id: 2, nama_pegawai: 'Kholid Darmawan, S.H., M.H. (Panitera)', nip: '197607122001121002' },
+  { id: 3, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
+]
+
+const INITIAL_ATASAN_PPPK = [
+  { id: 1, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' },
+  { id: 2, nama_pegawai: 'Kholid Darmawan, S.H., M.H. (Panitera)', nip: '197607122001121002' }
+]
+
+const INITIAL_PEMBERI_CUTI = [
+  { id: 1, nama_pegawai: 'Drs. H. Faiq, M.H. (Ketua)', nip: '196603121992031003' },
+  { id: 2, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
+]
+
+const INITIAL_PENGAJUAN = [
+  {
+    id_cuti: 'CT-1729812001000',
+    tanggal_pengajuan: '2026-10-20',
+    nip: '197805142006041014',
+    mulai: '2026-11-02',
+    sampai: '2026-11-03',
+    lama_cuti: 2,
+    jenis_cuti: 'Tahunan',
+    alasan: 'Keperluan keluarga di luar kota',
+    alamat_cuti: 'Jl. Ahmad Yani No. 45, Malang',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-10-21',
+    catatan_approval: 'Disetujui sesuai permohonan',
+    no_hp: '081234567890',
+    nama_atasan: 'Dra. Nur Baiti, M.H. (Wakil Ketua)',
+    nip_atasan: '196810231994032001',
+    tanggal_disetujui_atasan: '2026-10-21',
+    nama_pemberi_cuti: 'Drs. H. Faiq, M.H. (Ketua)',
+    nip_pemberi_cuti: '196603121992031003',
+    tanggal_disetujui_pemberi_cuti: '2026-10-21',
+    no_surat: 'W13-A8/123/KP5.3/X/2026'
+  }
+]
+
+// LocalStorage Persistence Helpers
+function getLocal(key, defaultData) {
+  try {
+    const raw = localStorage.getItem(`klikcuti_${key}`)
+    if (raw) return JSON.parse(raw)
+  } catch (e) {
+    console.error(e)
+  }
+  return defaultData
+}
+
+function setLocal(key, data) {
+  try {
+    localStorage.setItem(`klikcuti_${key}`, JSON.stringify(data))
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+// Inisialisasi awal localStorage
+function initLocalDb() {
+  if (!localStorage.getItem('klikcuti_pegawai')) setLocal('pegawai', INITIAL_PEGAWAI)
+  if (!localStorage.getItem('klikcuti_users')) setLocal('users', INITIAL_USERS)
+  if (!localStorage.getItem('klikcuti_masa_kerja')) setLocal('masa_kerja', INITIAL_MASA_KERJA)
+  if (!localStorage.getItem('klikcuti_master_cuti')) setLocal('master_cuti', INITIAL_MASTER_CUTI)
+  if (!localStorage.getItem('klikcuti_master_libur')) setLocal('master_libur', INITIAL_MASTER_LIBUR)
+  if (!localStorage.getItem('klikcuti_petugas_cuti')) setLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
+  if (!localStorage.getItem('klikcuti_atasan_pns')) setLocal('atasan_pns', INITIAL_ATASAN_PNS)
+  if (!localStorage.getItem('klikcuti_atasan_pppk')) setLocal('atasan_pppk', INITIAL_ATASAN_PPPK)
+  if (!localStorage.getItem('klikcuti_pemberi_cuti')) setLocal('pemberi_cuti', INITIAL_PEMBERI_CUTI)
+  if (!localStorage.getItem('klikcuti_pengajuan_cuti')) setLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+}
+
+initLocalDb()
+
+// ============================================================================
+// STATUS KONEKSI DATABASE
+// ============================================================================
+export async function checkDatabaseConnection() {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase.from('pegawai').select('nip').limit(1)
+      if (error) throw error
+      return {
+        isSupabase: true,
+        connected: true,
+        message: '🟢 Supabase Cloud Terhubung'
+      }
+    } catch (err) {
+      return {
+        isSupabase: true,
+        connected: false,
+        message: `🔴 Supabase Error: ${err.message || 'Koneksi gagal'}`
+      }
+    }
+  }
+
+  return {
+    isSupabase: false,
+    connected: true,
+    message: '🟡 Mode Demo / Mock Database Lokal (Masukkan URL Supabase di .env)'
+  }
+}
+
+// ============================================================================
+// AUTENTIKASI: LOGIN, REGISTER, FORGOT PASSWORD
+// ============================================================================
+export async function loginUser(username, password) {
+  const cleanU = cleanNip(username).toLowerCase()
+  const cleanP = (password || '').toString().trim()
+  const hashedInput = await hashPassword(cleanP)
+
+  if (isSupabaseConfigured()) {
+    try {
+      // 1. Cek tabel users
+      const { data: userRows, error } = await supabase
+        .from('users')
+        .select('*')
+        .ilike('username', cleanU)
+
+      if (error) throw error
+
+      if (userRows && userRows.length > 0) {
+        const user = userRows[0]
+        const isMatch =
+          user.password === hashedInput ||
+          user.password === cleanP ||
+          (user.password === '' && cleanP === '123456')
+
+        if (isMatch) {
+          // Ambil nama & jabatan
+          let nama = user.username === 'admin' ? 'Administrator Sistem' : user.username
+          let jabatan = user.role === 'admin' ? 'Super Admin' : 'Pegawai'
+          let linkBarcode = ''
+
+          if (user.username !== 'admin') {
+            const { data: pegData } = await supabase
+              .from('pegawai')
+              .select('*')
+              .eq('nip', user.username)
+              .maybeSingle()
+
+            if (pegData) {
+              nama = pegData.nama_pegawai || nama
+              jabatan = pegData.jabatan || jabatan
+              linkBarcode = pegData.link_barcode_ttd || ''
+              if (['non aktif', 'mutasi'].includes((pegData.status || '').toLowerCase())) {
+                return { success: false, message: `Akun Anda berstatus ${pegData.status}. Akses ditolak.` }
+              }
+            }
+          }
+
+          return {
+            success: true,
+            user: {
+              username: user.username,
+              role: user.role || 'pegawai',
+              nama,
+              jabatan,
+              linkBarcode
+            }
+          }
+        }
+      }
+
+      // Jika user admin pertama kali dan belum ada di tabel users
+      if (cleanU === 'admin' && cleanP === '123456') {
+        await supabase.from('users').upsert({ username: 'admin', password: hashedInput, role: 'admin' })
+        return {
+          success: true,
+          user: {
+            username: 'admin',
+            role: 'admin',
+            nama: 'Administrator Sistem',
+            jabatan: 'Super Admin',
+            linkBarcode: ''
+          }
+        }
+      }
+
+      return { success: false, message: 'NIP atau Password salah! (Default PIN baru: 123456)' }
+    } catch (err) {
+      return { success: false, message: `Error Database Supabase: ${err.message}` }
+    }
+  }
+
+  // --- LOCAL FALLBACK ---
+  const users = getLocal('users', INITIAL_USERS)
+  const user = users.find(u => cleanNip(u.username).toLowerCase() === cleanU)
+
+  if (user) {
+    const isMatch =
+      user.password === hashedInput ||
+      user.password === cleanP ||
+      (cleanP === '123456' && (user.password === DEFAULT_HASH_123456 || user.password === '123456'))
+
+    if (isMatch) {
+      const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
+      const peg = pegList.find(p => cleanNip(p.nip).toLowerCase() === cleanU)
+
+      return {
+        success: true,
+        user: {
+          username: user.username,
+          role: user.role || 'pegawai',
+          nama: peg ? peg.nama_pegawai : (user.username === 'admin' ? 'Administrator Sistem' : user.username),
+          jabatan: peg ? peg.jabatan : (user.role === 'admin' ? 'Super Admin' : 'Pegawai'),
+          linkBarcode: peg ? peg.link_barcode_ttd : ''
+        }
+      }
+    }
+  }
+
+  if (cleanU === 'admin' && cleanP === '123456') {
+    return {
+      success: true,
+      user: {
+        username: 'admin',
+        role: 'admin',
+        nama: 'Administrator Sistem',
+        jabatan: 'Super Admin',
+        linkBarcode: ''
+      }
+    }
+  }
+
+  return { success: false, message: 'NIP atau Password salah. (Gunakan PIN default: 123456)' }
+}
+
+export async function registerUser(nip, password) {
+  const cleanN = cleanNip(nip)
+  const cleanP = (password || '').toString().trim()
+  if (!cleanN || cleanP.length !== 6 || isNaN(cleanP)) {
+    return { success: false, message: 'NIP wajib diisi dan PIN harus 6 angka!' }
+  }
+
+  const hashedPass = await hashPassword(cleanP)
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: peg, error: pegErr } = await supabase
+        .from('pegawai')
+        .select('*')
+        .eq('nip', cleanN)
+        .maybeSingle()
+
+      if (pegErr) throw pegErr
+      if (!peg) {
+        return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
+      }
+
+      const { error: userErr } = await supabase
+        .from('users')
+        .upsert({ username: cleanN, password: hashedPass, role: 'pegawai' }, { onConflict: 'username' })
+
+      if (userErr) throw userErr
+      return { success: true, message: 'Daftar akun berhasil! Silakan masuk dengan PIN Anda.' }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
+  const peg = pegList.find(p => cleanNip(p.nip) === cleanN)
+  if (!peg) {
+    return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
+  }
+
+  const users = getLocal('users', [])
+  const existingIdx = users.findIndex(u => cleanNip(u.username) === cleanN)
+  if (existingIdx > -1) {
+    users[existingIdx].password = hashedPass
+  } else {
+    users.push({ username: cleanN, password: hashedPass, role: 'pegawai' })
+  }
+  setLocal('users', users)
+  return { success: true, message: 'Daftar akun berhasil! Silakan masuk dengan PIN Anda.' }
+}
+
+export async function forgotPasswordUser(nip, password, verifikasiWa = '') {
+  const cleanN = cleanNip(nip)
+  const cleanP = (password || '').toString().trim()
+  if (!cleanN || cleanP.length !== 6 || isNaN(cleanP)) {
+    return { success: false, message: 'NIP wajib diisi dan PIN baru harus 6 angka!' }
+  }
+
+  const hashedPass = await hashPassword(cleanP)
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: peg } = await supabase.from('pegawai').select('*').eq('nip', cleanN).maybeSingle()
+      if (!peg) return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
+
+      // Opsional validasi 4 digit WA jika diisi
+      if (verifikasiWa && peg.no_wa) {
+        const waClean = peg.no_wa.replace(/\D/g, '')
+        if (!waClean.endsWith(verifikasiWa.trim())) {
+          return { success: false, message: '4 digit nomor WhatsApp verifikasi tidak cocok.' }
+        }
+      }
+
+      await supabase.from('users').upsert({ username: cleanN, password: hashedPass, role: 'pegawai' }, { onConflict: 'username' })
+      return { success: true, message: 'PIN berhasil diubah! Silakan masuk ke aplikasi.' }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
+  const peg = pegList.find(p => cleanNip(p.nip) === cleanN)
+  if (!peg) return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
+
+  const users = getLocal('users', [])
+  const existingIdx = users.findIndex(u => cleanNip(u.username) === cleanN)
+  if (existingIdx > -1) {
+    users[existingIdx].password = hashedPass
+  } else {
+    users.push({ username: cleanN, password: hashedPass, role: 'pegawai' })
+  }
+  setLocal('users', users)
+  return { success: true, message: 'PIN berhasil diperbarui. Silakan login.' }
+}
+
+// ============================================================================
+// KUOTA CUTI PEGAWAI (LENGKAP TAHUNAN & LAINNYA)
+// ============================================================================
+export async function getInfoCuti(nip) {
+  const cleanN = cleanNip(nip)
+
+  let rowCuti = null
+  let linkBarcode = ''
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: cutiData } = await supabase
+        .from('master_cuti')
+        .select('*')
+        .eq('nip', cleanN)
+        .maybeSingle()
+
+      rowCuti = cutiData
+
+      const { data: pegData } = await supabase
+        .from('pegawai')
+        .select('link_barcode_ttd')
+        .eq('nip', cleanN)
+        .maybeSingle()
+
+      if (pegData) linkBarcode = pegData.link_barcode_ttd || ''
+    } catch (e) {
+      console.error(e)
+    }
+  } else {
+    const listCuti = getLocal('master_cuti', INITIAL_MASTER_CUTI)
+    rowCuti = listCuti.find(c => cleanNip(c.nip) === cleanN)
+    const listPeg = getLocal('pegawai', INITIAL_PEGAWAI)
+    const peg = listPeg.find(p => cleanNip(p.nip) === cleanN)
+    if (peg) linkBarcode = peg.link_barcode_ttd || ''
+  }
+
+  // Nilai default jika belum ada di tabel
+  const n_murni = rowCuti ? Number(rowCuti.n ?? 12) : 12
+  const n1_murni = rowCuti ? Number(rowCuti.n_1 ?? 0) : 0
+  const n2_murni = rowCuti ? Number(rowCuti.n_2 ?? 0) : 0
+
+  const dN = rowCuti ? Number(rowCuti.diambil_n ?? 0) : 0
+  const dN1 = rowCuti ? Number(rowCuti.diambil_n_1 ?? 0) : 0
+  const dN2 = rowCuti ? Number(rowCuti.diambil_n_2 ?? 0) : 0
+
+  const kuotaBesar = rowCuti ? Number(rowCuti.kuota_besar ?? 90) : 90
+  const kuotaSakit = rowCuti ? Number(rowCuti.kuota_sakit ?? 14) : 14
+  const kuotaMelahirkan = rowCuti ? Number(rowCuti.kuota_melahirkan ?? 90) : 90
+  const kuotaPenting = rowCuti ? Number(rowCuti.kuota_penting ?? 30) : 30
+  const kuotaCLTN = rowCuti ? Number(rowCuti.kuota_cltn ?? 1096) : 1096
+
+  const dBesar = rowCuti ? Number(rowCuti.diambil_besar ?? 0) : 0
+  const dSakit = rowCuti ? Number(rowCuti.diambil_sakit ?? 0) : 0
+  const dMelahirkan = rowCuti ? Number(rowCuti.diambil_melahirkan ?? 0) : 0
+  const dPenting = rowCuti ? Number(rowCuti.diambil_penting ?? 0) : 0
+  const dCLTN = rowCuti ? Number(rowCuti.diambil_cltn ?? 0) : 0
+
+  // Rumus: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan
+  const totalHak = n2_murni + n1_murni + n_murni
+  const totalDiambil = dN2 + dN1 + dN
+  const totalSisa = Math.max(0, totalHak - totalDiambil)
+
+  return {
+    tahunBerjalan: n_murni,
+    sisaTahunLalu: n1_murni,
+    sisa2TahunLalu: n2_murni,
+    hakN: n_murni,
+    hakN1: n1_murni,
+    hakN2: n2_murni,
+    totalHak,
+    diambil: totalDiambil,
+    sisa: totalSisa,
+    kuotaBesar,
+    kuotaSakit,
+    kuotaMelahirkan,
+    kuotaPenting,
+    kuotaCLTN,
+    sisaBesar: Math.max(0, kuotaBesar - dBesar),
+    sisaSakit: Math.max(0, kuotaSakit - dSakit),
+    sisaMelahirkan: Math.max(0, kuotaMelahirkan - dMelahirkan),
+    sisaPenting: Math.max(0, kuotaPenting - dPenting),
+    sisaCLTN: Math.max(0, kuotaCLTN - dCLTN),
+    linkBarcode
+  }
+}
+
+// ============================================================================
+// DATA PEGAWAI UNTUK FORM PENGAJUAN
+// ============================================================================
+export async function getFormDataPengajuan(nip, tglPengajuan) {
+  const cleanN = cleanNip(nip)
+  let peg = null
+  let mkRow = null
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: p } = await supabase.from('pegawai').select('*').eq('nip', cleanN).maybeSingle()
+      peg = p
+      const { data: m } = await supabase.from('masa_kerja').select('*').eq('nip', cleanN).maybeSingle()
+      mkRow = m
+    } catch (e) {
+      console.error(e)
+    }
+  } else {
+    const listPeg = getLocal('pegawai', INITIAL_PEGAWAI)
+    peg = listPeg.find(p => cleanNip(p.nip) === cleanN)
+    const listMk = getLocal('masa_kerja', INITIAL_MASA_KERJA)
+    mkRow = listMk.find(m => cleanNip(m.nip) === cleanN)
+  }
+
+  if (!peg) return null
+
+  const masaKerjaFormatted = hitungMasaKerja(
+    mkRow?.tmt,
+    tglPengajuan,
+    mkRow?.masa_kerja_tahun || 0,
+    mkRow?.masa_kerja_bulan || 0
+  )
+
+  return {
+    nip: peg.nip,
+    nama: peg.nama_pegawai,
+    hp: peg.no_wa || '',
+    jabatan: peg.jabatan || 'Pegawai',
+    golongan: peg.golongan || '-',
+    unit: peg.unit_kerja || 'Pengadilan Agama Lumajang',
+    jenis_kepegawaian: (peg.jenis_kepegawaian || 'PNS').toUpperCase(),
+    mk: masaKerjaFormatted,
+    linkBarcode: peg.link_barcode_ttd || ''
+  }
+}
+
+// ============================================================================
+// PERHITUNGAN HARI KERJA (EKSKLUD SABTU, MINGGU, DAN HARI LIBUR NASIONAL)
+// ============================================================================
+export async function hitungLamaCuti(startStr, endStr) {
+  if (!startStr || !endStr) return 0
+  const start = new Date(startStr)
+  const end = new Date(endStr)
+  start.setHours(0, 0, 0, 0)
+  end.setHours(0, 0, 0, 0)
+
+  if (end < start) return 0
+
+  let liburList = []
+  if (isSupabaseConfigured()) {
+    try {
+      const { data } = await supabase.from('master_libur').select('tanggal_libur')
+      if (data) liburList = data.map(d => d.tanggal_libur)
+    } catch (e) {
+      console.error(e)
+    }
+  } else {
+    const list = getLocal('master_libur', INITIAL_MASTER_LIBUR)
+    liburList = list.map(l => l.tanggal_libur)
+  }
+
+  let count = 0
+  let cur = new Date(start)
+
+  while (cur <= end) {
+    const day = cur.getDay()
+    const isoDate = cur.toISOString().split('T')[0]
+    // 0 = Minggu, 6 = Sabtu
+    if (day !== 0 && day !== 6 && !liburList.includes(isoDate)) {
+      count++
+    }
+    cur.setDate(cur.getDate() + 1)
+  }
+
+  return count
+}
+
+// ============================================================================
+// DAFTAR ATASAN & PEJABAT
+// ============================================================================
+export async function getOptionsPersetujuan() {
+  if (isSupabaseConfigured()) {
+    try {
+      const [{ data: pns }, { data: pppk }, { data: pejabat }] = await Promise.all([
+        supabase.from('atasan_pns').select('nama_pegawai, nip'),
+        supabase.from('atasan_pppk').select('nama_pegawai, nip'),
+        supabase.from('pemberi_cuti').select('nama_pegawai, nip')
+      ])
+
+      return {
+        atasanPNS: pns?.map(i => ({ nama: i.nama_pegawai, nip: i.nip })) || [],
+        atasanPPPK: pppk?.map(i => ({ nama: i.nama_pegawai, nip: i.nip })) || [],
+        pejabat: pejabat?.map(i => ({ nama: i.nama_pegawai, nip: i.nip })) || []
+      }
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
+  return {
+    atasanPNS: getLocal('atasan_pns', INITIAL_ATASAN_PNS).map(i => ({ nama: i.nama_pegawai, nip: i.nip })),
+    atasanPPPK: getLocal('atasan_pppk', INITIAL_ATASAN_PPPK).map(i => ({ nama: i.nama_pegawai, nip: i.nip })),
+    pejabat: getLocal('pemberi_cuti', INITIAL_PEMBERI_CUTI).map(i => ({ nama: i.nama_pegawai, nip: i.nip }))
+  }
+}
+
+// ============================================================================
+// NOTIFIKASI WA UNTUK PEJABAT SDM
+// ============================================================================
+export async function getKontakPejabatSDM() {
+  let pegList = []
+  if (isSupabaseConfigured()) {
+    try {
+      const { data } = await supabase.from('pegawai').select('*').neq('status', 'Non Aktif')
+      if (data && data.length > 0) pegList = data
+    } catch (e) {
+      console.error(e)
+    }
+  } else {
+    pegList = getLocal('pegawai', [])
+  }
+
+  const penerima = []
+  for (const peg of pegList) {
+    const jab = (peg.jabatan || '').toLowerCase()
+    const rawWa = (peg.no_wa || peg.hp || peg.telepon || '').toString().trim()
+    const cleanWa = rawWa.replace(/\D/g, '')
+    const formatWa = cleanWa.startsWith('0') ? '62' + cleanWa.slice(1) : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
+
+    if (!formatWa || formatWa.length < 9) continue
+
+    if (jab.includes('analis sumber daya manusia') || jab.includes('analis sdm')) {
+      penerima.push({ jabatan: 'Analis SDMA Ahli Muda', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
+    } else if (jab === 'sekretaris' || (jab.startsWith('sekretaris') && !jab.includes('sub bagian'))) {
+      penerima.push({ jabatan: 'Sekretaris', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
+    }
+  }
+
+  // Fallback jika belum ada kontak di database
+  if (penerima.length === 0) {
+    penerima.push(
+      { jabatan: 'Analis SDMA Ahli Muda', nama: 'Nindyra Ayu Sagita, S.Sos.', noHp: '6281234567890' },
+      { jabatan: 'Sekretaris', nama: 'Achmad Chozin, S.H.', noHp: '6281234567891' }
+    )
+  }
+
+  return penerima
+}
+
+// ============================================================================
+// SUBMIT PENGAJUAN CUTI
+// ============================================================================
+export async function submitPengajuanCuti(payload) {
+  const cleanN = cleanNip(payload.nip)
+  const lama = await hitungLamaCuti(payload.mulai, payload.sampai)
+  const lamaFinal = lama > 0 ? lama : (parseInt(payload.lama, 10) || 0)
+
+  if (lamaFinal <= 0) {
+    return { success: false, message: 'Lama cuti minimal 1 hari kerja (Pastikan tanggal bukan hari libur).' }
+  }
+
+  // 1. Cek Kuota
+  const infoKuota = await getInfoCuti(cleanN)
+  const jenisLower = (payload.jenis || '').toLowerCase()
+  let sisaTersedia = 9999
+
+  if (jenisLower.includes('tahunan')) sisaTersedia = infoKuota.sisa
+  else if (jenisLower.includes('sakit')) sisaTersedia = infoKuota.sisaSakit
+  else if (jenisLower.includes('penting')) sisaTersedia = infoKuota.sisaPenting
+  else if (jenisLower.includes('besar')) sisaTersedia = infoKuota.sisaBesar
+  else if (jenisLower.includes('melahirkan')) sisaTersedia = infoKuota.sisaMelahirkan
+  else if (jenisLower.includes('tanggungan')) sisaTersedia = infoKuota.sisaCLTN
+
+  if (lamaFinal > sisaTersedia) {
+    return {
+      success: false,
+      message: `Jumlah hari pengajuan (${lamaFinal} hari) melebihi sisa kuota Cuti ${payload.jenis} Anda (${sisaTersedia} hari).`
+    }
+  }
+
+  const idCuti = `CT-${Date.now()}`
+  const dataInsert = {
+    id_cuti: idCuti,
+    tanggal_pengajuan: payload.tglPengajuan || new Date().toISOString().split('T')[0],
+    nip: cleanN,
+    mulai: payload.mulai,
+    sampai: payload.sampai,
+    lama_cuti: lamaFinal,
+    jenis_cuti: payload.jenis,
+    alasan: payload.alasan,
+    alamat_cuti: payload.alamat,
+    formulir: payload.form || 'PNS',
+    lampiran_file: payload.fileBase64 ? `Lampiran-${idCuti}` : '',
+    status_approval: 'Menunggu',
+    no_hp: payload.hp || '',
+    nama_atasan: payload.namaAtasan || '',
+    nip_atasan: cleanNip(payload.nipAtasan || ''),
+    nama_pemberi_cuti: payload.namaPejabat || '',
+    nip_pemberi_cuti: cleanNip(payload.nipPejabat || '')
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase.from('pengajuan_cuti').insert([dataInsert])
+      if (error) throw error
+    } catch (err) {
+      return { success: false, message: `Gagal menyimpan ke Supabase: ${err.message}` }
+    }
+  } else {
+    const list = getLocal('pengajuan_cuti', [])
+    list.unshift(dataInsert)
+    setLocal('pengajuan_cuti', list)
+  }
+
+  // Siapkan data pesan WhatsApp
+  const penerimaWa = await getKontakPejabatSDM()
+  const pesanWa =
+    `🔔 *NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*\n` +
+    `_Pengadilan Agama Lumajang_\n\n` +
+    `Assalamu'alaikum Wr. Wb.\n` +
+    `Diberitahukan bahwa terdapat pengajuan permohonan cuti baru:\n\n` +
+    `👤 *Atas Nama:* ${payload.nama}\n` +
+    `🆔 *NIP:* ${cleanN}\n` +
+    `📋 *Jenis Cuti:* Cuti ${payload.jenis}\n` +
+    `⏳ *Lama Cuti:* ${lamaFinal} Hari Kerja\n` +
+    `📅 *Pelaksanaan:* ${formatStrDate(payload.mulai)} s/d ${formatStrDate(payload.sampai)}\n\n` +
+    `Mohon berkenan untuk melakukan verifikasi pada aplikasi KlikCuti. Terima kasih.`
+
+  return {
+    success: true,
+    message: 'Permohonan cuti berhasil diajukan!',
+    penerimaWa,
+    pesanWa,
+    idCuti
+  }
+}
+
+// ============================================================================
+// RIWAYAT PENGAJUAN USER
+// ============================================================================
+export async function getRiwayatCutiUser(nip) {
+  const cleanN = cleanNip(nip)
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('pengajuan_cuti')
+        .select('*')
+        .eq('nip', cleanN)
+        .order('tanggal_pengajuan', { ascending: false })
+
+      if (error) throw error
+      return (data || []).map(r => ({
+        id: r.id_cuti,
+        tgl: formatStrDate(r.tanggal_pengajuan),
+        jenis: r.jenis_cuti,
+        mulai: r.mulai,
+        sampai: r.sampai,
+        lama: r.lama_cuti,
+        statusApproval: r.status_approval || 'Menunggu',
+        tglApproval: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
+        catatanApproval: r.catatan_approval || ''
+      }))
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
+  const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  return list
+    .filter(r => cleanNip(r.nip) === cleanN)
+    .map(r => ({
+      id: r.id_cuti,
+      tgl: formatStrDate(r.tanggal_pengajuan),
+      jenis: r.jenis_cuti,
+      mulai: r.mulai,
+      sampai: r.sampai,
+      lama: r.lama_cuti,
+      statusApproval: r.status_approval || 'Menunggu',
+      tglApproval: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
+      catatanApproval: r.catatan_approval || ''
+    }))
+}
+
+// ============================================================================
+// PANEL PERSETUJUAN ADMIN
+// ============================================================================
+export async function getPersetujuanData() {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: cutiList, error } = await supabase
+        .from('pengajuan_cuti')
+        .select(`
+          *,
+          pegawai:nip (nama_pegawai, link_barcode_ttd)
+        `)
+        .order('tanggal_pengajuan', { ascending: false })
+
+      if (error) throw error
+
+      return (cutiList || []).map(r => ({
+        id: r.id_cuti,
+        tgl: formatStrDate(r.tanggal_pengajuan),
+        nip: r.nip,
+        nama: r.pegawai?.nama_pegawai || `Pegawai (${r.nip})`,
+        mulai: r.mulai,
+        sampai: r.sampai,
+        lama: r.lama_cuti,
+        jenis: r.jenis_cuti,
+        alasan: r.alasan,
+        alamat: r.alamat_cuti,
+        form: r.formulir || 'PNS',
+        lampiran: r.lampiran_file || '',
+        statusApproval: r.status_approval || 'Menunggu',
+        tglApproval: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
+        catatanApproval: r.catatan_approval || '',
+        noSurat: r.no_surat || '',
+        namaAtasan: r.nama_atasan,
+        nipAtasan: r.nip_atasan,
+        tglAtasan: r.tanggal_disetujui_atasan,
+        namaPejabat: r.nama_pemberi_cuti,
+        nipPejabat: r.nip_pemberi_cuti,
+        tglPejabat: r.tanggal_disetujui_pemberi_cuti,
+        hp: r.no_hp
+      }))
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
+  const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
+  const mapPeg = {}
+  pegList.forEach(p => { mapPeg[cleanNip(p.nip)] = p.nama_pegawai })
+
+  return list.map(r => ({
+    id: r.id_cuti,
+    tgl: formatStrDate(r.tanggal_pengajuan),
+    nip: r.nip,
+    nama: mapPeg[cleanNip(r.nip)] || `Pegawai (${r.nip})`,
+    mulai: r.mulai,
+    sampai: r.sampai,
+    lama: r.lama_cuti,
+    jenis: r.jenis_cuti,
+    alasan: r.alasan,
+    alamat: r.alamat_cuti,
+    form: r.formulir || 'PNS',
+    lampiran: r.lampiran_file || '',
+    statusApproval: r.status_approval || 'Menunggu',
+    tglApproval: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
+    catatanApproval: r.catatan_approval || '',
+    noSurat: r.no_surat || '',
+    namaAtasan: r.nama_atasan,
+    nipAtasan: r.nip_atasan,
+    tglAtasan: r.tanggal_disetujui_atasan,
+    namaPejabat: r.nama_pemberi_cuti,
+    nipPejabat: r.nip_pemberi_cuti,
+    tglPejabat: r.tanggal_disetujui_pemberi_cuti,
+    hp: r.no_hp
+  }))
+}
+
+// Logika Pemotongan & Pengembalian Kuota Master Cuti
+async function sesuaikanKuotaCutiInternal(nip, jenis, lama, mode) {
+  const cleanN = cleanNip(nip)
+  if (!cleanN || lama <= 0) return
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: row } = await supabase.from('master_cuti').select('*').eq('nip', cleanN).maybeSingle()
+      if (!row) return
+
+      const jenisLower = (jenis || '').toLowerCase()
+      const updatePayload = {}
+
+      if (jenisLower.includes('tahunan')) {
+        let s2_awal = Number(row.n_2 || 0)
+        let s1_awal = Number(row.n_1 || 0)
+        let dN2 = Number(row.diambil_n_2 || 0)
+        let dN1 = Number(row.diambil_n_1 || 0)
+        let dN = Number(row.diambil_n || 0)
+
+        if (mode === 'potong') {
+          let beban = lama
+          let sisaN2 = Math.max(0, s2_awal - dN2)
+          if (beban > 0 && sisaN2 > 0) {
+            let p2 = Math.min(beban, sisaN2)
+            dN2 += p2
+            beban -= p2
+          }
+          let sisaN1 = Math.max(0, s1_awal - dN1)
+          if (beban > 0 && sisaN1 > 0) {
+            let p1 = Math.min(beban, sisaN1)
+            dN1 += p1
+            beban -= p1
+          }
+          if (beban > 0) dN += beban
+        } else if (mode === 'kembalikan') {
+          let refund = lama
+          if (refund > 0 && dN > 0) {
+            let rN = Math.min(refund, dN)
+            dN -= rN
+            refund -= rN
+          }
+          if (refund > 0 && dN1 > 0) {
+            let rN1 = Math.min(refund, dN1)
+            dN1 -= rN1
+            refund -= rN1
+          }
+          if (refund > 0 && dN2 > 0) {
+            let rN2 = Math.min(refund, dN2)
+            dN2 -= rN2
+            refund -= rN2
+          }
+        }
+
+        updatePayload.diambil_n_2 = Math.max(0, dN2)
+        updatePayload.diambil_n_1 = Math.max(0, dN1)
+        updatePayload.diambil_n = Math.max(0, dN)
+      } else {
+        let col = ''
+        if (jenisLower.includes('sakit')) col = 'diambil_sakit'
+        else if (jenisLower.includes('melahirkan')) col = 'diambil_melahirkan'
+        else if (jenisLower.includes('besar')) col = 'diambil_besar'
+        else if (jenisLower.includes('penting')) col = 'diambil_penting'
+        else if (jenisLower.includes('tanggungan')) col = 'diambil_cltn'
+
+        if (col) {
+          const cur = Number(row[col] || 0)
+          updatePayload[col] = mode === 'potong' ? cur + lama : Math.max(0, cur - lama)
+        }
+      }
+
+      await supabase.from('master_cuti').update(updatePayload).eq('nip', cleanN)
+    } catch (e) {
+      console.error('Error sesuaikan kuota Supabase:', e)
+    }
+    return
+  }
+
+  // --- LOCAL FALLBACK ---
+  const listCuti = getLocal('master_cuti', INITIAL_MASTER_CUTI)
+  const idx = listCuti.findIndex(c => cleanNip(c.nip) === cleanN)
+  if (idx === -1) return
+
+  const row = listCuti[idx]
+  const jenisLower = (jenis || '').toLowerCase()
+
+  if (jenisLower.includes('tahunan')) {
+    let s2_awal = Number(row.n_2 || 0)
+    let s1_awal = Number(row.n_1 || 0)
+    let dN2 = Number(row.diambil_n_2 || 0)
+    let dN1 = Number(row.diambil_n_1 || 0)
+    let dN = Number(row.diambil_n || 0)
+
+    if (mode === 'potong') {
+      let beban = lama
+      let sisaN2 = Math.max(0, s2_awal - dN2)
+      if (beban > 0 && sisaN2 > 0) {
+        let p2 = Math.min(beban, sisaN2)
+        dN2 += p2
+        beban -= p2
+      }
+      let sisaN1 = Math.max(0, s1_awal - dN1)
+      if (beban > 0 && sisaN1 > 0) {
+        let p1 = Math.min(beban, sisaN1)
+        dN1 += p1
+        beban -= p1
+      }
+      if (beban > 0) dN += beban
+    } else if (mode === 'kembalikan') {
+      let refund = lama
+      if (refund > 0 && dN > 0) {
+        let rN = Math.min(refund, dN)
+        dN -= rN
+        refund -= rN
+      }
+      if (refund > 0 && dN1 > 0) {
+        let rN1 = Math.min(refund, dN1)
+        dN1 -= rN1
+        refund -= rN1
+      }
+      if (refund > 0 && dN2 > 0) {
+        let rN2 = Math.min(refund, dN2)
+        dN2 -= rN2
+        refund -= rN2
+      }
+    }
+
+    row.diambil_n_2 = Math.max(0, dN2)
+    row.diambil_n_1 = Math.max(0, dN1)
+    row.diambil_n = Math.max(0, dN)
+  } else {
+    let col = ''
+    if (jenisLower.includes('sakit')) col = 'diambil_sakit'
+    else if (jenisLower.includes('melahirkan')) col = 'diambil_melahirkan'
+    else if (jenisLower.includes('besar')) col = 'diambil_besar'
+    else if (jenisLower.includes('penting')) col = 'diambil_penting'
+    else if (jenisLower.includes('tanggungan')) col = 'diambil_cltn'
+
+    if (col) {
+      const cur = Number(row[col] || 0)
+      row[col] = mode === 'potong' ? cur + lama : Math.max(0, cur - lama)
+    }
+  }
+
+  setLocal('master_cuti', listCuti)
+}
+
+export async function ubahStatusCutiPro(idCuti, statusBaru, tglAksi, catatan, tglAtasan, tglPejabat, noSurat) {
+  const sBaruLower = (statusBaru || '').toLowerCase()
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: cur } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
+      if (!cur) return { success: false, message: 'Data pengajuan cuti tidak ditemukan.' }
+
+      const sLamaLower = (cur.status_approval || '').toLowerCase()
+
+      // Potong atau kembalikan kuota
+      if (sBaruLower === 'disetujui' && sLamaLower !== 'disetujui') {
+        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'potong')
+      } else if (sLamaLower === 'disetujui' && sBaruLower !== 'disetujui') {
+        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
+      }
+
+      const updateData = {
+        status_approval: statusBaru,
+        tgl_approval: tglAksi || new Date().toISOString().split('T')[0],
+        catatan_approval: catatan || '',
+        tanggal_disetujui_atasan: tglAtasan || null,
+        tanggal_disetujui_pemberi_cuti: tglPejabat || null,
+        no_surat: noSurat || ''
+      }
+
+      await supabase.from('pengajuan_cuti').update(updateData).eq('id_cuti', idCuti)
+      return { success: true, message: 'Keputusan berhasil disimpan & kuota telah disesuaikan!' }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  const idx = list.findIndex(r => r.id_cuti === idCuti)
+  if (idx === -1) return { success: false, message: 'ID Cuti tidak ditemukan.' }
+
+  const cur = list[idx]
+  const sLamaLower = (cur.status_approval || '').toLowerCase()
+
+  if (sBaruLower === 'disetujui' && sLamaLower !== 'disetujui') {
+    await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'potong')
+  } else if (sLamaLower === 'disetujui' && sBaruLower !== 'disetujui') {
+    await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
+  }
+
+  cur.status_approval = statusBaru
+  cur.tgl_approval = tglAksi
+  cur.catatan_approval = catatan
+  cur.tanggal_disetujui_atasan = tglAtasan
+  cur.tanggal_disetujui_pemberi_cuti = tglPejabat
+  cur.no_surat = noSurat
+
+  setLocal('pengajuan_cuti', list)
+  return { success: true, message: 'Keputusan berhasil disimpan & kuota otomatis disesuaikan!' }
+}
+
+export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru, alasanBaru) {
+  const hitung = await hitungLamaCuti(mulaiBaru, sampaiBaru)
+  const lamaFinal = hitung > 0 ? hitung : (parseInt(lamaBaru, 10) || 0)
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: cur } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
+      if (!cur) return { success: false, message: 'Data tidak ditemukan.' }
+
+      if ((cur.status_approval || '').toLowerCase() === 'disetujui' && cur.lama_cuti !== lamaFinal) {
+        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
+        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, lamaFinal, 'potong')
+      }
+
+      await supabase.from('pengajuan_cuti').update({
+        mulai: mulaiBaru,
+        sampai: sampaiBaru,
+        lama_cuti: lamaFinal,
+        alasan: alasanBaru
+      }).eq('id_cuti', idCuti)
+
+      return { success: true, message: 'Data pengajuan cuti berhasil diperbarui!' }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  const idx = list.findIndex(r => r.id_cuti === idCuti)
+  if (idx === -1) return { success: false, message: 'Data tidak ditemukan.' }
+
+  const cur = list[idx]
+  if ((cur.status_approval || '').toLowerCase() === 'disetujui' && cur.lama_cuti !== lamaFinal) {
+    await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
+    await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, lamaFinal, 'potong')
+  }
+
+  cur.mulai = mulaiBaru
+  cur.sampai = sampaiBaru
+  cur.lama_cuti = lamaFinal
+  cur.alasan = alasanBaru
+  setLocal('pengajuan_cuti', list)
+
+  return { success: true, message: 'Data pengajuan cuti berhasil diperbarui!' }
+}
+
+export async function hapusPengajuanCuti(idCuti) {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: cur } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
+      if (cur && (cur.status_approval || '').toLowerCase() === 'disetujui') {
+        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
+      }
+      await supabase.from('pengajuan_cuti').delete().eq('id_cuti', idCuti)
+      return { success: true, message: 'Pengajuan cuti berhasil dihapus.' }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  const idx = list.findIndex(r => r.id_cuti === idCuti)
+  if (idx > -1) {
+    const cur = list[idx]
+    if ((cur.status_approval || '').toLowerCase() === 'disetujui') {
+      await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
+    }
+    list.splice(idx, 1)
+    setLocal('pengajuan_cuti', list)
+    return { success: true, message: 'Pengajuan cuti berhasil dihapus.' }
+  }
+  return { success: false, message: 'ID cuti tidak ditemukan.' }
+}
+
+// ============================================================================
+// DAFTAR PETUGAS CUTI (UNTUK CETAK FORMULIR)
+// ============================================================================
+export async function getDaftarPetugasCuti() {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data } = await supabase.from('petugas_cuti').select('*')
+      if (data && data.length > 0) return data
+    } catch (e) {
+      console.error(e)
+    }
+  }
+  return getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
+}
+
+// ============================================================================
+// CRUD DINAMIS TABEL MASTER DATA (UNTUK ADMIN)
+// ============================================================================
+const SHEET_TO_TABLE_MAP = {
+  Users: 'users',
+  Pegawai: 'pegawai',
+  Masa_Kerja: 'masa_kerja',
+  Master_Cuti: 'master_cuti',
+  Master_Libur: 'master_libur',
+  Petugas_Cuti: 'petugas_cuti',
+  Atasan_PNS: 'atasan_pns',
+  Atasan_PPPK: 'atasan_pppk',
+  Pemberi_Cuti: 'pemberi_cuti'
+}
+
+export async function getCrudData(sheetName) {
+  const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
+
+  let rawData = []
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase.from(tableName).select('*')
+      if (error) throw error
+      rawData = data || []
+    } catch (e) {
+      console.error(e)
+    }
+  } else {
+    rawData = getLocal(tableName, [])
+  }
+
+  // Standarisasi Headers dan baris sesuai format aplikasi lama
+  let headers = []
+  let formattedData = []
+
+  if (sheetName === 'Users') {
+    headers = ['Username', 'Password', 'Role']
+    formattedData = rawData.map(r => [r.username, '••••••••', r.role || 'pegawai'])
+  } else if (sheetName === 'Pegawai') {
+    headers = ['NIP', 'Nama_Pegawai', 'No_WA', 'Jabatan', 'Golongan', 'Unit_Kerja', 'Link_Barcode_TTD', 'Jenis_Kepegawaian', 'Status']
+    formattedData = rawData.map(r => [r.nip, r.nama_pegawai, r.no_wa, r.jabatan, r.golongan, r.unit_kerja, r.link_barcode_ttd, r.jenis_kepegawaian, r.status])
+  } else if (sheetName === 'Masa_Kerja') {
+    headers = ['NIP', 'Nama_Pegawai', 'Masa_Kerja_Tahun', 'Masa_Kerja_Bulan', 'TMT', 'TOTAL MASA KERJA (SAAT INI)']
+    formattedData = rawData.map(r => [
+      r.nip,
+      r.nama_pegawai,
+      r.masa_kerja_tahun,
+      r.masa_kerja_bulan,
+      formatStrDate(r.tmt),
+      hitungMasaKerja(r.tmt, new Date().toISOString(), r.masa_kerja_tahun, r.masa_kerja_bulan)
+    ])
+  } else if (sheetName === 'Master_Cuti') {
+    headers = ['NIP', 'Nama_Pegawai', 'N', 'N-1', 'N-2', 'Kuota_Besar', 'Kuota_Sakit', 'Kuota_Melahirkan', 'Kuota_Penting', 'Kuota_CLTN', 'Diambil_N', 'Diambil_N-1', 'Diambil_N-2', 'Diambil_Besar', 'Diambil_Sakit', 'Diambil_Melahirkan', 'Diambil_Penting', 'Diambil_CLTN', 'SISA TAHUNAN']
+    formattedData = rawData.map(r => {
+      const sTahunan = Math.max(0, (Number(r.n_2 || 0) + Number(r.n_1 || 0) + Number(r.n || 0)) - (Number(r.diambil_n_2 || 0) + Number(r.diambil_n_1 || 0) + Number(r.diambil_n || 0)))
+      return [
+        r.nip, r.nama_pegawai, r.n, r.n_1, r.n_2,
+        r.kuota_besar, r.kuota_sakit, r.kuota_melahirkan, r.kuota_penting, r.kuota_cltn,
+        r.diambil_n, r.diambil_n_1, r.diambil_n_2,
+        r.diambil_besar, r.diambil_sakit, r.diambil_melahirkan, r.diambil_penting, r.diambil_cltn,
+        sTahunan
+      ]
+    })
+  } else if (sheetName === 'Master_Libur') {
+    headers = ['Tanggal_Libur', 'Keterangan']
+    formattedData = rawData.map(r => [r.tanggal_libur, r.keterangan])
+  } else if (sheetName === 'Petugas_Cuti') {
+    headers = ['NIP', 'Nama_Pegawai', 'Jabatan']
+    formattedData = rawData.map(r => [r.nip, r.nama_pegawai, r.jabatan])
+  } else if (['Atasan_PNS', 'Atasan_PPPK', 'Pemberi_Cuti'].includes(sheetName)) {
+    headers = ['Nama_Pegawai', 'NIP']
+    formattedData = rawData.map(r => [r.nama_pegawai, r.nip])
+  } else {
+    headers = Object.keys(rawData[0] || {})
+    formattedData = rawData.map(r => Object.values(r))
+  }
+
+  return { headers, data: formattedData, raw: rawData }
+}
+
+export async function saveCrudData(sheetName, rowArray, rowIndex) {
+  const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
+  const isEdit = rowIndex !== undefined && rowIndex !== null && rowIndex >= 0
+
+  let item = {}
+  if (sheetName === 'Users') {
+    item.username = cleanNip(rowArray[0])
+    if (rowArray[1] && rowArray[1] !== '••••••••') {
+      item.password = await hashPassword(rowArray[1])
+    }
+    item.role = rowArray[2] || 'pegawai'
+  } else if (sheetName === 'Pegawai') {
+    item.nip = cleanNip(rowArray[0])
+    item.nama_pegawai = rowArray[1] || '-'
+    item.no_wa = rowArray[2] || ''
+    item.jabatan = rowArray[3] || 'Pegawai'
+    item.golongan = rowArray[4] || '-'
+    item.unit_kerja = rowArray[5] || 'Pengadilan Agama Lumajang'
+    item.link_barcode_ttd = rowArray[6] || ''
+    item.jenis_kepegawaian = rowArray[7] || 'PNS'
+    item.status = rowArray[8] || 'Aktif'
+  } else if (sheetName === 'Masa_Kerja') {
+    item.nip = cleanNip(rowArray[0])
+    item.nama_pegawai = rowArray[1] || '-'
+    item.masa_kerja_tahun = parseInt(rowArray[2], 10) || 0
+    item.masa_kerja_bulan = parseInt(rowArray[3], 10) || 0
+    item.tmt = rowArray[4] || null
+  } else if (sheetName === 'Master_Cuti') {
+    item.nip = cleanNip(rowArray[0])
+    item.nama_pegawai = rowArray[1] || '-'
+    item.n = parseInt(rowArray[2], 10) || 12
+    item.n_1 = parseInt(rowArray[3], 10) || 0
+    item.n_2 = parseInt(rowArray[4], 10) || 0
+    item.kuota_besar = parseInt(rowArray[5], 10) || 90
+    item.kuota_sakit = parseInt(rowArray[6], 10) || 14
+    item.kuota_melahirkan = parseInt(rowArray[7], 10) || 90
+    item.kuota_penting = parseInt(rowArray[8], 10) || 30
+    item.kuota_cltn = parseInt(rowArray[9], 10) || 1096
+    item.diambil_n = parseInt(rowArray[10], 10) || 0
+    item.diambil_n_1 = parseInt(rowArray[11], 10) || 0
+    item.diambil_n_2 = parseInt(rowArray[12], 10) || 0
+    item.diambil_besar = parseInt(rowArray[13], 10) || 0
+    item.diambil_sakit = parseInt(rowArray[14], 10) || 0
+    item.diambil_melahirkan = parseInt(rowArray[15], 10) || 0
+    item.diambil_penting = parseInt(rowArray[16], 10) || 0
+    item.diambil_cltn = parseInt(rowArray[17], 10) || 0
+  } else if (sheetName === 'Master_Libur') {
+    item.tanggal_libur = rowArray[0]
+    item.keterangan = rowArray[1]
+  } else if (sheetName === 'Petugas_Cuti') {
+    item.nip = cleanNip(rowArray[0])
+    item.nama_pegawai = rowArray[1]
+    item.jabatan = rowArray[2]
+  } else if (['Atasan_PNS', 'Atasan_PPPK', 'Pemberi_Cuti'].includes(sheetName)) {
+    item.nama_pegawai = rowArray[0]
+    item.nip = cleanNip(rowArray[1])
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      if (sheetName === 'Users') {
+        const pk = { username: item.username }
+        if (!item.password) delete item.password
+        await supabase.from(tableName).upsert(item, { onConflict: 'username' })
+      } else if (['Pegawai', 'Masa_Kerja', 'Master_Cuti'].includes(sheetName)) {
+        await supabase.from(tableName).upsert(item, { onConflict: 'nip' })
+      } else if (sheetName === 'Master_Libur') {
+        await supabase.from(tableName).upsert(item, { onConflict: 'tanggal_libur' })
+      } else {
+        await supabase.from(tableName).insert([item])
+      }
+      return { success: true, message: 'Data berhasil disimpan ke Supabase!' }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  // Local storage save
+  const list = getLocal(tableName, [])
+  if (isEdit && rowIndex < list.length) {
+    list[rowIndex] = { ...list[rowIndex], ...item }
+  } else {
+    list.push(item)
+  }
+  setLocal(tableName, list)
+  return { success: true, message: 'Data berhasil disimpan!' }
+}
+
+export async function deleteCrudData(sheetName, rowIndex) {
+  const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data } = await supabase.from(tableName).select('*')
+      if (data && rowIndex < data.length) {
+        const row = data[rowIndex]
+        if (row.id) {
+          await supabase.from(tableName).delete().eq('id', row.id)
+        } else if (row.nip) {
+          await supabase.from(tableName).delete().eq('nip', row.nip)
+        } else if (row.username) {
+          await supabase.from(tableName).delete().eq('username', row.username)
+        } else if (row.tanggal_libur) {
+          await supabase.from(tableName).delete().eq('tanggal_libur', row.tanggal_libur)
+        }
+        return { success: true, message: 'Data berhasil dihapus dari Supabase!' }
+      }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const list = getLocal(tableName, [])
+  if (rowIndex >= 0 && rowIndex < list.length) {
+    list.splice(rowIndex, 1)
+    setLocal(tableName, list)
+    return { success: true, message: 'Data berhasil dihapus!' }
+  }
+  return { success: false, message: 'Baris data tidak ditemukan.' }
+}
