@@ -812,20 +812,22 @@ export async function getKontakPejabatSDM() {
 
     if (!formatWa || formatWa.length < 9) continue
 
-    if (jab.includes('analis sumber daya manusia') || jab.includes('analis sdm')) {
-      penerima.push({ jabatan: 'Analis SDMA Ahli Muda', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
-    } else if (jab === 'sekretaris' || (jab.startsWith('sekretaris') && !jab.includes('sub bagian'))) {
+    if (jab === 'sekretaris' || (jab.startsWith('sekretaris') && !jab.includes('sub bagian'))) {
       penerima.push({ jabatan: 'Sekretaris', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
+    } else if (jab.includes('analis sumber daya manusia') || jab.includes('analis sdm')) {
+      penerima.push({ jabatan: 'Analis SDMA Ahli Muda', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
     }
   }
 
-  // Fallback jika belum ada kontak di database
-  if (penerima.length === 0) {
-    penerima.push(
-      { jabatan: 'Analis SDMA Ahli Muda', nama: 'Nindyra Ayu Sagita, S.Sos.', noHp: '6281234567890' },
-      { jabatan: 'Sekretaris', nama: 'Achmad Chozin, S.H.', noHp: '6281234567891' }
-    )
-  }
+  // Pejabat default resmi PA Lumajang (Sekretaris & Analis SDMA)
+  const defaultSekretaris = { jabatan: 'Sekretaris', nama: 'Abdul Kodir, S.Ag., M.M.', noHp: '6285232575331' }
+  const defaultAnalis = { jabatan: 'Analis SDMA Ahli Muda', nama: 'Nindyra Ayu Sagita, S.Sos.', noHp: '6285755866177' }
+
+  const hasSekretaris = penerima.some(p => p.jabatan === 'Sekretaris')
+  const hasAnalis = penerima.some(p => p.jabatan === 'Analis SDMA Ahli Muda')
+
+  if (!hasSekretaris) penerima.unshift(defaultSekretaris)
+  if (!hasAnalis) penerima.push(defaultAnalis)
 
   return penerima
 }

@@ -31,6 +31,12 @@ function kirimNotifikasiFonnteGS(targetPhone, message) {
   }
 }
 
+function kirimNotifikasiOtomatisSDM(pesan) {
+  // Target Pejabat SDM PA Lumajang: Sekretaris (6285232575331) & Analis SDMA (6285755866177)
+  const targets = '6285232575331,6285755866177';
+  return kirimNotifikasiFonnteGS(targets, pesan);
+}
+
 const DAFTAR_PETUGAS_CUTI_FALLBACK = [
   { 
     nip: '197011061994032004', 

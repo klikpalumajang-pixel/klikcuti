@@ -604,7 +604,7 @@ export default function PengajuanTab({ user, onNavigate }) {
                 <span>Kirim Permohonan Cuti & Notifikasi WA</span>
               </div>
               <span className="text-[11px] font-normal text-green-200 text-center">
-                Notifikasi otomatis ke Analis SDMA & Sekretaris
+                Notifikasi otomatis ke Sekretaris (085232575331) & Analis SDMA (085755866177)
               </span>
             </>
           )}
