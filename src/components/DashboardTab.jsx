@@ -8,7 +8,8 @@ import {
   ArrowRight,
   Clock,
   CheckCircle,
-  Building
+  Building,
+  BarChart3
 } from 'lucide-react'
 
 export default function DashboardTab({ user, kuota, onNavigate }) {
@@ -170,22 +171,41 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
             </button>
 
             {isAdmin && (
-              <button
-                type="button"
-                onClick={() => onNavigate('persetujuan')}
-                className="w-full bg-gradient-to-r from-[#2D5A46] to-[#1A3B2B] text-white p-4 rounded-2xl font-bold text-sm shadow-md flex items-center justify-between active:scale-95 transition cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white/20 rounded-xl">
-                    <ShieldCheck className="w-5 h-5 text-yellow-300" />
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('persetujuan')}
+                  className="w-full bg-gradient-to-r from-[#2D5A46] to-[#1A3B2B] text-white p-4 rounded-2xl font-bold text-sm shadow-md flex items-center justify-between active:scale-95 transition cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-xl">
+                      <ShieldCheck className="w-5 h-5 text-yellow-300" />
+                    </div>
+                    <div className="text-left">
+                      <div className="font-extrabold">Panel Kelola Admin</div>
+                      <div className="text-[11px] text-green-200 font-normal">Verifikasi cuti, cetak form & master data</div>
+                    </div>
                   </div>
-                  <div className="text-left">
-                    <div className="font-extrabold">Panel Kelola Admin</div>
-                    <div className="text-[11px] text-green-200 font-normal">Verifikasi cuti, cetak form & master data</div>
+                  <ArrowRight className="w-5 h-5 text-yellow-300" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('rekapitulasi')}
+                  className="w-full bg-gradient-to-r from-[#B55A30] to-[#8C3E1B] text-white p-4 rounded-2xl font-bold text-sm shadow-md flex items-center justify-between active:scale-95 transition cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-xl">
+                      <BarChart3 className="w-5 h-5 text-amber-200" />
+                    </div>
+                    <div className="text-left">
+                      <div className="font-extrabold">Rekapitulasi & Laporan Cuti</div>
+                      <div className="text-[11px] text-orange-200 font-normal">Rekap per bulan, per tahun & sisa cuti akhir Desember</div>
+                    </div>
                   </div>
-                </div>
-                <ArrowRight className="w-5 h-5 text-yellow-300" />
-              </button>
+                  <ArrowRight className="w-5 h-5 text-amber-200" />
+                </button>
+              </>
             )}
           </div>
         </div>

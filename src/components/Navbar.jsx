@@ -1,5 +1,5 @@
 import React from 'react'
-import { Menu, RefreshCw, LogOut, ShieldCheck, Database } from 'lucide-react'
+import { Menu, RefreshCw, LogOut, BarChart3 } from 'lucide-react'
 
 export default function Navbar({
   user,
@@ -7,7 +7,8 @@ export default function Navbar({
   onCheckDb,
   onLogout,
   onToggleSidebar,
-  onSyncDb
+  onSyncDb,
+  onNavigate
 }) {
   const isAdmin = user?.role === 'admin'
   const inisial = (user?.nama || 'P').charAt(0).toUpperCase()
@@ -63,12 +64,25 @@ export default function Navbar({
           <span className="hidden md:inline">{dbStatus.isSupabase ? 'Supabase Cloud' : 'Demo Local'}</span>
         </button>
 
+        {/* Tombol Rekap Cuti (Khusus Admin) */}
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => onNavigate && onNavigate('rekapitulasi')}
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#2D5A46] hover:bg-[#396f57] active:scale-95 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer"
+            title="Buka Rekapitulasi Cuti"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-amber-300" />
+            <span>Rekap Cuti</span>
+          </button>
+        )}
+
         {/* Tombol Sync DB (Khusus Admin) */}
         {isAdmin && (
           <button
             type="button"
             onClick={onSyncDb}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#B55A30] hover:bg-[#cf6a3b] active:scale-95 text-white text-xs font-bold rounded-xl shadow transition"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#B55A30] hover:bg-[#cf6a3b] active:scale-95 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer"
             title="Sinkronisasi Data"
           >
             <RefreshCw className="w-3.5 h-3.5" />

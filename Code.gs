@@ -2017,6 +2017,652 @@ function cetakFormCuti(idCuti, jenisForm, nipPetugasCuti) {
   }
 }
 
+// =========================================================================
+// MODUL REKAPITULASI CUTI PEGAWAI PER BULAN, PER TAHUN & SISA CUTI AKHIR DESEMBER
+// =========================================================================
+
+/**
+ * Mengambil data rekapitulasi permohonan cuti per bulan dan per tahun
+ * @param {number|string} tahun - Tahun yang direkap (misal: 2026)
+ * @param {number|string} bulan - 'all' atau angka 1-12
+ */
+function getRekapitulasiCuti(tahun, bulan) {
+  try {
+    const ss = getDatabase();
+    const sheetCuti = ss.getSheetByName('Pengajuan_Cuti');
+    const sheetPeg = ss.getSheetByName('Pegawai');
+    
+    const targetTahun = tahun ? parseInt(tahun, 10) : new Date().getFullYear();
+    const targetBulan = (bulan && bulan !== 'all') ? parseInt(bulan, 10) : 'all';
+
+    let listPeg = [];
+    if (sheetPeg && sheetPeg.getLastRow() > 1) {
+      const pVals = sheetPeg.getDataRange().getDisplayValues();
+      const pRaws = sheetPeg.getDataRange().getValues();
+      for (let i = 1; i < pVals.length; i++) {
+        let rawNip = pVals[i][0].toString().indexOf('E+') > -1 ? pRaws[i][0] : pVals[i][0];
+        let cleanN = bersihkanNip(rawNip);
+        if (!cleanN || cleanN === '-') continue;
+        listPeg.push({
+          nip: cleanN,
+          nama: pVals[i][1] || '-',
+          jabatan: pVals[i][3] || '-',
+          golongan: pVals[i][4] || '-',
+          unitKerja: pVals[i][5] || 'Pengadilan Agama Lumajang',
+          jenisKepegawaian: pVals[i][7] || 'PNS',
+          status: pVals[i][8] || 'Aktif'
+        });
+      }
+    }
+
+    let listCuti = [];
+    if (sheetCuti && sheetCuti.getLastRow() > 1) {
+      const cVals = sheetCuti.getDataRange().getValues();
+      const cDisp = sheetCuti.getDataRange().getDisplayValues();
+      const headers = cVals[0];
+      const iStat = headers.indexOf('Status_Approval');
+      const iNoSurat = headers.indexOf('No_Surat');
+      
+      for (let i = 1; i < cVals.length; i++) {
+        let row = cVals[i];
+        if (!row[0]) continue;
+        let rawNip = cDisp[i][2].toString().indexOf('E+') > -1 ? row[2] : cDisp[i][2];
+        let nipPemohon = bersihkanNip(rawNip);
+        let status = (iStat > -1 && row[iStat]) ? row[iStat].toString().trim() : 'Menunggu';
+        let tglMulai = formatTglAman(row[3]);
+        let tglSampai = formatTglAman(row[4]);
+        let lama = parseInt(row[5], 10) || 0;
+        let jenis = row[6] || 'Tahunan';
+        let noSurat = (iNoSurat > -1 && row[iNoSurat]) ? row[iNoSurat] : '';
+
+        let yearMulai = tglMulai ? parseInt(tglMulai.substring(0, 4), 10) : null;
+        let monthMulai = tglMulai ? parseInt(tglMulai.substring(5, 7), 10) : null;
+
+        listCuti.push({
+          id: row[0],
+          tanggalPengajuan: formatTglAman(row[1]),
+          nip: nipPemohon,
+          mulai: tglMulai,
+          sampai: tglSampai,
+          lama: lama,
+          jenis: jenis,
+          alasan: row[7] || '',
+          status: status,
+          noSurat: noSurat,
+          tahun: yearMulai,
+          bulan: monthMulai
+        });
+      }
+    }
+
+    // Filter pengajuan cuti yang disetujui pada tahun target
+    const cutiDisetujui = listCuti.filter(function(c) {
+      if (c.status.toLowerCase() !== 'disetujui') return false;
+      if (c.tahun !== targetTahun) return false;
+      if (targetBulan !== 'all' && c.bulan !== targetBulan) return false;
+      return true;
+    });
+
+    // Susun Matriks Pegawai
+    let matriks = listPeg.map(function(p) {
+      let months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      let rincianJenis = { Tahunan: 0, Sakit: 0, AlasanPenting: 0, Melahirkan: 0, Besar: 0, CLTN: 0 };
+      let cutiPeg = cutiDisetujui.filter(function(c) { return isNipCocok(c.nip, p.nip); });
+
+      cutiPeg.forEach(function(c) {
+        if (c.bulan >= 1 && c.bulan <= 12) {
+          months[c.bulan - 1] += c.lama;
+        }
+        let jLower = (c.jenis || '').toLowerCase();
+        if (jLower.indexOf('tahunan') > -1) rincianJenis.Tahunan += c.lama;
+        else if (jLower.indexOf('sakit') > -1) rincianJenis.Sakit += c.lama;
+        else if (jLower.indexOf('penting') > -1) rincianJenis.AlasanPenting += c.lama;
+        else if (jLower.indexOf('lahir') > -1) rincianJenis.Melahirkan += c.lama;
+        else if (jLower.indexOf('besar') > -1) rincianJenis.Besar += c.lama;
+        else if (jLower.indexOf('tanggung') > -1 || jLower.indexOf('cltn') > -1) rincianJenis.CLTN += c.lama;
+      });
+
+      let totalHari = months.reduce(function(a, b) { return a + b; }, 0);
+      return {
+        nip: p.nip,
+        nama: p.nama,
+        jabatan: p.jabatan,
+        golongan: p.golongan,
+        jenisKepegawaian: p.jenisKepegawaian,
+        status: p.status,
+        months: months,
+        totalHari: totalHari,
+        totalPengajuan: cutiPeg.length,
+        rincianJenis: rincianJenis
+      };
+    });
+
+    let namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    let distribusiBulan = namaBulan.map(function(nama, idx) {
+      let blnIdx = idx + 1;
+      let items = cutiDisetujui.filter(function(c) { return c.bulan === blnIdx; });
+      let totalHariBln = items.reduce(function(a, c) { return a + c.lama; }, 0);
+      return {
+        bulanIndex: blnIdx,
+        nama: nama,
+        totalHari: totalHariBln,
+        totalPengajuan: items.length
+      };
+    });
+
+    let totalSemuaHari = cutiDisetujui.reduce(function(a, c) { return a + c.lama; }, 0);
+
+    return {
+      success: true,
+      tahun: targetTahun,
+      bulan: targetBulan,
+      totalPegawai: listPeg.length,
+      totalPengajuan: cutiDisetujui.length,
+      totalHari: totalSemuaHari,
+      distribusiBulan: distribusiBulan,
+      matriks: matriks,
+      daftarDetail: cutiDisetujui
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyusun rekapitulasi cuti: ' + err.toString() };
+  }
+}
+
+/**
+ * Mengambil data rekapitulasi posisi sisa cuti seluruh pegawai pada akhir Desember tahun berjalan
+ * Dihitung berdasarkan prinsip regulasi BKN No. 24/2017 & Perma:
+ * - Hak cuti tahun berjalan (N) = 12 hari
+ * - Pemotongan kuota bertingkat dari N-2 -> N-1 -> N
+ * - Sisa N-2 hangus/gugur per 31 Desember
+ * - Sisa N-1 dibawa ke tahun depan sebagai N-2 (maksimal 6 hari)
+ * - Sisa N dibawa ke tahun depan sebagai N-1 (100%)
+ * @param {number|string} tahun - Tahun berjalan yang direkap (misal: 2026)
+ */
+function getRekapitulasiSisaCutiDesember(tahun) {
+  try {
+    const ss = getDatabase();
+    const sheetPeg = ss.getSheetByName('Pegawai');
+    const sheetCuti = ss.getSheetByName('Master_Cuti');
+    
+    const targetTahun = tahun ? parseInt(tahun, 10) : new Date().getFullYear();
+
+    let listPeg = [];
+    if (sheetPeg && sheetPeg.getLastRow() > 1) {
+      const pVals = sheetPeg.getDataRange().getDisplayValues();
+      const pRaws = sheetPeg.getDataRange().getValues();
+      for (let i = 1; i < pVals.length; i++) {
+        let rawNip = pVals[i][0].toString().indexOf('E+') > -1 ? pRaws[i][0] : pVals[i][0];
+        let cleanN = bersihkanNip(rawNip);
+        if (!cleanN || cleanN === '-') continue;
+        listPeg.push({
+          nip: cleanN,
+          nama: pVals[i][1] || '-',
+          jabatan: pVals[i][3] || '-',
+          golongan: pVals[i][4] || '-',
+          unitKerja: pVals[i][5] || 'Pengadilan Agama Lumajang',
+          jenisKepegawaian: pVals[i][7] || 'PNS',
+          status: pVals[i][8] || 'Aktif'
+        });
+      }
+    }
+
+    let mapMasterCuti = {};
+    if (sheetCuti && sheetCuti.getLastRow() > 1) {
+      const cVals = sheetCuti.getDataRange().getValues();
+      const cDisp = sheetCuti.getDataRange().getDisplayValues();
+      const headers = cVals[0];
+      const idx = getIndeksKolomMasterCuti(headers);
+
+      for (let i = 1; i < cVals.length; i++) {
+        let rawNip = cDisp[i][idx.nip].toString().indexOf('E+') > -1 ? cVals[i][idx.nip] : cDisp[i][idx.nip];
+        let cleanN = bersihkanNip(rawNip);
+        if (!cleanN) continue;
+
+        mapMasterCuti[cleanN] = {
+          n: parseInt(cVals[i][idx.thBerjalan], 10) || 12,
+          n1: parseInt(cVals[i][idx.sisa1], 10) || 0,
+          n2: parseInt(cVals[i][idx.sisa2], 10) || 0,
+          kBesar: parseInt(cVals[i][idx.kBesar], 10) || 90,
+          kSakit: parseInt(cVals[i][idx.kSakit], 10) || 14,
+          kLahir: parseInt(cVals[i][idx.kLahir], 10) || 90,
+          kPenting: parseInt(cVals[i][idx.kPenting], 10) || 30,
+          kCltn: parseInt(cVals[i][idx.kCltn], 10) || 1096,
+          dN: parseInt(cVals[i][idx.dN], 10) || 0,
+          dN1: parseInt(cVals[i][idx.dN1], 10) || 0,
+          dN2: parseInt(cVals[i][idx.dN2], 10) || 0,
+          dBesar: parseInt(cVals[i][idx.dBesar], 10) || 0,
+          dSakit: parseInt(cVals[i][idx.dSakit], 10) || 0,
+          dLahir: parseInt(cVals[i][idx.dLahir], 10) || 0,
+          dPenting: parseInt(cVals[i][idx.dPenting], 10) || 0,
+          dCltn: parseInt(cVals[i][idx.dCltn], 10) || 0
+        };
+      }
+    }
+
+    let rekapPegawai = listPeg.map(function(p) {
+      let mc = mapMasterCuti[p.nip] || {
+        n: 12, n1: 0, n2: 0,
+        kBesar: 90, kSakit: 14, kLahir: 90, kPenting: 30, kCltn: 1096,
+        dN: 0, dN1: 0, dN2: 0,
+        dBesar: 0, dSakit: 0, dLahir: 0, dPenting: 0, dCltn: 0
+      };
+
+      let hakN = mc.n;
+      let hakN1 = mc.n1;
+      let hakN2 = mc.n2;
+      let totalHakAwal = hakN + hakN1 + hakN2;
+
+      let dN = mc.dN;
+      let dN1 = mc.dN1;
+      let dN2 = mc.dN2;
+      let totalTahunanDiambil = dN + dN1 + dN2;
+
+      // Sisa per 31 Desember
+      let sisaN2 = Math.max(0, hakN2 - dN2); // HANGUS per 31 Des
+      let sisaN1 = Math.max(0, hakN1 - dN1); // Dibawa ke N-2 thn depan (maks 6 hari)
+      let sisaN = Math.max(0, hakN - dN);    // Dibawa ke N-1 thn depan (100%)
+
+      let bawaKeN2Depan = Math.min(6, sisaN1);
+      let hangusN1 = Math.max(0, sisaN1 - 6);
+      let bawaKeN1Depan = sisaN;
+
+      let cutiHangus = sisaN2 + hangusN1;
+      let totalSisaDesember = sisaN2 + sisaN1 + sisaN;
+      let sisaBisaDibawa = bawaKeN1Depan + bawaKeN2Depan;
+
+      // Proyeksi tahun depan
+      let hakBaruDepan = 12;
+      let estimasiHakTahunDepan = hakBaruDepan + bawaKeN1Depan + bawaKeN2Depan;
+
+      // Sisa cuti non tahunan
+      let sisaSakit = Math.max(0, mc.kSakit - mc.dSakit);
+      let sisaPenting = Math.max(0, mc.kPenting - mc.dPenting);
+      let sisaBesar = Math.max(0, mc.kBesar - mc.dBesar);
+      let sisaLahir = Math.max(0, mc.kLahir - mc.dLahir);
+      let sisaCltn = Math.max(0, mc.kCltn - mc.dCltn);
+
+      let catatan = '';
+      if (sisaN2 > 0) {
+        catatan = '⚠️ ' + sisaN2 + ' hari N-2 hangus per 31 Des';
+      } else if (totalTahunanDiambil === 0) {
+        catatan = 'ℹ️ Belum menggunakan cuti tahunan';
+      } else if (totalSisaDesember === 0) {
+        catatan = '✅ Hak cuti tahunan habis terpakai';
+      } else {
+        catatan = '✅ Sisa ' + sisaBisaDibawa + ' hari dialihkan ke ' + (targetTahun + 1);
+      }
+
+      return {
+        nip: p.nip,
+        nama: p.nama,
+        jabatan: p.jabatan,
+        golongan: p.golongan,
+        jenisKepegawaian: p.jenisKepegawaian,
+        status: p.status,
+        hakN: hakN,
+        hakN1: hakN1,
+        hakN2: hakN2,
+        totalHakAwal: totalHakAwal,
+        diambilN: dN,
+        diambilN1: dN1,
+        diambilN2: dN2,
+        totalTahunanDiambil: totalTahunanDiambil,
+        sisaN: sisaN,
+        sisaN1: sisaN1,
+        sisaN2: sisaN2,
+        totalSisaDesember: totalSisaDesember,
+        cutiHangus: cutiHangus,
+        sisaBisaDibawa: sisaBisaDibawa,
+        proyeksiTahunDepan: {
+          tahun: targetTahun + 1,
+          hakBaruN: hakBaruDepan,
+          carryN1: bawaKeN1Depan,
+          carryN2: bawaKeN2Depan,
+          totalHak: estimasiHakTahunDepan
+        },
+        sisaSakit: sisaSakit,
+        sisaPenting: sisaPenting,
+        sisaBesar: sisaBesar,
+        sisaLahir: sisaLahir,
+        sisaCltn: sisaCltn,
+        catatan: catatan
+      };
+    });
+
+    let totalHakSemua = rekapPegawai.reduce(function(a, b) { return a + b.totalHakAwal; }, 0);
+    let totalDiambilSemua = rekapPegawai.reduce(function(a, b) { return a + b.totalTahunanDiambil; }, 0);
+    let totalSisaSemua = rekapPegawai.reduce(function(a, b) { return a + b.totalSisaDesember; }, 0);
+    let totalHangusSemua = rekapPegawai.reduce(function(a, b) { return a + b.cutiHangus; }, 0);
+    let totalDibawaSemua = rekapPegawai.reduce(function(a, b) { return a + b.sisaBisaDibawa; }, 0);
+    let totalProyeksiSemua = rekapPegawai.reduce(function(a, b) { return a + b.proyeksiTahunDepan.totalHak; }, 0);
+
+    return {
+      success: true,
+      tahun: targetTahun,
+      tanggalAcuan: '31 Desember ' + targetTahun,
+      totalPegawai: rekapPegawai.length,
+      totalHakSemua: totalHakSemua,
+      totalDiambilSemua: totalDiambilSemua,
+      totalSisaSemua: totalSisaSemua,
+      totalHangusSemua: totalHangusSemua,
+      totalDibawaSemua: totalDibawaSemua,
+      totalProyeksiSemua: totalProyeksiSemua,
+      data: rekapPegawai
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal menyusun rekapitulasi sisa cuti Desember: ' + err.toString() };
+  }
+}
+
+/**
+ * Membuat sheet Google Spreadsheet baru berisi Rekap Cuti Bulanan & Tahunan lengkap berformat
+ * @param {number|string} tahun - Tahun yang direkap
+ */
+function generateSheetRekapBulanan(tahun) {
+  try {
+    const targetTahun = tahun ? parseInt(tahun, 10) : new Date().getFullYear();
+    const res = getRekapitulasiCuti(targetTahun, 'all');
+    if (!res.success) return res;
+
+    const ss = getDatabase();
+    const sheetName = 'Rekap_Cuti_' + targetTahun;
+    let sheet = ss.getSheetByName(sheetName);
+    if (sheet) {
+      sheet.clear();
+    } else {
+      sheet = ss.insertSheet(sheetName);
+    }
+
+    // Judul Header
+    sheet.getRange(1, 1).setValue('REKAPITULASI CUTI PEGAWAI PER BULAN & TAHUN ' + targetTahun).setFontWeight('bold').setFontSize(14);
+    sheet.getRange(2, 1).setValue('Pengadilan Agama Lumajang — Diterbitkan otomatis oleh KlikCuti pada: ' + formatTglAman(new Date())).setFontSize(10).setFontStyle('italic');
+
+    const headers = [
+      'No', 'NIP', 'Nama Pegawai', 'Jabatan', 'Golongan',
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des',
+      'Total Hari', 'Jml Pengajuan'
+    ];
+    sheet.getRange(4, 1, 1, headers.length).setValues([headers])
+      .setFontWeight('bold')
+      .setBackground('#1A3B2B')
+      .setFontColor('#FFFFFF')
+      .setHorizontalAlignment('center');
+
+    const rows = [];
+    res.matriks.forEach(function(m, idx) {
+      const r = [
+        idx + 1,
+        "'" + m.nip,
+        m.nama,
+        m.jabatan,
+        m.golongan
+      ];
+      for (let b = 0; b < 12; b++) {
+        r.push(m.months[b] || 0);
+      }
+      r.push(m.totalHari);
+      r.push(m.totalPengajuan);
+      rows.push(r);
+    });
+
+    if (rows.length > 0) {
+      sheet.getRange(5, 1, rows.length, headers.length).setValues(rows);
+      
+      // Zebra striping & alignment
+      for (let i = 0; i < rows.length; i++) {
+        let bg = (i % 2 === 0) ? '#FFFFFF' : '#F9FBFA';
+        sheet.getRange(5 + i, 1, 1, headers.length).setBackground(bg);
+      }
+      sheet.getRange(5, 1, rows.length, 1).setHorizontalAlignment('center');
+      sheet.getRange(5, 2, rows.length, 1).setHorizontalAlignment('center');
+      sheet.getRange(5, 5, rows.length, headers.length - 4).setHorizontalAlignment('center');
+
+      // Baris Total
+      const totalRowIdx = 5 + rows.length;
+      sheet.getRange(totalRowIdx, 1, 1, 5).merge().setValue('TOTAL HARI CUTI')
+        .setFontWeight('bold')
+        .setHorizontalAlignment('right')
+        .setBackground('#E2E8F0');
+
+      for (let col = 6; col <= 18; col++) {
+        let colLetter = String.fromCharCode(64 + col);
+        sheet.getRange(totalRowIdx, col).setFormula('=SUM(' + colLetter + '5:' + colLetter + (totalRowIdx - 1) + ')')
+          .setFontWeight('bold')
+          .setHorizontalAlignment('center')
+          .setBackground('#E2E8F0');
+      }
+      // Total Pengajuan
+      sheet.getRange(totalRowIdx, 19).setFormula('=SUM(S5:S' + (totalRowIdx - 1) + ')')
+        .setFontWeight('bold')
+        .setHorizontalAlignment('center')
+        .setBackground('#E2E8F0');
+
+      // Border tabel
+      sheet.getRange(4, 1, rows.length + 2, headers.length).setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+    }
+
+    // Auto-fit kolom
+    for (let c = 1; c <= headers.length; c++) {
+      sheet.autoResizeColumn(c);
+    }
+
+    return {
+      success: true,
+      sheetName: sheetName,
+      message: 'Sheet "' + sheetName + '" berhasil dibuat dengan ' + rows.length + ' data pegawai!'
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal membuat sheet rekap bulanan: ' + err.toString() };
+  }
+}
+
+/**
+ * Membuat sheet Google Spreadsheet baru berisi Rekap Sisa Cuti Akhir Desember lengkap berformat
+ * @param {number|string} tahun - Tahun berjalan yang direkap
+ */
+function generateSheetRekapSisaCutiDesember(tahun) {
+  try {
+    const targetTahun = tahun ? parseInt(tahun, 10) : new Date().getFullYear();
+    const res = getRekapitulasiSisaCutiDesember(targetTahun);
+    if (!res.success) return res;
+
+    const ss = getDatabase();
+    const sheetName = 'Rekap_Sisa_Cuti_Desember_' + targetTahun;
+    let sheet = ss.getSheetByName(sheetName);
+    if (sheet) {
+      sheet.clear();
+    } else {
+      sheet = ss.insertSheet(sheetName);
+    }
+
+    // Header Judul Dokumen Resmi
+    sheet.getRange(1, 1).setValue('REKAPITULASI SISA CUTI AKHIR DESEMBER TAHUN ' + targetTahun).setFontWeight('bold').setFontSize(14);
+    sheet.getRange(2, 1).setValue('Pengadilan Agama Lumajang — Posisi Hak Cuti, Sisa Akhir Tahun & Proyeksi Tahun ' + (targetTahun + 1) + ' (Perka BKN No. 24/2017)').setFontSize(10).setFontStyle('italic');
+    sheet.getRange(3, 1).setValue('Tanggal Acuan: 31 Desember ' + targetTahun + ' | Tanggal Rekap: ' + formatTglAman(new Date())).setFontSize(9).setFontColor('#64748B');
+
+    // Multi-level Header
+    // Baris 5 (Kategori Utama)
+    sheet.getRange(5, 1, 2, 1).merge().setValue('No');
+    sheet.getRange(5, 2, 2, 1).merge().setValue('NIP');
+    sheet.getRange(5, 3, 2, 1).merge().setValue('Nama Pegawai');
+    sheet.getRange(5, 4, 2, 1).merge().setValue('Jabatan');
+    sheet.getRange(5, 5, 2, 1).merge().setValue('Gol');
+    sheet.getRange(5, 6, 2, 1).merge().setValue('Jenis');
+
+    sheet.getRange(5, 7, 1, 4).merge().setValue('HAK CUTI AWAL TAHUN ' + targetTahun).setHorizontalAlignment('center');
+    sheet.getRange(6, 7).setValue('N-2');
+    sheet.getRange(6, 8).setValue('N-1');
+    sheet.getRange(6, 9).setValue('N');
+    sheet.getRange(6, 10).setValue('Total Hak');
+
+    sheet.getRange(5, 11, 1, 4).merge().setValue('CUTI DIAMBIL TAHUN ' + targetTahun).setHorizontalAlignment('center');
+    sheet.getRange(6, 11).setValue('N-2');
+    sheet.getRange(6, 12).setValue('N-1');
+    sheet.getRange(6, 13).setValue('N');
+    sheet.getRange(6, 14).setValue('Total Diambil');
+
+    sheet.getRange(5, 15, 1, 4).merge().setValue('SISA PER 31 DESEMBER ' + targetTahun).setHorizontalAlignment('center');
+    sheet.getRange(6, 15).setValue('N-2 (Hangus)');
+    sheet.getRange(6, 16).setValue('N-1 (Bawa)');
+    sheet.getRange(6, 17).setValue('N (Bawa)');
+    sheet.getRange(6, 18).setValue('Total Sisa');
+
+    sheet.getRange(5, 19, 1, 4).merge().setValue('PROYEKSI HAK TAHUN ' + (targetTahun + 1)).setHorizontalAlignment('center');
+    sheet.getRange(6, 19).setValue('Hak N (12)');
+    sheet.getRange(6, 20).setValue('Dari N (N-1)');
+    sheet.getRange(6, 21).setValue('Dari N-1 (N-2)');
+    sheet.getRange(6, 22).setValue('Est. Total');
+
+    sheet.getRange(5, 23, 1, 4).merge().setValue('SISA CUTI LAINNYA').setHorizontalAlignment('center');
+    sheet.getRange(6, 23).setValue('Sakit');
+    sheet.getRange(6, 24).setValue('Penting');
+    sheet.getRange(6, 25).setValue('Besar');
+    sheet.getRange(6, 26).setValue('Melahirkan');
+
+    sheet.getRange(5, 27, 2, 1).merge().setValue('Keterangan & Status Kepegawaian');
+
+    // Styling Header
+    sheet.getRange(5, 1, 2, 27)
+      .setFontWeight('bold')
+      .setBackground('#1A3B2B')
+      .setFontColor('#FFFFFF')
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle');
+
+    // Highlight kolom penting di header baris 6
+    sheet.getRange(6, 15).setBackground('#DC2626'); // Merah untuk N-2 Hangus
+    sheet.getRange(6, 18).setBackground('#047857'); // Hijau untuk Total Sisa
+    sheet.getRange(6, 22).setBackground('#B55A30'); // Oranye untuk Proyeksi
+
+    const rows = [];
+    res.data.forEach(function(d, idx) {
+      rows.push([
+        idx + 1,
+        "'" + d.nip,
+        d.nama,
+        d.jabatan,
+        d.golongan,
+        d.jenisKepegawaian,
+        d.hakN2,
+        d.hakN1,
+        d.hakN,
+        d.totalHakAwal,
+        d.diambilN2,
+        d.diambilN1,
+        d.diambilN,
+        d.totalTahunanDiambil,
+        d.sisaN2,
+        d.sisaN1,
+        d.sisaN,
+        d.totalSisaDesember,
+        d.proyeksiTahunDepan.hakBaruN,
+        d.proyeksiTahunDepan.carryN1,
+        d.proyeksiTahunDepan.carryN2,
+        d.proyeksiTahunDepan.totalHak,
+        d.sisaSakit,
+        d.sisaPenting,
+        d.sisaBesar,
+        d.sisaLahir,
+        d.catatan
+      ]);
+    });
+
+    if (rows.length > 0) {
+      sheet.getRange(7, 1, rows.length, 27).setValues(rows);
+
+      // Zebra striping & alignment
+      for (let i = 0; i < rows.length; i++) {
+        let bg = (i % 2 === 0) ? '#FFFFFF' : '#F9FBFA';
+        sheet.getRange(7 + i, 1, 1, 27).setBackground(bg);
+        // Highlight cell jika ada cuti hangus
+        if (rows[i][14] > 0) {
+          sheet.getRange(7 + i, 15).setBackground('#FEE2E2').setFontColor('#991B1B').setFontWeight('bold');
+        }
+      }
+
+      sheet.getRange(7, 1, rows.length, 1).setHorizontalAlignment('center');
+      sheet.getRange(7, 2, rows.length, 1).setHorizontalAlignment('center');
+      sheet.getRange(7, 5, rows.length, 22).setHorizontalAlignment('center');
+
+      // Baris Total Ringkasan
+      const totalRowIdx = 7 + rows.length;
+      sheet.getRange(totalRowIdx, 1, 1, 6).merge().setValue('TOTAL KESELURUHAN APARATUR')
+        .setFontWeight('bold')
+        .setHorizontalAlignment('right')
+        .setBackground('#E2E8F0');
+
+      for (let col = 7; col <= 26; col++) {
+        let colLetter = '';
+        if (col <= 26) {
+          colLetter = String.fromCharCode(64 + col);
+        }
+        sheet.getRange(totalRowIdx, col).setFormula('=SUM(' + colLetter + '7:' + colLetter + (totalRowIdx - 1) + ')')
+          .setFontWeight('bold')
+          .setHorizontalAlignment('center')
+          .setBackground('#E2E8F0');
+      }
+      sheet.getRange(totalRowIdx, 27).setValue('-').setHorizontalAlignment('center').setBackground('#E2E8F0');
+
+      sheet.getRange(5, 1, rows.length + 3, 27).setBorder(true, true, true, true, true, true, '#CBD5E1', SpreadsheetApp.BorderStyle.SOLID);
+    }
+
+    for (let c = 1; c <= 27; c++) {
+      sheet.autoResizeColumn(c);
+    }
+
+    return {
+      success: true,
+      sheetName: sheetName,
+      message: 'Sheet "' + sheetName + '" berhasil dibuat dengan ' + rows.length + ' data pegawai!'
+    };
+  } catch (err) {
+    return { success: false, message: 'Gagal membuat sheet rekap sisa cuti: ' + err.toString() };
+  }
+}
+
+// ==========================================
+// MENU GOOGLE SHEETS & DIALOG INTERAKTIF
+// ==========================================
+function onOpen() {
+  try {
+    const ui = SpreadsheetApp.getUi();
+    ui.createMenu('📊 KlikCuti Rekapitulasi')
+      .addItem('📅 Buat Sheet Rekap Cuti Bulanan & Tahunan', 'menuGenerateRekapBulanan')
+      .addItem('❄️ Buat Sheet Rekap Sisa Cuti Akhir Desember', 'menuGenerateRekapDesember')
+      .addSeparator()
+      .addItem('🔄 Sinkronkan Database KlikCuti', 'setupDatabase')
+      .addToUi();
+  } catch (e) {}
+}
+
+function menuGenerateRekapBulanan() {
+  const ui = SpreadsheetApp.getUi();
+  const res = ui.prompt('Rekap Cuti Bulanan & Tahunan', 'Masukkan Tahun yang akan direkap (contoh: 2026):', ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() === ui.Button.OK) {
+    const thn = res.getResponseText().trim() || new Date().getFullYear().toString();
+    const hasil = generateSheetRekapBulanan(thn);
+    if (hasil.success) {
+      ui.alert('Berhasil', hasil.message, ui.ButtonSet.OK);
+    } else {
+      ui.alert('Peringatan', hasil.message, ui.ButtonSet.OK);
+    }
+  }
+}
+
+function menuGenerateRekapDesember() {
+  const ui = SpreadsheetApp.getUi();
+  const res = ui.prompt('Rekap Sisa Cuti Akhir Desember', 'Masukkan Tahun Berjalan (contoh: 2026):', ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() === ui.Button.OK) {
+    const thn = res.getResponseText().trim() || new Date().getFullYear().toString();
+    const hasil = generateSheetRekapSisaCutiDesember(thn);
+    if (hasil.success) {
+      ui.alert('Berhasil', hasil.message, ui.ButtonSet.OK);
+    } else {
+      ui.alert('Peringatan', hasil.message, ui.ButtonSet.OK);
+    }
+  }
+}
+
 // ==========================================
 // ROUTER UTAMA (LENGKAP SEMUA ACTION)
 // ==========================================
@@ -2067,6 +2713,14 @@ function eksekusiAction(p) {
         return saveCrudData(p.sheetName, parseAman(p.rowDataArray, []), p.rowIndex);
       case 'deleteCrudData':
         return deleteCrudData(p.sheetName, p.rowIndex);
+      case 'getRekapitulasiCuti':
+        return getRekapitulasiCuti(p.tahun, p.bulan);
+      case 'getRekapitulasiSisaCutiDesember':
+        return getRekapitulasiSisaCutiDesember(p.tahun);
+      case 'generateSheetRekapBulanan':
+        return generateSheetRekapBulanan(p.tahun);
+      case 'generateSheetRekapSisaCutiDesember':
+        return generateSheetRekapSisaCutiDesember(p.tahun);
       default:
         return { success: false, message: 'Action tidak dikenal: ' + action };
     }

@@ -130,6 +130,174 @@ const INITIAL_PENGAJUAN = [
     nip_pemberi_cuti: '196603121992031003',
     tanggal_disetujui_pemberi_cuti: '2026-10-21',
     no_surat: 'W13-A8/123/KP5.3/X/2026'
+  },
+  {
+    id_cuti: 'CT-1729812002000',
+    tanggal_pengajuan: '2026-03-08',
+    nip: '197805142006041014',
+    mulai: '2026-03-09',
+    sampai: '2026-03-10',
+    lama_cuti: 2,
+    jenis_cuti: 'Sakit',
+    alasan: 'Pemulihan pasca rawat jalan demam berdarah',
+    alamat_cuti: 'Perum Grand Tompokersan C-12, Lumajang',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-03-08',
+    catatan_approval: 'Disetujui surat dokter terlampir',
+    no_hp: '081234567890',
+    nama_atasan: 'Dra. Nur Baiti, M.H. (Wakil Ketua)',
+    nip_atasan: '196810231994032001',
+    tanggal_disetujui_atasan: '2026-03-08',
+    nama_pemberi_cuti: 'Drs. H. Faiq, M.H. (Ketua)',
+    nip_pemberi_cuti: '196603121992031003',
+    tanggal_disetujui_pemberi_cuti: '2026-03-08',
+    no_surat: 'W13-A8/045/KP5.3/III/2026'
+  },
+  {
+    id_cuti: 'CT-1729812003000',
+    tanggal_pengajuan: '2026-04-10',
+    nip: '199411262019032008',
+    mulai: '2026-04-14',
+    sampai: '2026-04-16',
+    lama_cuti: 3,
+    jenis_cuti: 'Tahunan',
+    alasan: 'Acara wisuda saudara kandung di Surabaya',
+    alamat_cuti: 'Jl. Kutai No. 12, Wonokromo, Surabaya',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-04-11',
+    catatan_approval: 'Disetujui',
+    no_hp: '081398765432',
+    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_atasan: '197805142006041014',
+    tanggal_disetujui_atasan: '2026-04-11',
+    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_pemberi_cuti: '197805142006041014',
+    tanggal_disetujui_pemberi_cuti: '2026-04-11',
+    no_surat: 'W13-A8/062/KP5.3/IV/2026'
+  },
+  {
+    id_cuti: 'CT-1729812004000',
+    tanggal_pengajuan: '2026-08-05',
+    nip: '199411262019032008',
+    mulai: '2026-08-10',
+    sampai: '2026-08-11',
+    lama_cuti: 2,
+    jenis_cuti: 'Alasan Penting',
+    alasan: 'Mendampingi orang tua kontrol kesehatan di RS Saiful Anwar',
+    alamat_cuti: 'Jl. Jaksa Agung Suprapto No. 2, Malang',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-08-06',
+    catatan_approval: 'Disetujui sesuai alasan penting',
+    no_hp: '081398765432',
+    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_atasan: '197805142006041014',
+    tanggal_disetujui_atasan: '2026-08-06',
+    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_pemberi_cuti: '197805142006041014',
+    tanggal_disetujui_pemberi_cuti: '2026-08-06',
+    no_surat: 'W13-A8/098/KP5.3/VIII/2026'
+  },
+  {
+    id_cuti: 'CT-1729812005000',
+    tanggal_pengajuan: '2026-01-28',
+    nip: '197011061994032004',
+    mulai: '2026-02-02',
+    sampai: '2026-02-04',
+    lama_cuti: 3,
+    jenis_cuti: 'Tahunan',
+    alasan: 'Pernikahan kerabat keluarga di Jember',
+    alamat_cuti: 'Jl. Hayam Wuruk No. 88, Kaliwates, Jember',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-01-29',
+    catatan_approval: 'Disetujui',
+    no_hp: '081287654321',
+    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_atasan: '197805142006041014',
+    tanggal_disetujui_atasan: '2026-01-29',
+    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_pemberi_cuti: '197805142006041014',
+    tanggal_disetujui_pemberi_cuti: '2026-01-29',
+    no_surat: 'W13-A8/019/KP5.3/I/2026'
+  },
+  {
+    id_cuti: 'CT-1729812006000',
+    tanggal_pengajuan: '2026-06-10',
+    nip: '197011061994032004',
+    mulai: '2026-06-15',
+    sampai: '2026-06-16',
+    lama_cuti: 2,
+    jenis_cuti: 'Tahunan',
+    alasan: 'Dinas urusan keluarga pribadi',
+    alamat_cuti: 'Lumajang',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-06-11',
+    catatan_approval: 'Disetujui',
+    no_hp: '081287654321',
+    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_atasan: '197805142006041014',
+    tanggal_disetujui_atasan: '2026-06-11',
+    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_pemberi_cuti: '197805142006041014',
+    tanggal_disetujui_pemberi_cuti: '2026-06-11',
+    no_surat: 'W13-A8/077/KP5.3/VI/2026'
+  },
+  {
+    id_cuti: 'CT-1729812007000',
+    tanggal_pengajuan: '2026-05-14',
+    nip: '199001012022031005',
+    mulai: '2026-05-18',
+    sampai: '2026-05-20',
+    lama_cuti: 3,
+    jenis_cuti: 'Tahunan',
+    alasan: 'Keperluan keluarga di Banyuwangi',
+    alamat_cuti: 'Jl. Piere Tendean No. 10, Banyuwangi',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-05-15',
+    catatan_approval: 'Disetujui',
+    no_hp: '085712345678',
+    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_atasan: '197805142006041014',
+    tanggal_disetujui_atasan: '2026-05-15',
+    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_pemberi_cuti: '197805142006041014',
+    tanggal_disetujui_pemberi_cuti: '2026-05-15',
+    no_surat: 'W13-A8/071/KP5.3/V/2026'
+  },
+  {
+    id_cuti: 'CT-1729812008000',
+    tanggal_pengajuan: '2026-10-09',
+    nip: '199001012022031005',
+    mulai: '2026-10-12',
+    sampai: '2026-10-13',
+    lama_cuti: 2,
+    jenis_cuti: 'Sakit',
+    alasan: 'Gejala tifus dan disarankan istirahat dokter',
+    alamat_cuti: 'Jl. Imam Bonjol No. 25, Lumajang',
+    formulir: 'PNS',
+    lampiran_file: '',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-10-09',
+    catatan_approval: 'Disetujui',
+    no_hp: '085712345678',
+    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_atasan: '197805142006041014',
+    tanggal_disetujui_atasan: '2026-10-09',
+    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
+    nip_pemberi_cuti: '197805142006041014',
+    tanggal_disetujui_pemberi_cuti: '2026-10-09',
+    no_surat: 'W13-A8/119/KP5.3/X/2026'
   }
 ]
 
@@ -1368,3 +1536,378 @@ export async function deleteCrudData(sheetName, rowIndex) {
   }
   return { success: false, message: 'Baris data tidak ditemukan.' }
 }
+
+// ============================================================================
+// MODUL REKAPITULASI CUTI BULANAN, TAHUNAN & SISA CUTI AKHIR DESEMBER
+// ============================================================================
+
+const NAMA_BULAN_INDONESIA = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+]
+
+/**
+ * Mengambil rekapitulasi cuti per bulan dan per tahun
+ */
+export async function getRekapitulasiCutiBulananDanTahunan({
+  tahun = 2026,
+  bulan = 'all',
+  jenisCuti = 'all',
+  statusApproval = 'Disetujui'
+} = {}) {
+  const targetTahun = parseInt(tahun, 10) || new Date().getFullYear()
+  const targetBulan = bulan !== 'all' ? parseInt(bulan, 10) : 'all'
+
+  let listPegawai = []
+  let listPengajuan = []
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: pegData } = await supabase
+        .from('pegawai')
+        .select('*')
+        .order('nama_pegawai', { ascending: true })
+      if (pegData) listPegawai = pegData
+
+      const { data: cutiData } = await supabase
+        .from('pengajuan_cuti')
+        .select('*')
+        .order('tanggal_pengajuan', { ascending: false })
+      if (cutiData) listPengajuan = cutiData
+    } catch (e) {
+      console.error('Error Supabase Rekap Cuti:', e)
+    }
+  }
+
+  // Fallback ke Local Storage jika data kosong
+  if (listPegawai.length === 0) {
+    listPegawai = getLocal('pegawai', INITIAL_PEGAWAI)
+  }
+  if (listPengajuan.length === 0) {
+    listPengajuan = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  }
+
+  // Petakan pegawai
+  const mapPegawai = {}
+  listPegawai.forEach(p => {
+    mapPegawai[cleanNip(p.nip)] = p
+  })
+
+  // Normalisasi data cuti
+  const cutiNormalized = listPengajuan.map(c => {
+    const tglMulai = c.mulai || ''
+    const yearMulai = tglMulai ? parseInt(tglMulai.substring(0, 4), 10) : null
+    const monthMulai = tglMulai ? parseInt(tglMulai.substring(5, 7), 10) : null
+    const peg = mapPegawai[cleanNip(c.nip)]
+
+    return {
+      id: c.id_cuti,
+      tanggalPengajuan: formatStrDate(c.tanggal_pengajuan),
+      nip: cleanNip(c.nip),
+      nama: peg?.nama_pegawai || `Pegawai (${c.nip})`,
+      jabatan: peg?.jabatan || '-',
+      golongan: peg?.golongan || '-',
+      jenisKepegawaian: peg?.jenis_kepegawaian || 'PNS',
+      mulai: c.mulai,
+      sampai: c.sampai,
+      lama: parseInt(c.lama_cuti, 10) || 0,
+      jenis: c.jenis_cuti || 'Tahunan',
+      alasan: c.alasan || '-',
+      status: c.status_approval || 'Menunggu',
+      noSurat: c.no_surat || '-',
+      tahun: yearMulai,
+      bulan: monthMulai
+    }
+  })
+
+  // Filter data sesuai parameter
+  const filteredCuti = cutiNormalized.filter(c => {
+    if (c.tahun !== targetTahun) return false
+    if (statusApproval !== 'all' && c.status.toLowerCase() !== statusApproval.toLowerCase()) return false
+    if (targetBulan !== 'all' && c.bulan !== targetBulan) return false
+    if (jenisCuti !== 'all' && c.jenis.toLowerCase() !== jenisCuti.toLowerCase()) return false
+    return true
+  })
+
+  // Hitung Matriks 12 Bulan per Pegawai
+  const matriksPegawai = listPegawai.map(p => {
+    const cNip = cleanNip(p.nip)
+    const months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    const rincianJenis = { Tahunan: 0, Sakit: 0, AlasanPenting: 0, Melahirkan: 0, Besar: 0, CLTN: 0 }
+
+    const pegCuti = filteredCuti.filter(c => c.nip === cNip)
+
+    pegCuti.forEach(c => {
+      if (c.bulan >= 1 && c.bulan <= 12) {
+        months[c.bulan - 1] += c.lama
+      }
+      const jLower = (c.jenis || '').toLowerCase()
+      if (jLower.includes('tahunan')) rincianJenis.Tahunan += c.lama
+      else if (jLower.includes('sakit')) rincianJenis.Sakit += c.lama
+      else if (jLower.includes('penting')) rincianJenis.AlasanPenting += c.lama
+      else if (jLower.includes('lahir')) rincianJenis.Melahirkan += c.lama
+      else if (jLower.includes('besar')) rincianJenis.Besar += c.lama
+      else if (jLower.includes('tanggung') || jLower.includes('cltn')) rincianJenis.CLTN += c.lama
+    })
+
+    const totalHari = months.reduce((a, b) => a + b, 0)
+
+    return {
+      nip: cNip,
+      nama: p.nama_pegawai,
+      jabatan: p.jabatan || '-',
+      golongan: p.golongan || '-',
+      jenisKepegawaian: p.jenis_kepegawaian || 'PNS',
+      status: p.status || 'Aktif',
+      months,
+      totalHari,
+      totalPengajuan: pegCuti.length,
+      rincianJenis
+    }
+  })
+
+  // Distribusi 12 Bulan
+  const distribusiBulan = NAMA_BULAN_INDONESIA.map((nama, idx) => {
+    const blnIdx = idx + 1
+    const items = filteredCuti.filter(c => c.bulan === blnIdx)
+    const totalHariBln = items.reduce((a, c) => a + c.lama, 0)
+    return {
+      bulanIndex: blnIdx,
+      nama,
+      totalHari: totalHariBln,
+      totalPengajuan: items.length
+    }
+  })
+
+  // Distribusi Jenis Cuti
+  const jenisList = ['Tahunan', 'Sakit', 'Alasan Penting', 'Melahirkan', 'Besar', 'Diluar Tanggungan']
+  const distribusiJenis = jenisList.map(j => {
+    const jLower = j.toLowerCase()
+    const items = filteredCuti.filter(c => c.jenis.toLowerCase().includes(jLower.replace('diluar tanggungan', 'tanggungan')))
+    return {
+      jenis: j,
+      totalHari: items.reduce((a, c) => a + c.lama, 0),
+      totalPengajuan: items.length
+    }
+  })
+
+  const totalHariSemua = filteredCuti.reduce((a, c) => a + c.lama, 0)
+  const pegawaiCutiSet = new Set(filteredCuti.map(c => c.nip))
+
+  // Cari bulan terpadat
+  let bulanTerbanyak = '-'
+  let maxHariBulan = 0
+  distribusiBulan.forEach(b => {
+    if (b.totalHari > maxHariBulan) {
+      maxHariBulan = b.totalHari
+      bulanTerbanyak = `${b.nama} (${b.totalHari} hari)`
+    }
+  })
+
+  return {
+    success: true,
+    tahun: targetTahun,
+    bulan: targetBulan,
+    totalPegawai: listPegawai.length,
+    totalPegawaiCuti: pegawaiCutiSet.size,
+    totalPengajuan: filteredCuti.length,
+    totalHari: totalSemuaHari,
+    rataRataHari: pegawaiCutiSet.size > 0 ? (totalHariSemua / pegawaiCutiSet.size).toFixed(1) : '0',
+    bulanTerbanyak,
+    distribusiBulan,
+    distribusiJenis,
+    matriksPegawai,
+    daftarDetail: filteredCuti
+  }
+}
+
+/**
+ * Mengambil rekapitulasi sisa cuti seluruh pegawai per akhir Desember tahun berjalan
+ * Sesuai Peraturan BKN No. 24/2017 & Surat Edaran Mahkamah Agung RI
+ */
+export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
+  const targetTahun = parseInt(tahun, 10) || new Date().getFullYear()
+
+  let listPegawai = []
+  let listMasterCuti = []
+  let listMasaKerja = []
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: pegData } = await supabase.from('pegawai').select('*').order('nama_pegawai', { ascending: true })
+      if (pegData) listPegawai = pegData
+
+      const { data: cutiData } = await supabase.from('master_cuti').select('*')
+      if (cutiData) listMasterCuti = cutiData
+
+      const { data: mkData } = await supabase.from('masa_kerja').select('*')
+      if (mkData) listMasaKerja = mkData
+    } catch (e) {
+      console.error('Error Supabase Rekap Sisa Cuti:', e)
+    }
+  }
+
+  // Fallback Local Storage
+  if (listPegawai.length === 0) listPegawai = getLocal('pegawai', INITIAL_PEGAWAI)
+  if (listMasterCuti.length === 0) listMasterCuti = getLocal('master_cuti', INITIAL_MASTER_CUTI)
+  if (listMasaKerja.length === 0) listMasaKerja = getLocal('masa_kerja', INITIAL_MASA_KERJA)
+
+  const mapMasterCuti = {}
+  listMasterCuti.forEach(c => {
+    mapMasterCuti[cleanNip(c.nip)] = c
+  })
+
+  const mapMasaKerja = {}
+  listMasaKerja.forEach(m => {
+    mapMasaKerja[cleanNip(m.nip)] = m
+  })
+
+  const rekapData = listPegawai.map((p, idx) => {
+    const cNip = cleanNip(p.nip)
+    const mc = mapMasterCuti[cNip] || {}
+    const mk = mapMasaKerja[cNip] || {}
+
+    // Hak Awal
+    const hakN = Number(mc.n ?? 12)
+    const hakN1 = Number(mc.n_1 ?? 0)
+    const hakN2 = Number(mc.n_2 ?? 0)
+    const totalHakAwal = hakN2 + hakN1 + hakN
+
+    // Diambil
+    const diambilN = Number(mc.diambil_n ?? 0)
+    const diambilN1 = Number(mc.diambil_n_1 ?? 0)
+    const diambilN2 = Number(mc.diambil_n_2 ?? 0)
+    const totalTahunanDiambil = diambilN2 + diambilN1 + diambilN
+
+    // Sisa per 31 Desember
+    const sisaN2 = Math.max(0, hakN2 - diambilN2) // HANGUS per 31 Des
+    const sisaN1 = Math.max(0, hakN1 - diambilN1) // Dibawa ke N-2 thn depan (maks 6 hari sesuai BKN)
+    const sisaN = Math.max(0, hakN - diambilN)    // Dibawa ke N-1 thn depan (100%)
+
+    // Ketentuan BKN No. 24 Tahun 2017:
+    // Hak atas cuti tahunan yang tidak digunakan 2 tahun berturut-turut maks 6 hari
+    const bawaKeN2Depan = Math.min(6, sisaN1)
+    const hangusN1 = Math.max(0, sisaN1 - 6)
+    const bawaKeN1Depan = sisaN
+
+    const cutiHangus = sisaN2 + hangusN1
+    const totalSisaDesember = sisaN2 + sisaN1 + sisaN
+    const sisaBisaDibawa = bawaKeN1Depan + bawaKeN2Depan
+
+    // Proyeksi Hak Cuti Tahun Baru (tahun + 1)
+    const hakBaruN = 12
+    const totalHakProyeksi = hakBaruN + bawaKeN1Depan + bawaKeN2Depan
+
+    // Sisa Cuti Non Tahunan
+    const kuotaSakit = Number(mc.kuota_sakit ?? 14)
+    const diambilSakit = Number(mc.diambil_sakit ?? 0)
+    const sisaSakit = Math.max(0, kuotaSakit - diambilSakit)
+
+    const kuotaPenting = Number(mc.kuota_penting ?? 30)
+    const diambilPenting = Number(mc.diambil_penting ?? 0)
+    const sisaPenting = Math.max(0, kuotaPenting - diambilPenting)
+
+    const kuotaBesar = Number(mc.kuota_besar ?? 90)
+    const diambilBesar = Number(mc.diambil_besar ?? 0)
+    const sisaBesar = Math.max(0, kuotaBesar - diambilBesar)
+
+    const kuotaMelahirkan = Number(mc.kuota_melahirkan ?? 90)
+    const diambilMelahirkan = Number(mc.diambil_melahirkan ?? 0)
+    const sisaMelahirkan = Math.max(0, kuotaMelahirkan - diambilMelahirkan)
+
+    const kuotaCLTN = Number(mc.kuota_cltn ?? 1096)
+    const diambilCLTN = Number(mc.diambil_cltn ?? 0)
+    const sisaCLTN = Math.max(0, kuotaCLTN - diambilCLTN)
+
+    // Status & Catatan Kepegawaian
+    let statusKategori = 'aman'
+    let catatan = ''
+
+    if (cutiHangus > 0) {
+      statusKategori = 'hangus'
+      catatan = `⚠️ ${cutiHangus} hari hak cuti lampau hangus per 31 Des`
+    } else if (totalTahunanDiambil === 0) {
+      statusKategori = 'nol_cuti'
+      catatan = 'ℹ️ Belum mengambil cuti tahunan sama sekali'
+    } else if (totalSisaDesember === 0) {
+      statusKategori = 'habis'
+      catatan = '✅ Kuota cuti tahunan telah habis terpakai'
+    } else {
+      statusKategori = 'aman'
+      catatan = `✅ Sisa ${sisaBisaDibawa} hari dialihkan ke tahun ${targetTahun + 1}`
+    }
+
+    return {
+      no: idx + 1,
+      nip: cNip,
+      nama: p.nama_pegawai,
+      jabatan: p.jabatan || '-',
+      golongan: p.golongan || '-',
+      unitKerja: p.unit_kerja || 'Pengadilan Agama Lumajang',
+      jenisKepegawaian: p.jenis_kepegawaian || 'PNS',
+      statusPegawai: p.status || 'Aktif',
+      masaKerjaTahun: mk.masa_kerja_tahun || 0,
+      masaKerjaBulan: mk.masa_kerja_bulan || 0,
+      // Hak Awal
+      hakN2,
+      hakN1,
+      hakN,
+      totalHakAwal,
+      // Diambil
+      diambilN2,
+      diambilN1,
+      diambilN,
+      totalTahunanDiambil,
+      // Sisa 31 Des
+      sisaN2,
+      sisaN1,
+      sisaN,
+      totalSisaDesember,
+      cutiHangus,
+      sisaBisaDibawa,
+      // Proyeksi
+      proyeksiTahunDepan: {
+        tahun: targetTahun + 1,
+        hakBaruN,
+        carryN1: bawaKeN1Depan,
+        carryN2: bawaKeN2Depan,
+        totalHakProyeksi
+      },
+      // Cuti Lainnya
+      sisaSakit,
+      sisaPenting,
+      sisaBesar,
+      sisaMelahirkan,
+      sisaCLTN,
+      // Status
+      statusKategori,
+      catatan
+    }
+  })
+
+  const totalHakSemua = rekapData.reduce((a, b) => a + b.totalHakAwal, 0)
+  const totalDiambilSemua = rekapData.reduce((a, b) => a + b.totalTahunanDiambil, 0)
+  const totalSisaSemua = rekapData.reduce((a, b) => a + b.totalSisaDesember, 0)
+  const totalHangusSemua = rekapData.reduce((a, b) => a + b.cutiHangus, 0)
+  const totalDibawaSemua = rekapData.reduce((a, b) => a + b.sisaBisaDibawa, 0)
+  const totalProyeksiSemua = rekapData.reduce((a, b) => a + b.proyeksiTahunDepan.totalHakProyeksi, 0)
+  const pegawaiDenganCutiHangus = rekapData.filter(d => d.cutiHangus > 0)
+  const pegawaiNolCuti = rekapData.filter(d => d.totalTahunanDiambil === 0)
+
+  return {
+    success: true,
+    tahun: targetTahun,
+    tanggalAcuan: `31 Desember ${targetTahun}`,
+    totalPegawai: rekapData.length,
+    totalHakSemua,
+    totalDiambilSemua,
+    totalSisaSemua,
+    totalHangusSemua,
+    totalDibawaSemua,
+    totalProyeksiSemua,
+    pegawaiDenganCutiHangusCount: pegawaiDenganCutiHangus.length,
+    pegawaiNolCutiCount: pegawaiNolCuti.length,
+    data: rekapData
+  }
+}
+

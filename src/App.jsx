@@ -11,6 +11,7 @@ import RiwayatTab from './components/RiwayatTab'
 import AdminPersetujuan from './components/AdminPersetujuan'
 import AdminCetak from './components/AdminCetak'
 import AdminMasterCrud from './components/AdminMasterCrud'
+import AdminRekapitulasi from './components/AdminRekapitulasi'
 import ProfilTab from './components/ProfilTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -36,7 +37,7 @@ export default function App() {
 
   // Pengalihan & Proteksi Hak Akses Tab Berbasis Peran
   const handleSelectTab = (tab) => {
-    const adminTabs = ['persetujuan', 'cetak', 'master']
+    const adminTabs = ['persetujuan', 'cetak', 'master', 'rekapitulasi']
     if (adminTabs.includes(tab) && user?.role !== 'admin') {
       Swal.fire({
         title: 'Akses Ditolak',
@@ -52,7 +53,7 @@ export default function App() {
 
   // Effect untuk memastikan Pegawai tidak berada di Tab Admin
   useEffect(() => {
-    const adminTabs = ['persetujuan', 'cetak', 'master']
+    const adminTabs = ['persetujuan', 'cetak', 'master', 'rekapitulasi']
     if (user && user.role !== 'admin' && adminTabs.includes(activeTab)) {
       setActiveTab('beranda')
     }
@@ -161,6 +162,7 @@ export default function App() {
         onLogout={handleLogout}
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
         onSyncDb={handleSyncDatabase}
+        onNavigate={handleSelectTab}
       />
 
       {/* 2. Badan Aplikasi: Sidebar + Area Konten */}
@@ -234,19 +236,23 @@ export default function App() {
               <AdminCetak user={user} initialSelectedId={cetakInitialId} />
             )}
 
+            {user?.role === 'admin' && activeTab === 'rekapitulasi' && (
+              <AdminRekapitulasi user={user} />
+            )}
+
             {user?.role === 'admin' && activeTab === 'master' && (
               <AdminMasterCrud user={user} initialSheet={activeCrudSheet} />
             )}
 
             {/* JIKA PEGAWAI MENCOBA MEMBUKA TAB ADMIN */}
-            {user?.role !== 'admin' && ['persetujuan', 'cetak', 'master'].includes(activeTab) && (
+            {user?.role !== 'admin' && ['persetujuan', 'cetak', 'master', 'rekapitulasi'].includes(activeTab) && (
               <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-red-200 text-center max-w-md mx-auto my-12 animate-fade-in">
                 <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                   <ShieldAlert className="w-8 h-8" />
                 </div>
                 <h2 className="text-xl font-black text-gray-800 mb-2">Akses Terbatas</h2>
                 <p className="text-xs sm:text-sm text-gray-600 mb-6 leading-relaxed">
-                  Anda masuk sebagai <strong>Pegawai ({user?.username})</strong>. Menu Panel Admin, Verifikasi & Persetujuan, serta Kelola 9 Master Data hanya dapat diakses oleh Administrator Sistem.
+                  Anda masuk sebagai <strong>Pegawai ({user?.username})</strong>. Menu Panel Admin, Verifikasi & Persetujuan, Rekapitulasi Cuti, serta Kelola 9 Master Data hanya dapat diakses oleh Administrator Sistem.
                 </p>
                 <button
                   type="button"
