@@ -1779,7 +1779,7 @@ export async function getRekapitulasiCutiBulananDanTahunan({
     totalPegawai: listPegawai.length,
     totalPegawaiCuti: pegawaiCutiSet.size,
     totalPengajuan: filteredCuti.length,
-    totalHari: totalSemuaHari,
+    totalHari: totalHariSemua,
     rataRataHari: pegawaiCutiSet.size > 0 ? (totalHariSemua / pegawaiCutiSet.size).toFixed(1) : '0',
     bulanTerbanyak,
     distribusiBulan,
