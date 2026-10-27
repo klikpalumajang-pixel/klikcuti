@@ -15,7 +15,7 @@ import AdminRekapitulasi from './components/AdminRekapitulasi'
 import ProfilTab from './components/ProfilTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
-import { checkDatabaseConnection, getInfoCuti } from './services/api'
+import { checkDatabaseConnection, getInfoCuti, syncPengajuanFromSpreadsheet } from './services/api'
 import { isSupabaseConfigured } from './lib/supabase'
 
 export default function App() {
@@ -126,7 +126,7 @@ export default function App() {
   const handleSyncDatabase = () => {
     Swal.fire({
       title: 'Sinkronisasi Database?',
-      text: 'Sistem akan memverifikasi konsistensi data Pegawai, Akun Users, dan Kuota Cuti.',
+      text: 'Sistem akan memverifikasi konsistensi data Pegawai, Akun Users, Kuota Cuti, dan menyinkronkan pengajuan cuti dari Spreadsheet ke Supabase.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Ya, Sinkronkan',
@@ -136,7 +136,9 @@ export default function App() {
         Swal.showLoading()
         await handleCheckDatabase(false)
         await refreshKuota()
-        Swal.fire('Sinkronisasi Selesai!', 'Data database telah diperbarui.', 'success')
+        const syncRes = await syncPengajuanFromSpreadsheet()
+        const msg = syncRes && syncRes.message ? syncRes.message : 'Data database telah diperbarui.'
+        Swal.fire('Sinkronisasi Selesai!', msg, 'success')
       }
     })
   }

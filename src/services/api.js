@@ -1911,3 +1911,126 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
   }
 }
 
+// ============================================================================
+// SINKRONISASI PENGAJUAN CUTI DARI GOOGLE SPREADSHEETS KE SUPABASE
+// ============================================================================
+export async function syncPengajuanFromSpreadsheet() {
+  const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc'
+  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pengajuan_Cuti`
+
+  try {
+    const res = await fetch(url)
+    if (!res.ok) {
+      return { success: false, message: 'Gagal menghubungi Google Spreadsheet.' }
+    }
+    const csvText = await res.text()
+    if (!csvText || csvText.includes('<!DOCTYPE html>')) {
+      return { success: false, message: 'Sheet Pengajuan_Cuti tidak ditemukan di Spreadsheet.' }
+    }
+
+    const lines = csvText.trim().split(/\r?\n/)
+    if (lines.length < 2) {
+      return { success: true, count: 0, message: 'Tidak ada baris data dalam sheet Pengajuan_Cuti.' }
+    }
+
+    const parseCSVLine = (line) => {
+      const row = []
+      let insideQuote = false
+      let entry = ''
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i]
+        if (char === '"') {
+          if (insideQuote && line[i + 1] === '"') {
+            entry += '"'
+            i++
+          } else {
+            insideQuote = !insideQuote
+          }
+        } else if (char === ',' && !insideQuote) {
+          row.push(entry)
+          entry = ''
+        } else {
+          entry += char
+        }
+      }
+      row.push(entry)
+      return row
+    }
+
+    const headers = parseCSVLine(lines[0]).map(h => h.trim())
+    const cleanDate = (str) => {
+      if (!str) return null
+      const s = str.trim()
+      if (s === '' || s.toLowerCase() === 'null') return null
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
+      const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/)
+      if (m) {
+        return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+      }
+      return null
+    }
+
+    const mapped = []
+    for (let i = 1; i < lines.length; i++) {
+      const r = parseCSVLine(lines[i])
+      const raw = {}
+      headers.forEach((h, idx) => { raw[h] = r[idx] !== undefined ? r[idx].trim() : '' })
+      const idCuti = raw['ID_Cuti'] || raw['id_cuti']
+      if (!idCuti) continue
+
+      mapped.push({
+        id_cuti: idCuti,
+        tanggal_pengajuan: cleanDate(raw['Tanggal_Pengajuan']) || new Date().toISOString().split('T')[0],
+        nip: (raw['NIP'] || '').replace(/\D/g, ''),
+        mulai: cleanDate(raw['Mulai']),
+        sampai: cleanDate(raw['Sampai']),
+        lama_cuti: parseInt(raw['Lama_Cuti'] || '1', 10) || 1,
+        jenis_cuti: raw['Jenis_Cuti'] || 'Tahunan',
+        alasan: raw['Alasan'] || '-',
+        alamat_cuti: raw['Alamat_Cuti'] || '-',
+        formulir: raw['Formulir'] || 'PNS',
+        lampiran_file: raw['Lampiran_File'] || '',
+        status_approval: raw['Status_Approval'] || 'Disetujui',
+        tgl_approval: cleanDate(raw['Tgl_Approval']),
+        catatan_approval: raw['Catatan_Approval'] || '',
+        no_hp: raw['No_HP'] || '',
+        nama_atasan: raw['Nama_Atasan'] || '',
+        nip_atasan: (raw['NIP_Atasan'] || '').replace(/\D/g, ''),
+        tanggal_disetujui_atasan: cleanDate(raw['Tanggal_Disetujui_Atasan']),
+        nama_pemberi_cuti: raw['Nama_Pemberi_Cuti'] || '',
+        nip_pemberi_cuti: (raw['NIP_Pemberi_Cuti'] || '').replace(/\D/g, ''),
+        tanggal_disetujui_pemberi_cuti: cleanDate(raw['Tanggal_Disetujui_Pemberi_Cuti']),
+        no_surat: raw['No_Surat'] || ''
+      })
+    }
+
+    if (isSupabaseConfigured()) {
+      let successCount = 0
+      for (const item of mapped) {
+        const { error } = await supabase
+          .from('pengajuan_cuti')
+          .upsert(item, { onConflict: 'id_cuti' })
+        if (!error) successCount++
+      }
+      return {
+        success: true,
+        count: successCount,
+        message: `${successCount} data pengajuan cuti berhasil disinkronkan ke Supabase Cloud!`
+      }
+    } else {
+      const existing = getLocal('pengajuan_cuti', [])
+      const mapExisting = new Map(existing.map(e => [e.id_cuti, e]))
+      mapped.forEach(m => mapExisting.set(m.id_cuti, m))
+      setLocal('pengajuan_cuti', Array.from(mapExisting.values()))
+      return {
+        success: true,
+        count: mapped.length,
+        message: `${mapped.length} data pengajuan cuti berhasil disinkronkan ke Local Database.`
+      }
+    }
+  } catch (err) {
+    return { success: false, message: `Gagal sinkronisasi data pengajuan: ${err.message}` }
+  }
+}
+
+
