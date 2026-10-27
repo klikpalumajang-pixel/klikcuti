@@ -831,6 +831,57 @@ export async function getKontakPejabatSDM() {
 }
 
 // ============================================================================
+// WHATSAPP GATEWAY (FONNTE API)
+// ============================================================================
+const FONNTE_TOKEN = import.meta.env.VITE_FONNTE_TOKEN || '18Tk5JjYXQxCpeGBuDZT'
+
+export async function cekStatusFonnte() {
+  if (!FONNTE_TOKEN) return { status: false, reason: 'Token Fonnte belum disetel' }
+  try {
+    const res = await fetch('https://api.fonnte.com/device', {
+      method: 'POST',
+      headers: {
+        Authorization: FONNTE_TOKEN
+      }
+    })
+    const data = await res.json()
+    return data
+  } catch (err) {
+    return { status: false, reason: err.message }
+  }
+}
+
+export async function kirimPesanFonnte(targetPhone, message) {
+  if (!FONNTE_TOKEN || !targetPhone || !message) {
+    return { success: false, reason: 'Token atau parameter tidak lengkap' }
+  }
+
+  try {
+    const formData = new FormData()
+    formData.append('target', targetPhone)
+    formData.append('message', message)
+    formData.append('countryCode', '62')
+
+    const res = await fetch('https://api.fonnte.com/send', {
+      method: 'POST',
+      headers: {
+        Authorization: FONNTE_TOKEN
+      },
+      body: formData
+    })
+
+    const data = await res.json()
+    if (data && data.status === true) {
+      return { success: true, data }
+    } else {
+      return { success: false, reason: data?.reason || 'Gagal mengirim via Fonnte', data }
+    }
+  } catch (err) {
+    return { success: false, reason: err.message }
+  }
+}
+
+// ============================================================================
 // SUBMIT PENGAJUAN CUTI
 // ============================================================================
 export async function submitPengajuanCuti(payload) {
@@ -909,12 +960,27 @@ export async function submitPengajuanCuti(payload) {
     `📅 *Pelaksanaan:* ${formatStrDate(payload.mulai)} s/d ${formatStrDate(payload.sampai)}\n\n` +
     `Mohon berkenan untuk melakukan verifikasi pada aplikasi KlikCuti. Terima kasih.`
 
+  // Coba kirim via Fonnte otomatis
+  let fonnteSuccess = false
+  const fonnteDetails = []
+  if (penerimaWa && penerimaWa.length > 0) {
+    for (const p of penerimaWa) {
+      if (p.noHp) {
+        const resFonnte = await kirimPesanFonnte(p.noHp, pesanWa)
+        fonnteDetails.push({ nama: p.nama, noHp: p.noHp, ...resFonnte })
+        if (resFonnte.success) fonnteSuccess = true
+      }
+    }
+  }
+
   return {
     success: true,
     message: 'Permohonan cuti berhasil diajukan!',
     penerimaWa,
     pesanWa,
-    idCuti
+    idCuti,
+    fonnteSuccess,
+    fonnteDetails
   }
 }
 

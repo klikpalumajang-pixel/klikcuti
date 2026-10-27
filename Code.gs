@@ -4,6 +4,32 @@
 const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc';
 const TEMPLATE_PNS_ID = '1URKES3yHfXP60XBn1dWochlSCeKu7-7tihiOKa3qx6Y'; 
 const TEMPLATE_PPPK_ID = '1158W8mdb5wH7LFwZlbpJjsUbMM0aPJdCpn2bkXOW6js';
+const WA_API_KEY = '18Tk5JjYXQxCpeGBuDZT';
+const WA_API_URL = 'https://api.fonnte.com/send';
+
+function kirimNotifikasiFonnteGS(targetPhone, message) {
+  if (!WA_API_KEY || !targetPhone || !message) return { success: false, message: 'Parameter tidak lengkap' };
+  try {
+    const payload = {
+      target: targetPhone,
+      message: message,
+      countryCode: '62'
+    };
+    const options = {
+      method: 'post',
+      headers: {
+        'Authorization': WA_API_KEY
+      },
+      payload: payload,
+      muteHttpExceptions: true
+    };
+    const res = UrlFetchApp.fetch(WA_API_URL, options);
+    const json = JSON.parse(res.getContentText());
+    return { success: json.status === true, data: json };
+  } catch (e) {
+    return { success: false, message: e.toString() };
+  }
+}
 
 const DAFTAR_PETUGAS_CUTI_FALLBACK = [
   { 

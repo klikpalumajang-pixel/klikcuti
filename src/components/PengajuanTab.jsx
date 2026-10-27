@@ -223,12 +223,15 @@ export default function PengajuanTab({ user, onNavigate }) {
         confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } })
       } catch (e) {}
 
-      // Otomatis buka notifikasi WhatsApp ke Analis SDMA / Sekretaris
-      if (res.penerimaWa && res.penerimaWa.length > 0 && res.pesanWa) {
-        const targetUtama = res.penerimaWa[0]
-        if (targetUtama && targetUtama.noHp) {
-          const waUrl = `https://api.whatsapp.com/send?phone=${targetUtama.noHp}&text=${encodeURIComponent(res.pesanWa)}`
-          window.open(waUrl, '_blank')
+      // Jika Fonnte disconnect atau gagal, otomatis buka fallback WhatsApp Web/App langsung
+      const isFonnteTerkirim = res.fonnteSuccess === true
+      if (!isFonnteTerkirim) {
+        if (res.penerimaWa && res.penerimaWa.length > 0 && res.pesanWa) {
+          const targetUtama = res.penerimaWa[0]
+          if (targetUtama && targetUtama.noHp) {
+            const waUrl = `https://api.whatsapp.com/send?phone=${targetUtama.noHp}&text=${encodeURIComponent(res.pesanWa)}`
+            window.open(waUrl, '_blank')
+          }
         }
       }
 
@@ -238,7 +241,9 @@ export default function PengajuanTab({ user, onNavigate }) {
         jenis: jenisCuti,
         lama: lamaCuti,
         penerimaWa: res.penerimaWa || [],
-        pesanWa: res.pesanWa || ''
+        pesanWa: res.pesanWa || '',
+        fonnteSuccess: isFonnteTerkirim,
+        fonnteDetails: res.fonnteDetails || []
       })
 
       // Reset input form
@@ -622,11 +627,43 @@ export default function PengajuanTab({ user, onNavigate }) {
               </p>
             </div>
 
-            {/* Informasi Notifikasi Otomatis */}
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center gap-2 text-emerald-800 text-xs font-semibold">
-              <span className="text-base">📲</span>
-              <span>Notifikasi otomatis dikirim ke WA Sekretaris dan Analis SDM Aparatur</span>
-            </div>
+            {/* Informasi Notifikasi Fonnte & Fallback WA */}
+            {suksesDialog.fonnteSuccess ? (
+              <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center gap-2.5 text-emerald-900 text-xs font-semibold text-left">
+                <span className="text-xl">🚀</span>
+                <div>
+                  <div className="font-extrabold text-emerald-950">Notifikasi WA Otomatis Terkirim!</div>
+                  <div className="text-[11px] text-emerald-700 font-normal">
+                    Pesan berhasil dikirim via Fonnte Gateway ke Analis SDMA & Sekretaris.
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl text-left text-xs space-y-1.5">
+                <div className="flex items-center gap-2 font-black text-amber-950">
+                  <span className="text-base">⚠️</span>
+                  <span>Fonnte Gateway Disconnect (Scan QR Diperlukan)</span>
+                </div>
+                <p className="text-[11px] text-amber-800 leading-relaxed">
+                  Perangkat Fonnte (081333377422) sedang terputus di fonnte.com. Notifikasi dialihkan otomatis via <b>WhatsApp Direct</b> agar permohonan tetap langsung sampai ke pejabat SDM.
+                </p>
+                {suksesDialog.penerimaWa?.length > 1 && (
+                  <div className="pt-1 flex flex-wrap gap-1.5">
+                    {suksesDialog.penerimaWa.map((p, idx) => (
+                      <a
+                        key={idx}
+                        href={`https://api.whatsapp.com/send?phone=${p.noHp}&text=${encodeURIComponent(suksesDialog.pesanWa)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-green-600 hover:bg-green-700 active:scale-95 text-white rounded-lg text-[10px] font-bold shadow-xs transition"
+                      >
+                        📲 Buka WA ({p.jabatan})
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="pt-2 flex gap-2">
               <button
