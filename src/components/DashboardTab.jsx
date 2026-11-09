@@ -57,8 +57,13 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
                 <Sparkles className="w-3.5 h-3.5 text-[#B55A30]" />
                 Selamat Datang di Portal KlikCuti
               </span>
-              <h2 className="text-lg md:text-xl font-extrabold text-gray-800 mt-2">
-                Halo, {user?.nama || 'Aparatur PA Lumajang'} 👋
+              <h2 className="text-lg md:text-xl font-extrabold text-gray-800 mt-2 flex flex-wrap items-center gap-2">
+                <span>Halo, {user?.nama || 'Aparatur PA Lumajang'} 👋</span>
+                {kuota?.isPPPK && (
+                  <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                    PPPK
+                  </span>
+                )}
               </h2>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60 w-max">
@@ -106,14 +111,25 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
                   {kuota.sisaSakit} <span className="text-xs font-normal">Hari</span>
                 </span>
               </div>
-              <div className="bg-orange-50/60 p-3 rounded-2xl border border-orange-200 text-center">
-                <span className="text-[10px] text-orange-800 font-bold block uppercase tracking-wide">
-                  Alasan Penting
-                </span>
-                <span className="text-xl font-black text-orange-950 mt-0.5 block">
-                  {kuota.sisaPenting} <span className="text-xs font-normal">Hari</span>
-                </span>
-              </div>
+              {kuota.isPPPK ? (
+                <div className="bg-pink-50/60 p-3 rounded-2xl border border-pink-200 text-center">
+                  <span className="text-[10px] text-pink-800 font-bold block uppercase tracking-wide">
+                    Cuti Melahirkan
+                  </span>
+                  <span className="text-xl font-black text-pink-950 mt-0.5 block">
+                    {kuota.sisaMelahirkan} <span className="text-xs font-normal">Hari</span>
+                  </span>
+                </div>
+              ) : (
+                <div className="bg-orange-50/60 p-3 rounded-2xl border border-orange-200 text-center">
+                  <span className="text-[10px] text-orange-800 font-bold block uppercase tracking-wide">
+                    Alasan Penting
+                  </span>
+                  <span className="text-xl font-black text-orange-950 mt-0.5 block">
+                    {kuota.sisaPenting} <span className="text-xs font-normal">Hari</span>
+                  </span>
+                </div>
+              )}
             </div>
           )}
 

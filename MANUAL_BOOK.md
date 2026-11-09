@@ -232,10 +232,21 @@ $$\text{Total Hak Cuti Tahunan} = \text{Sisa } (n-2) + \text{Sisa } (n-1) + \tex
 | Jenis Cuti | Kuota Maksimal | Ketentuan Khusus / Syarat Berkas |
 | :--- | :---: | :--- |
 | **Cuti Sakit** | **14 Hari** *(Dapat diperpanjang)* | Wajib melampirkan Surat Keterangan Sakit dari Dokter Pemerintah / Puskesmas / Rumah Sakit. |
-| **Cuti Alasan Penting (CAP)** | **30 Hari** | Keluarga inti sakit keras/meninggal, melangsungkan perkawinan pertama, musibah bencana alam. |
-| **Cuti Melahirkan** | **90 Hari** *(3 Bulan)* | Diberikan untuk kelahiran anak pertama s.d. anak ketiga bagi aparatur wanita. |
-| **Cuti Besar / Ibadah Haji** | **90 Hari** *(3 Bulan)* | Telah bekerja minimal 5 tahun terus-menerus tanpa putus; menunaikan ibadah haji/umrah pertama. |
-| **CLTN (Di Luar Tanggungan Negara)**| **1096 Hari** *(3 Tahun)* | Menemani pasangan tugas negara/belajar ke luar negeri; telah bekerja minimal 5 tahun terus-menerus. |
+| **Cuti Alasan Penting (CAP)** | **30 Hari** | Keluarga inti sakit keras/meninggal, melangsungkan perkawinan pertama, musibah bencana alam (Khusus PNS). |
+| **Cuti Melahirkan** | **90 Hari** *(3 Bulan)* | Diberikan untuk kelahiran anak pertama s.d. anak ketiga bagi aparatur wanita (PNS & PPPK). |
+| **Cuti Besar / Ibadah Haji** | **90 Hari** *(3 Bulan)* | Telah bekerja minimal 5 tahun terus-menerus tanpa putus; menunaikan ibadah haji/umrah pertama (Khusus PNS). |
+| **CLTN (Di Luar Tanggungan Negara)**| **1096 Hari** *(3 Tahun)* | Menemani pasangan tugas negara/belajar ke luar negeri; telah bekerja minimal 5 tahun terus-menerus (Khusus PNS). |
+
+### 5.4 Ketentuan Hak Cuti Khusus PPPK (PP No. 49 Tahun 2018)
+
+Berdasarkan ketentuan **Peraturan Pemerintah (PP) Nomor 49 Tahun 2018 tentang Manajemen Pegawai Pemerintah dengan Perjanjian Kerja (Pasal 77–85)** dan **Peraturan BKN Nomor 7 Tahun 2022**, aparatur **PPPK hanya berhak mendapatkan 3 (tiga) jenis cuti dalam 1 tahun**:
+
+1. **Cuti Tahunan**: Diberikan paling lama **12 hari kerja** bagi PPPK yang telah bekerja paling sedikit 1 (satu) tahun secara terus-menerus. Cuti tahunan PPPK **tidak dapat diakumulasikan** ke tahun berikutnya (tidak ada saldo $n-1$ dan $n-2$).
+2. **Cuti Sakit**: Diberikan paling lama **1 bulan** (dapat diperpanjang hingga 1 bulan lagi) dengan menyertakan surat keterangan dokter.
+3. **Cuti Melahirkan**: Diberikan paling lama **3 bulan** (90 hari) untuk kelahiran anak pertama sampai dengan anak ketiga selama masa perjanjian kerja.
+
+> [!IMPORTANT]
+> **Pembatasan Hak Cuti PPPK**: PPPK **tidak berhak** mengajukan *Cuti Alasan Penting (CAP)*, *Cuti Besar / Ibadah Haji*, maupun *Cuti di Luar Tanggungan Negara (CLTN)*. Sistem KlikCuti secara otomatis mengunci dan membatasi pilihan jenis cuti bagi PPPK serta memvalidasi setiap pengajuan agar terhindar dari ketidaksesuaian regulasi.
 
 ---
 
@@ -253,7 +264,8 @@ Formulir pengajuan cuti KlikCuti dilengkapi kecerdasan sistem yang mengisi selur
    - Sistem membaca tanggal TMT (Terhitung Mulai Tanggal) pada tabel `masa_kerja` lalu menghitung selisih matematis hingga tanggal pengajuan cuti.
    - Hasilnya ditampilkan dalam format baku: `X Tahun Y Bulan` (contoh: *18 Tahun 2 Bulan*).
 3. **Pilihan Jenis Cuti**:
-   - Dropdown memilih: *Cuti Tahunan, Cuti Sakit, Cuti Alasan Penting, Cuti Melahirkan, Cuti Besar, atau CLTN*.
+   - Untuk pegawai **PNS**: Tersedia 6 pilihan cuti (*Cuti Tahunan, Cuti Sakit, Cuti Alasan Penting, Cuti Melahirkan, Cuti Besar, dan CLTN*).
+   - Khusus pegawai **PPPK**: Pilihan dibatasi secara otomatis menjadi **hanya 3 jenis cuti** (*Cuti Tahunan, Cuti Sakit, dan Cuti Melahirkan*) sesuai PP No. 49 Tahun 2018.
    - Saat jenis cuti dipilih, sistem langsung menampilkan indikator sisa kuota yang masih tersedia.
 
 ---

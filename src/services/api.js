@@ -592,6 +592,7 @@ export async function getInfoCuti(nip) {
 
   let rowCuti = null
   let linkBarcode = ''
+  let jenisKepegawaian = 'PNS'
 
   if (isSupabaseConfigured()) {
     try {
@@ -605,11 +606,14 @@ export async function getInfoCuti(nip) {
 
       const { data: pegData } = await supabase
         .from('pegawai')
-        .select('link_barcode_ttd')
+        .select('link_barcode_ttd, jenis_kepegawaian')
         .eq('nip', cleanN)
         .maybeSingle()
 
-      if (pegData) linkBarcode = pegData.link_barcode_ttd || ''
+      if (pegData) {
+        linkBarcode = pegData.link_barcode_ttd || ''
+        jenisKepegawaian = (pegData.jenis_kepegawaian || 'PNS').toUpperCase()
+      }
     } catch (e) {
       console.error(e)
     }
@@ -618,36 +622,46 @@ export async function getInfoCuti(nip) {
     rowCuti = listCuti.find(c => cleanNip(c.nip) === cleanN)
     const listPeg = getLocal('pegawai', INITIAL_PEGAWAI)
     const peg = listPeg.find(p => cleanNip(p.nip) === cleanN)
-    if (peg) linkBarcode = peg.link_barcode_ttd || ''
+    if (peg) {
+      linkBarcode = peg.link_barcode_ttd || ''
+      jenisKepegawaian = (peg.jenis_kepegawaian || 'PNS').toUpperCase()
+    }
   }
 
+  const isPPPK = jenisKepegawaian === 'PPPK'
+
   // Nilai default jika belum ada di tabel
+  // PPPK: Hanya berhak atas 3 jenis cuti (Tahunan, Sakit, Melahirkan) sesuai PP No. 49 Tahun 2018
+  // Cuti tahunan PPPK tidak dapat diakumulasikan ke tahun berikutnya (n-1 dan n-2 = 0)
   const n_murni = rowCuti ? Number(rowCuti.n ?? 12) : 12
-  const n1_murni = rowCuti ? Number(rowCuti.n_1 ?? 0) : 0
-  const n2_murni = rowCuti ? Number(rowCuti.n_2 ?? 0) : 0
+  const n1_murni = isPPPK ? 0 : (rowCuti ? Number(rowCuti.n_1 ?? 0) : 0)
+  const n2_murni = isPPPK ? 0 : (rowCuti ? Number(rowCuti.n_2 ?? 0) : 0)
 
   const dN = rowCuti ? Number(rowCuti.diambil_n ?? 0) : 0
-  const dN1 = rowCuti ? Number(rowCuti.diambil_n_1 ?? 0) : 0
-  const dN2 = rowCuti ? Number(rowCuti.diambil_n_2 ?? 0) : 0
+  const dN1 = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_n_1 ?? 0) : 0)
+  const dN2 = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_n_2 ?? 0) : 0)
 
-  const kuotaBesar = rowCuti ? Number(rowCuti.kuota_besar ?? 90) : 90
+  // Kuota Cuti Non-Tahunan (PPPK tidak berhak Cuti Besar, Cuti Alasan Penting, dan CLTN)
+  const kuotaBesar = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_besar ?? 90) : 90)
   const kuotaSakit = rowCuti ? Number(rowCuti.kuota_sakit ?? 14) : 14
   const kuotaMelahirkan = rowCuti ? Number(rowCuti.kuota_melahirkan ?? 90) : 90
-  const kuotaPenting = rowCuti ? Number(rowCuti.kuota_penting ?? 30) : 30
-  const kuotaCLTN = rowCuti ? Number(rowCuti.kuota_cltn ?? 1096) : 1096
+  const kuotaPenting = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_penting ?? 30) : 30)
+  const kuotaCLTN = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_cltn ?? 1096) : 1096)
 
-  const dBesar = rowCuti ? Number(rowCuti.diambil_besar ?? 0) : 0
+  const dBesar = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_besar ?? 0) : 0)
   const dSakit = rowCuti ? Number(rowCuti.diambil_sakit ?? 0) : 0
   const dMelahirkan = rowCuti ? Number(rowCuti.diambil_melahirkan ?? 0) : 0
-  const dPenting = rowCuti ? Number(rowCuti.diambil_penting ?? 0) : 0
-  const dCLTN = rowCuti ? Number(rowCuti.diambil_cltn ?? 0) : 0
+  const dPenting = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_penting ?? 0) : 0)
+  const dCLTN = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_cltn ?? 0) : 0)
 
-  // Rumus: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan
+  // Rumus: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan (bagi PPPK hanya n murni)
   const totalHak = n2_murni + n1_murni + n_murni
   const totalDiambil = dN2 + dN1 + dN
   const totalSisa = Math.max(0, totalHak - totalDiambil)
 
   return {
+    isPPPK,
+    jenisKepegawaian,
     tahunBerjalan: n_murni,
     sisaTahunLalu: n1_murni,
     sisa2TahunLalu: n2_murni,
@@ -895,9 +909,29 @@ export async function submitPengajuanCuti(payload) {
     return { success: false, message: 'Lama cuti minimal 1 hari kerja (Pastikan tanggal bukan hari libur).' }
   }
 
-  // 1. Cek Kuota
+  // 1. Cek Kuota & Hak Cuti Berdasarkan Jenis Kepegawaian (PNS vs PPPK)
   const infoKuota = await getInfoCuti(cleanN)
+  const isPPPK = infoKuota.isPPPK || (payload.form || '').toUpperCase() === 'PPPK'
   const jenisLower = (payload.jenis || '').toLowerCase()
+
+  // VALIDASI PPPK: Berdasarkan PP No. 49 Tahun 2018 (Pasal 77-85),
+  // Pegawai PPPK hanya berhak mendapatkan 3 jenis cuti dalam 1 tahun:
+  // 1. Cuti Tahunan
+  // 2. Cuti Sakit
+  // 3. Cuti Melahirkan
+  if (isPPPK) {
+    const isTahunan = jenisLower.includes('tahunan')
+    const isSakit = jenisLower.includes('sakit')
+    const isMelahirkan = jenisLower.includes('melahirkan')
+
+    if (!isTahunan && !isSakit && !isMelahirkan) {
+      return {
+        success: false,
+        message: 'Pengajuan ditolak! Pegawai PPPK hanya berhak mendapatkan 3 jenis cuti dalam 1 tahun: Cuti Tahunan, Cuti Sakit, dan Cuti Melahirkan (sesuai PP No. 49 Tahun 2018).'
+      }
+    }
+  }
+
   let sisaTersedia = 9999
 
   if (jenisLower.includes('tahunan')) sisaTersedia = infoKuota.sisa
@@ -1834,31 +1868,32 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
     const cNip = cleanNip(p.nip)
     const mc = mapMasterCuti[cNip] || {}
     const mk = mapMasaKerja[cNip] || {}
+    const isPPPK = (p.jenis_kepegawaian || '').toUpperCase() === 'PPPK'
 
     // Hak Awal
     const hakN = Number(mc.n ?? 12)
-    const hakN1 = Number(mc.n_1 ?? 0)
-    const hakN2 = Number(mc.n_2 ?? 0)
+    const hakN1 = isPPPK ? 0 : Number(mc.n_1 ?? 0)
+    const hakN2 = isPPPK ? 0 : Number(mc.n_2 ?? 0)
     const totalHakAwal = hakN2 + hakN1 + hakN
 
     // Diambil
     const diambilN = Number(mc.diambil_n ?? 0)
-    const diambilN1 = Number(mc.diambil_n_1 ?? 0)
-    const diambilN2 = Number(mc.diambil_n_2 ?? 0)
+    const diambilN1 = isPPPK ? 0 : Number(mc.diambil_n_1 ?? 0)
+    const diambilN2 = isPPPK ? 0 : Number(mc.diambil_n_2 ?? 0)
     const totalTahunanDiambil = diambilN2 + diambilN1 + diambilN
 
     // Sisa per 31 Desember
     const sisaN2 = Math.max(0, hakN2 - diambilN2) // HANGUS per 31 Des
     const sisaN1 = Math.max(0, hakN1 - diambilN1) // Dibawa ke N-2 thn depan (maks 6 hari sesuai BKN)
-    const sisaN = Math.max(0, hakN - diambilN)    // Dibawa ke N-1 thn depan (100%)
+    const sisaN = Math.max(0, hakN - diambilN)    // Dibawa ke N-1 thn depan (100% untuk PNS)
 
-    // Ketentuan BKN No. 24 Tahun 2017:
-    // Hak atas cuti tahunan yang tidak digunakan 2 tahun berturut-turut maks 6 hari
-    const bawaKeN2Depan = Math.min(6, sisaN1)
-    const hangusN1 = Math.max(0, sisaN1 - 6)
-    const bawaKeN1Depan = sisaN
+    // Ketentuan PP No. 49 Tahun 2018 (PPPK) & BKN No. 24 Tahun 2017 (PNS):
+    // Cuti tahunan PPPK tidak dapat diakumulasikan ke tahun berikutnya (hangus per 31 Des)
+    const bawaKeN2Depan = isPPPK ? 0 : Math.min(6, sisaN1)
+    const hangusN1 = isPPPK ? 0 : Math.max(0, sisaN1 - 6)
+    const bawaKeN1Depan = isPPPK ? 0 : sisaN
 
-    const cutiHangus = sisaN2 + hangusN1
+    const cutiHangus = isPPPK ? sisaN : (sisaN2 + hangusN1)
     const totalSisaDesember = sisaN2 + sisaN1 + sisaN
     const sisaBisaDibawa = bawaKeN1Depan + bawaKeN2Depan
 
@@ -1866,32 +1901,40 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
     const hakBaruN = 12
     const totalHakProyeksi = hakBaruN + bawaKeN1Depan + bawaKeN2Depan
 
-    // Sisa Cuti Non Tahunan
+    // Sisa Cuti Non Tahunan (PPPK hanya Cuti Sakit & Cuti Melahirkan)
     const kuotaSakit = Number(mc.kuota_sakit ?? 14)
     const diambilSakit = Number(mc.diambil_sakit ?? 0)
     const sisaSakit = Math.max(0, kuotaSakit - diambilSakit)
 
-    const kuotaPenting = Number(mc.kuota_penting ?? 30)
-    const diambilPenting = Number(mc.diambil_penting ?? 0)
+    const kuotaPenting = isPPPK ? 0 : Number(mc.kuota_penting ?? 30)
+    const diambilPenting = isPPPK ? 0 : Number(mc.diambil_penting ?? 0)
     const sisaPenting = Math.max(0, kuotaPenting - diambilPenting)
 
-    const kuotaBesar = Number(mc.kuota_besar ?? 90)
-    const diambilBesar = Number(mc.diambil_besar ?? 0)
+    const kuotaBesar = isPPPK ? 0 : Number(mc.kuota_besar ?? 90)
+    const diambilBesar = isPPPK ? 0 : Number(mc.diambil_besar ?? 0)
     const sisaBesar = Math.max(0, kuotaBesar - diambilBesar)
 
     const kuotaMelahirkan = Number(mc.kuota_melahirkan ?? 90)
     const diambilMelahirkan = Number(mc.diambil_melahirkan ?? 0)
     const sisaMelahirkan = Math.max(0, kuotaMelahirkan - diambilMelahirkan)
 
-    const kuotaCLTN = Number(mc.kuota_cltn ?? 1096)
-    const diambilCLTN = Number(mc.diambil_cltn ?? 0)
+    const kuotaCLTN = isPPPK ? 0 : Number(mc.kuota_cltn ?? 1096)
+    const diambilCLTN = isPPPK ? 0 : Number(mc.diambil_cltn ?? 0)
     const sisaCLTN = Math.max(0, kuotaCLTN - diambilCLTN)
 
     // Status & Catatan Kepegawaian
     let statusKategori = 'aman'
     let catatan = ''
 
-    if (cutiHangus > 0) {
+    if (isPPPK) {
+      if (sisaN > 0) {
+        statusKategori = 'hangus'
+        catatan = `⚠️ PPPK: Sisa ${sisaN} hari cuti tahunan hangus (tidak dapat diakumulasikan, PP 49/2018)`
+      } else {
+        statusKategori = 'habis'
+        catatan = '✅ PPPK: Kuota cuti tahunan telah dimanfaatkan secara penuh'
+      }
+    } else if (cutiHangus > 0) {
       statusKategori = 'hangus'
       catatan = `⚠️ ${cutiHangus} hari hak cuti lampau hangus per 31 Des`
     } else if (totalTahunanDiambil === 0) {

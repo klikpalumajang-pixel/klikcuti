@@ -40,6 +40,8 @@ export default function PengajuanTab({ user, onNavigate }) {
 
   const [jenisCuti, setJenisCuti] = useState('Tahunan')
   const [formulir, setFormulir] = useState('PNS')
+  const [jenisKepegawaian, setJenisKepegawaian] = useState('')
+  const isPPPK = formulir === 'PPPK' || jenisKepegawaian === 'PPPK' || (user?.jenis_kepegawaian || '').toUpperCase() === 'PPPK'
   const [mulai, setMulai] = useState('')
   const [sampai, setSampai] = useState('')
   const [lamaCuti, setLamaCuti] = useState(0)
@@ -94,7 +96,13 @@ export default function PengajuanTab({ user, onNavigate }) {
       setUnit(data.unit)
       setMk(data.mk)
       if (data.hp) setHp(data.hp)
-      setFormulir(data.jenis_kepegawaian === 'PPPK' ? 'PPPK' : 'PNS')
+      const jk = (data.jenis_kepegawaian || '').toUpperCase()
+      setJenisKepegawaian(jk)
+      const isPPPKPegawai = jk === 'PPPK'
+      setFormulir(isPPPKPegawai ? 'PPPK' : 'PNS')
+      if (isPPPKPegawai && !['Tahunan', 'Sakit', 'Melahirkan'].includes(jenisCuti)) {
+        setJenisCuti('Tahunan')
+      }
     } else {
       setNama('NIP Tidak Ditemukan')
       setJabatan('-')
@@ -130,6 +138,13 @@ export default function PengajuanTab({ user, onNavigate }) {
     hitung()
     return () => { isMounted = false }
   }, [mulai, sampai])
+
+  // Sinkronisasi jenis cuti jika status PPPK aktif (PPPK hanya berhak 3 jenis cuti: Tahunan, Sakit, Melahirkan)
+  useEffect(() => {
+    if (isPPPK && !['Tahunan', 'Sakit', 'Melahirkan'].includes(jenisCuti)) {
+      setJenisCuti('Tahunan')
+    }
+  }, [isPPPK, jenisCuti])
 
   // 4. Update NIP Atasan saat Nama Atasan dipilih
   const currentAtasanList = formulir === 'PPPK' ? listAtasanPPPK : listAtasanPNS
@@ -187,6 +202,13 @@ export default function PengajuanTab({ user, onNavigate }) {
     }
     if (!namaAtasan || !namaPejabat) {
       return Swal.fire('Perhatian', 'Harap pilih Atasan Langsung dan Pejabat Pemberi Cuti.', 'warning')
+    }
+    if (isPPPK && !['Tahunan', 'Sakit', 'Melahirkan'].includes(jenisCuti)) {
+      return Swal.fire(
+        'Jenis Cuti Dibatasi',
+        'Pegawai PPPK hanya berhak mendapatkan 3 jenis cuti dalam 1 tahun: Cuti Tahunan, Cuti Sakit, dan Cuti Melahirkan (sesuai PP No. 49 Tahun 2018).',
+        'warning'
+      )
     }
 
     setIsSubmitting(true)
@@ -400,20 +422,42 @@ export default function PengajuanTab({ user, onNavigate }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             {/* Pilihan Jenis Cuti */}
             <div>
-              <label className="block text-[11px] font-bold text-gray-700 mb-1">Pilih Jenis Cuti *</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[11px] font-bold text-gray-700">Pilih Jenis Cuti *</label>
+                {isPPPK && (
+                  <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200">
+                    PPPK: 3 Jenis Cuti
+                  </span>
+                )}
+              </div>
               <select
                 value={jenisCuti}
                 onChange={(e) => setJenisCuti(e.target.value)}
                 className="w-full p-2.5 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 text-xs focus:ring-2 focus:ring-[#B55A30]"
                 required
               >
-                <option value="Tahunan">Cuti Tahunan</option>
-                <option value="Sakit">Cuti Sakit</option>
-                <option value="Alasan Penting">Cuti Alasan Penting</option>
-                <option value="Besar">Cuti Besar / Haji</option>
-                <option value="Melahirkan">Cuti Melahirkan</option>
-                <option value="Diluar Tanggungan">Cuti Di Luar Tanggungan Negara</option>
+                {isPPPK ? (
+                  <>
+                    <option value="Tahunan">Cuti Tahunan</option>
+                    <option value="Sakit">Cuti Sakit</option>
+                    <option value="Melahirkan">Cuti Melahirkan</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Tahunan">Cuti Tahunan</option>
+                    <option value="Sakit">Cuti Sakit</option>
+                    <option value="Alasan Penting">Cuti Alasan Penting</option>
+                    <option value="Besar">Cuti Besar / Haji</option>
+                    <option value="Melahirkan">Cuti Melahirkan</option>
+                    <option value="Diluar Tanggungan">Cuti Di Luar Tanggungan Negara</option>
+                  </>
+                )}
               </select>
+              {isPPPK && (
+                <p className="text-[10px] text-amber-800 mt-1 font-medium leading-tight">
+                  ℹ️ Sesuai PP No. 49 Tahun 2018, Pegawai PPPK hanya berhak atas <strong>Cuti Tahunan</strong>, <strong>Cuti Sakit</strong>, dan <strong>Cuti Melahirkan</strong>.
+                </p>
+              )}
             </div>
 
             {/* Blangko Formulir */}
@@ -422,9 +466,18 @@ export default function PengajuanTab({ user, onNavigate }) {
               <select
                 value={formulir}
                 onChange={(e) => {
-                  setFormulir(e.target.value)
+                  const val = e.target.value
+                  setFormulir(val)
                   setNamaAtasan('')
                   setNipAtasan('')
+                  if (val === 'PPPK') {
+                    setJenisKepegawaian('PPPK')
+                    if (!['Tahunan', 'Sakit', 'Melahirkan'].includes(jenisCuti)) {
+                      setJenisCuti('Tahunan')
+                    }
+                  } else {
+                    setJenisKepegawaian('PNS')
+                  }
                 }}
                 className="w-full p-2.5 rounded-xl border border-gray-300 bg-white font-medium text-xs focus:ring-2 focus:ring-[#B55A30]"
               >

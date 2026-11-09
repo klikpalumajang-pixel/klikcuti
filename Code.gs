@@ -850,6 +850,7 @@ function getInfoCuti(nip) {
   const sheetCuti = ss.getSheetByName('Master_Cuti');
   const cleanNip = bersihkanNip(nip);
   const dataPeg = cariDataPegawaiLengkap(ss, cleanNip);
+  const isPPPK = (dataPeg.jenis_kepegawaian || '').toString().toUpperCase() === 'PPPK';
 
   let n_murni = 12;   // Nilai murni kolom N di Master_Cuti
   let n1_murni = 0;   // Nilai murni kolom N-1 di Master_Cuti
@@ -893,12 +894,29 @@ function getInfoCuti(nip) {
     }
   }
 
+  // Jika PPPK: Cuti tahunan hanya berjalan (n) dan tidak dapat diakumulasi (n-1 & n-2 = 0)
+  // serta tidak berhak atas Cuti Besar, Cuti Alasan Penting, dan CLTN (PP No. 49/2018)
+  if (isPPPK) {
+    n1_murni = 0;
+    n2_murni = 0;
+    kuotaBesar = 0;
+    kuotaPenting = 0;
+    kuotaCLTN = 0;
+    manual.n1 = 0;
+    manual.n2 = 0;
+    manual.besar = 0;
+    manual.penting = 0;
+    manual.cltn = 0;
+  }
+
   // RUMUS: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan
   const totalHakCuti = n2_murni + n1_murni + n_murni;
   const totalDiambilSemua = manual.n + manual.n1 + manual.n2;
   const totalSisaKeseluruhan = Math.max(0, totalHakCuti - totalDiambilSemua);
 
   return { 
+    isPPPK: isPPPK,
+    jenis_kepegawaian: dataPeg.jenis_kepegawaian || 'PNS',
     // Dikirim murni sesuai database tanpa pengurangan
     tahunBerjalan: n_murni,
     sisaTahunLalu: n1_murni,
@@ -1251,6 +1269,25 @@ function submitPengajuanCuti(payload) {
     if (!sheet) return { success: false, message: 'Sheet Pengajuan_Cuti tidak ditemukan.' };
     
     const cleanNip = bersihkanNip(payload.nip);
+    const dataPeg = cariDataPegawaiLengkap(ss, cleanNip);
+    const isPPPK = (payload.form || '').toString().toUpperCase() === 'PPPK' || (dataPeg.jenis_kepegawaian || '').toString().toUpperCase() === 'PPPK';
+    const jenisLower = (payload.jenis || '').toString().toLowerCase();
+
+    // VALIDASI KHUSUS PPPK: Sesuai PP No. 49 Tahun 2018 (Pasal 77-85),
+    // Pegawai PPPK hanya berhak atas 3 jenis cuti dalam 1 tahun:
+    // 1. Cuti Tahunan, 2. Cuti Sakit, 3. Cuti Melahirkan
+    if (isPPPK) {
+      const isTahunan = jenisLower.indexOf('tahunan') > -1;
+      const isSakit = jenisLower.indexOf('sakit') > -1;
+      const isMelahirkan = jenisLower.indexOf('melahirkan') > -1;
+      if (!isTahunan && !isSakit && !isMelahirkan) {
+        return {
+          success: false,
+          message: 'Pengajuan ditolak! Pegawai PPPK hanya berhak mendapatkan 3 jenis cuti dalam 1 tahun: Cuti Tahunan, Cuti Sakit, dan Cuti Melahirkan (sesuai PP No. 49 Tahun 2018).'
+        };
+      }
+    }
+
     const lamaHitungServer = hitungLamaCuti(payload.mulai, payload.sampai);
     const lamaAjuan = lamaHitungServer > 0 ? lamaHitungServer : (parseInt(payload.lama, 10) || 0);
     if (lamaAjuan <= 0) {

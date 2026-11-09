@@ -12,6 +12,7 @@ import { createQRCodeDataUrl } from '../lib/utils'
 
 export default function KuotaTab({ kuota, user, onNavigate }) {
   const [qrDataUrl, setQrDataUrl] = useState('')
+  const isPPPK = kuota?.isPPPK || user?.jenis_kepegawaian === 'PPPK'
 
   useEffect(() => {
     let isMounted = true
@@ -81,14 +82,18 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
             </div>
           </div>
           <span className="bg-[#B55A30] text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-wider shadow-md">
-            Aktif
+            {isPPPK ? 'PPPK Aktif' : 'Aktif'}
           </span>
         </div>
 
         {/* Rumus Hak Cuti */}
         <div className="mt-4 text-[11px] bg-white/10 text-green-100 px-3 py-2 rounded-xl font-mono flex items-center gap-2 border border-white/10">
           <Info className="w-4 h-4 text-orange-300 shrink-0" />
-          <span>RUMUS: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan</span>
+          <span>
+            {isPPPK
+              ? 'RUMUS PPPK: Hak Cuti Tahunan (n) = Maks 12 Hari (PP No. 49/2018)'
+              : 'RUMUS: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan'}
+          </span>
         </div>
 
         {/* Ringkasan Hak & Diambil */}
@@ -116,16 +121,24 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
               {k.tahunBerjalan} <span className="text-[10px] font-normal text-gray-500">Hari</span>
             </span>
           </div>
-          <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
+          <div className={`p-3 rounded-2xl border ${isPPPK ? 'bg-gray-100/60 border-dashed border-gray-200 text-gray-400' : 'bg-gray-50/80 border-gray-100'}`}>
             <span className="text-[10px] text-gray-500 block font-semibold">Sisa Thn Lalu (n-1)</span>
             <span className="text-base font-black text-gray-800 mt-1 block">
-              {k.sisaTahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span>
+              {isPPPK ? (
+                <span className="text-[11px] text-gray-400 font-bold block">Tidak Berlaku</span>
+              ) : (
+                <>{k.sisaTahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span></>
+              )}
             </span>
           </div>
-          <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
+          <div className={`p-3 rounded-2xl border ${isPPPK ? 'bg-gray-100/60 border-dashed border-gray-200 text-gray-400' : 'bg-gray-50/80 border-gray-100'}`}>
             <span className="text-[10px] text-gray-500 block font-semibold">Sisa 2 Thn Lalu (n-2)</span>
             <span className="text-base font-black text-gray-800 mt-1 block">
-              {k.sisa2TahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span>
+              {isPPPK ? (
+                <span className="text-[11px] text-gray-400 font-bold block">Tidak Berlaku</span>
+              ) : (
+                <>{k.sisa2TahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span></>
+              )}
             </span>
           </div>
         </div>
@@ -133,9 +146,17 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
 
       {/* RINCIAN KUOTA CUTI LAINNYA */}
       <div className="bg-white rounded-2xl p-4 md:p-5 shadow-xs border border-gray-100">
-        <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider mb-3">
-          Rincian Kuota Cuti Lainnya
-        </h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-black text-gray-500 uppercase tracking-wider">
+            {isPPPK ? 'Rincian Kuota Cuti PPPK (PP No. 49/2018)' : 'Rincian Kuota Cuti Lainnya'}
+          </h3>
+          {isPPPK && (
+            <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+              Hanya 3 Jenis Cuti
+            </span>
+          )}
+        </div>
+
         <div className="divide-y divide-gray-100 text-xs">
           <div className="py-2.5 flex justify-between items-center">
             <span className="text-gray-700 font-semibold">Cuti Sakit ({k.kuotaSakit}):</span>
@@ -144,30 +165,40 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
             </span>
           </div>
           <div className="py-2.5 flex justify-between items-center">
-            <span className="text-gray-700 font-semibold">Cuti Alasan Penting ({k.kuotaPenting}):</span>
-            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
-              {k.sisaPenting} Hari
-            </span>
-          </div>
-          <div className="py-2.5 flex justify-between items-center">
-            <span className="text-gray-700 font-semibold">Cuti Besar / Haji ({k.kuotaBesar}):</span>
-            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
-              {k.sisaBesar} Hari
-            </span>
-          </div>
-          <div className="py-2.5 flex justify-between items-center">
             <span className="text-gray-700 font-semibold">Cuti Melahirkan ({k.kuotaMelahirkan}):</span>
             <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
               {k.sisaMelahirkan} Hari
             </span>
           </div>
-          <div className="py-2.5 flex justify-between items-center">
-            <span className="text-gray-700 font-semibold">Di Luar Tanggungan Negara ({k.kuotaCLTN}):</span>
-            <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
-              {k.sisaCLTN} Hari
-            </span>
-          </div>
+          {!isPPPK && (
+            <>
+              <div className="py-2.5 flex justify-between items-center">
+                <span className="text-gray-700 font-semibold">Cuti Alasan Penting ({k.kuotaPenting}):</span>
+                <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+                  {k.sisaPenting} Hari
+                </span>
+              </div>
+              <div className="py-2.5 flex justify-between items-center">
+                <span className="text-gray-700 font-semibold">Cuti Besar / Haji ({k.kuotaBesar}):</span>
+                <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+                  {k.sisaBesar} Hari
+                </span>
+              </div>
+              <div className="py-2.5 flex justify-between items-center">
+                <span className="text-gray-700 font-semibold">Di Luar Tanggungan Negara ({k.kuotaCLTN}):</span>
+                <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
+                  {k.sisaCLTN} Hari
+                </span>
+              </div>
+            </>
+          )}
         </div>
+
+        {isPPPK && (
+          <div className="mt-3 p-3 bg-amber-50/70 border border-amber-200/80 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+            <strong className="font-bold">Ketentuan Regulasi Cuti PPPK:</strong> Sesuai PP No. 49 Tahun 2018 (Pasal 77-85), Pegawai Pemerintah dengan Perjanjian Kerja hanya berhak atas <strong>3 jenis cuti</strong> dalam 1 tahun: <em>Cuti Tahunan</em>, <em>Cuti Sakit</em>, dan <em>Cuti Melahirkan</em>. PPPK tidak memperoleh hak Cuti Alasan Penting, Cuti Besar, maupun Cuti di Luar Tanggungan Negara (CLTN).
+          </div>
+        )}
       </div>
 
       {/* BARCODE TANDA TANGAN DIGITAL PEGAWAI */}
