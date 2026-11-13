@@ -2125,25 +2125,28 @@ export async function syncMasterCutiFromSpreadsheet() {
       const nip = cleanNip(r[0])
       if (!nip || nip.length < 5) continue
 
+      // Cek apakah pegawai PPPK (NIP digit ke 13-14 adalah 21)
+      const isPPPK = nip.length >= 14 && nip.substring(12, 14) === '21'
+
       mapped.push({
         nip: nip,
         nama_pegawai: r[1] || '',
         n: parseNum(r[2], 12),
-        n_1: parseNum(r[3], 0),
-        n_2: parseNum(r[4], 0),
-        kuota_besar: parseNum(r[5], 90),
+        n_1: isPPPK ? 0 : parseNum(r[3], 0),
+        n_2: isPPPK ? 0 : parseNum(r[4], 0),
+        kuota_besar: isPPPK ? 0 : parseNum(r[5], 90),
         kuota_sakit: parseNum(r[6], 14),
         kuota_melahirkan: parseNum(r[7], 90),
-        kuota_penting: parseNum(r[8], 30),
-        kuota_cltn: parseNum(r[9], 1096),
+        kuota_penting: isPPPK ? 0 : parseNum(r[8], 30),
+        kuota_cltn: isPPPK ? 0 : parseNum(r[9], 1096),
         diambil_n: parseNum(r[10], 0),
-        diambil_n_1: parseNum(r[11], 0),
-        diambil_n_2: parseNum(r[12], 0),
-        diambil_besar: parseNum(r[13], 0),
+        diambil_n_1: isPPPK ? 0 : parseNum(r[11], 0),
+        diambil_n_2: isPPPK ? 0 : parseNum(r[12], 0),
+        diambil_besar: isPPPK ? 0 : parseNum(r[13], 0),
         diambil_sakit: parseNum(r[14], 0),
         diambil_melahirkan: parseNum(r[15], 0),
-        diambil_penting: parseNum(r[16], 0),
-        diambil_cltn: parseNum(r[17], 0),
+        diambil_penting: isPPPK ? 0 : parseNum(r[16], 0),
+        diambil_cltn: isPPPK ? 0 : parseNum(r[17], 0),
         updated_at: new Date().toISOString()
       })
     }
