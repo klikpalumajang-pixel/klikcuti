@@ -6,26 +6,71 @@ import {
   Info,
   CheckCircle,
   Clock,
-  Sparkles
+  Sparkles,
+  Users,
+  RefreshCw
 } from 'lucide-react'
 import { createQRCodeDataUrl } from '../lib/utils'
+import { getInfoCuti, getDaftarPegawai } from '../services/api'
 
 export default function KuotaTab({ kuota, user, onNavigate }) {
   const [qrDataUrl, setQrDataUrl] = useState('')
-  const isPPPK = kuota?.isPPPK || user?.jenis_kepegawaian === 'PPPK'
+  const isAdmin = user?.role === 'admin'
+  const [selectedNip, setSelectedNip] = useState(user?.username || '')
+  const [selectedPegawai, setSelectedPegawai] = useState(null)
+  const [activeKuota, setActiveKuota] = useState(kuota)
+  const [pegawaiList, setPegawaiList] = useState([])
+  const [loadingPegawai, setLoadingPegawai] = useState(false)
+
+  // Sinkronisasi prop kuota ke state lokal
+  useEffect(() => {
+    if (!selectedPegawai || selectedPegawai.nip === user?.username) {
+      setActiveKuota(kuota)
+    }
+  }, [kuota, selectedPegawai, user?.username])
+
+  // Muat daftar pegawai jika admin
+  useEffect(() => {
+    if (isAdmin) {
+      getDaftarPegawai().then((list) => {
+        if (list && list.length > 0) {
+          setPegawaiList(list)
+        }
+      })
+    }
+  }, [isAdmin])
+
+  // Ganti pegawai yang dilihat (Khusus Admin)
+  const handleSelectPegawai = async (nip) => {
+    setSelectedNip(nip)
+    const peg = pegawaiList.find((p) => p.nip === nip) || null
+    setSelectedPegawai(peg)
+    setLoadingPegawai(true)
+    const res = await getInfoCuti(nip)
+    setActiveKuota(res)
+    setLoadingPegawai(false)
+  }
+
+  const isPPPK =
+    activeKuota?.isPPPK ||
+    (selectedPegawai && selectedPegawai.jenis_kepegawaian === 'PPPK') ||
+    (!selectedPegawai && user?.jenis_kepegawaian === 'PPPK')
+
+  const currentNama = selectedPegawai?.nama_pegawai || user?.nama || 'Pegawai'
+  const currentNip = selectedNip || user?.username || ''
 
   useEffect(() => {
     let isMounted = true
     const makeQR = async () => {
-      const qrText = `Ditandatangani secara digital oleh: ${user?.nama || 'Pegawai'} | NIP: ${user?.username} | Pengadilan Agama Lumajang | KlikCuti`
+      const qrText = `Ditandatangani secara digital oleh: ${currentNama} | NIP: ${currentNip} | Pengadilan Agama Lumajang | KlikCuti`
       const url = await createQRCodeDataUrl(qrText, { width: 140 })
       if (isMounted) setQrDataUrl(url)
     }
     makeQR()
     return () => { isMounted = false }
-  }, [user])
+  }, [currentNama, currentNip])
 
-  const k = kuota || {
+  const k = activeKuota || {
     tahunBerjalan: 12,
     sisaTahunLalu: 0,
     sisa2TahunLalu: 0,
@@ -49,8 +94,16 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
       {/* Header Judul */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base md:text-lg font-black text-gray-800">Informasi Kuota Cuti Anda</h2>
-          <p className="text-xs text-gray-500">Rincian sisa hak cuti tahunan & jenis cuti lainnya</p>
+          <h2 className="text-base md:text-lg font-black text-gray-800">
+            {selectedPegawai && selectedPegawai.nip !== user?.username
+              ? `Informasi Kuota: ${selectedPegawai.nama_pegawai}`
+              : 'Informasi Kuota Cuti Anda'}
+          </h2>
+          <p className="text-xs text-gray-500">
+            {selectedPegawai && selectedPegawai.nip !== user?.username
+              ? `NIP: ${selectedPegawai.nip} (${selectedPegawai.jenis_kepegawaian || 'PNS'})`
+              : 'Rincian sisa hak cuti tahunan & jenis cuti lainnya'}
+          </p>
         </div>
         <button
           type="button"
@@ -60,6 +113,39 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
           ← Beranda
         </button>
       </div>
+
+      {/* SELECTOR PEGAWAI KHUSUS MODE ADMIN */}
+      {isAdmin && (
+        <div className="bg-white p-3.5 rounded-2xl border-2 border-[#B55A30]/30 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider">
+              Mode Admin
+            </span>
+            <label className="text-xs font-black text-gray-700 flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-[#B55A30]" />
+              <span>Lihat Kuota Pegawai:</span>
+            </label>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <select
+              value={selectedNip}
+              onChange={(e) => handleSelectPegawai(e.target.value)}
+              disabled={loadingPegawai}
+              className="w-full sm:w-72 p-2 rounded-xl border border-gray-300 text-xs font-bold text-gray-800 bg-orange-50/30 focus:ring-2 focus:ring-[#B55A30]"
+            >
+              <option value={user?.username}>👤 Diri Sendiri ({user?.nama || user?.username})</option>
+              {pegawaiList
+                .filter((p) => p.nip !== user?.username)
+                .map((p) => (
+                  <option key={p.nip} value={p.nip}>
+                    {p.nama_pegawai} ({p.jenis_kepegawaian || 'PNS'})
+                  </option>
+                ))}
+            </select>
+            {loadingPegawai && <RefreshCw className="w-4 h-4 text-[#B55A30] animate-spin shrink-0" />}
+          </div>
+        </div>
+      )}
 
       {/* KARTU UTAMA: TOTAL SISA CUTI TAHUNAN */}
       <div className="bg-gradient-to-br from-[#1A3B2B] via-[#244c38] to-[#2D5A46] rounded-3xl p-5 md:p-6 text-white shadow-xl relative overflow-hidden border border-green-900/60">

@@ -686,6 +686,30 @@ export async function getInfoCuti(nip) {
 }
 
 // ============================================================================
+// DAFTAR SELURUH PEGAWAI (UNTUK MODE ADMIN & SELECTOR)
+// ============================================================================
+export async function getDaftarPegawai() {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('pegawai')
+        .select('nip, nama_pegawai, jenis_kepegawaian, jabatan')
+        .order('nama_pegawai', { ascending: true })
+      if (!error && data && data.length > 0) return data
+    } catch (e) {
+      console.error(e)
+    }
+  }
+  const local = getLocal('pegawai', INITIAL_PEGAWAI)
+  return local.map(p => ({
+    nip: p.nip,
+    nama_pegawai: p.nama_pegawai,
+    jenis_kepegawaian: p.jenis_kepegawaian,
+    jabatan: p.jabatan
+  }))
+}
+
+// ============================================================================
 // DATA PEGAWAI UNTUK FORM PENGAJUAN
 // ============================================================================
 export async function getFormDataPengajuan(nip, tglPengajuan) {
@@ -1522,6 +1546,12 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
   const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
   const isEdit = rowIndex !== undefined && rowIndex !== null && rowIndex >= 0
 
+  const parseNumVal = (val, def = 0) => {
+    if (val === undefined || val === null || String(val).trim() === '') return def
+    const n = parseInt(String(val).trim(), 10)
+    return isNaN(n) ? def : n
+  }
+
   let item = {}
   if (sheetName === 'Users') {
     item.username = cleanNip(rowArray[0])
@@ -1542,28 +1572,29 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
   } else if (sheetName === 'Masa_Kerja') {
     item.nip = cleanNip(rowArray[0])
     item.nama_pegawai = rowArray[1] || '-'
-    item.masa_kerja_tahun = parseInt(rowArray[2], 10) || 0
-    item.masa_kerja_bulan = parseInt(rowArray[3], 10) || 0
+    item.masa_kerja_tahun = parseNumVal(rowArray[2], 0)
+    item.masa_kerja_bulan = parseNumVal(rowArray[3], 0)
     item.tmt = rowArray[4] || null
   } else if (sheetName === 'Master_Cuti') {
     item.nip = cleanNip(rowArray[0])
     item.nama_pegawai = rowArray[1] || '-'
-    item.n = parseInt(rowArray[2], 10) || 12
-    item.n_1 = parseInt(rowArray[3], 10) || 0
-    item.n_2 = parseInt(rowArray[4], 10) || 0
-    item.kuota_besar = parseInt(rowArray[5], 10) || 90
-    item.kuota_sakit = parseInt(rowArray[6], 10) || 14
-    item.kuota_melahirkan = parseInt(rowArray[7], 10) || 90
-    item.kuota_penting = parseInt(rowArray[8], 10) || 30
-    item.kuota_cltn = parseInt(rowArray[9], 10) || 1096
-    item.diambil_n = parseInt(rowArray[10], 10) || 0
-    item.diambil_n_1 = parseInt(rowArray[11], 10) || 0
-    item.diambil_n_2 = parseInt(rowArray[12], 10) || 0
-    item.diambil_besar = parseInt(rowArray[13], 10) || 0
-    item.diambil_sakit = parseInt(rowArray[14], 10) || 0
-    item.diambil_melahirkan = parseInt(rowArray[15], 10) || 0
-    item.diambil_penting = parseInt(rowArray[16], 10) || 0
-    item.diambil_cltn = parseInt(rowArray[17], 10) || 0
+    item.n = parseNumVal(rowArray[2], 12)
+    item.n_1 = parseNumVal(rowArray[3], 0)
+    item.n_2 = parseNumVal(rowArray[4], 0)
+    item.kuota_besar = parseNumVal(rowArray[5], 90)
+    item.kuota_sakit = parseNumVal(rowArray[6], 14)
+    item.kuota_melahirkan = parseNumVal(rowArray[7], 90)
+    item.kuota_penting = parseNumVal(rowArray[8], 30)
+    item.kuota_cltn = parseNumVal(rowArray[9], 1096)
+    item.diambil_n = parseNumVal(rowArray[10], 0)
+    item.diambil_n_1 = parseNumVal(rowArray[11], 0)
+    item.diambil_n_2 = parseNumVal(rowArray[12], 0)
+    item.diambil_besar = parseNumVal(rowArray[13], 0)
+    item.diambil_sakit = parseNumVal(rowArray[14], 0)
+    item.diambil_melahirkan = parseNumVal(rowArray[15], 0)
+    item.diambil_penting = parseNumVal(rowArray[16], 0)
+    item.diambil_cltn = parseNumVal(rowArray[17], 0)
+    item.updated_at = new Date().toISOString()
   } else if (sheetName === 'Master_Libur') {
     item.tanggal_libur = rowArray[0]
     item.keterangan = rowArray[1]
@@ -1578,20 +1609,33 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
 
   if (isSupabaseConfigured()) {
     try {
+      let sbRes
       if (sheetName === 'Users') {
-        const pk = { username: item.username }
         if (!item.password) delete item.password
-        await supabase.from(tableName).upsert(item, { onConflict: 'username' })
+        sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'username' })
       } else if (['Pegawai', 'Masa_Kerja', 'Master_Cuti'].includes(sheetName)) {
-        await supabase.from(tableName).upsert(item, { onConflict: 'nip' })
+        sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'nip' })
       } else if (sheetName === 'Master_Libur') {
-        await supabase.from(tableName).upsert(item, { onConflict: 'tanggal_libur' })
+        sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'tanggal_libur' })
       } else {
-        await supabase.from(tableName).insert([item])
+        sbRes = await supabase.from(tableName).insert([item])
       }
-      return { success: true, message: 'Data berhasil disimpan ke Supabase!' }
+
+      if (sbRes?.error) {
+        throw sbRes.error
+      }
+
+      // Update juga local storage cache agar sinkron
+      const list = getLocal(tableName, [])
+      const existIdx = list.findIndex(r => (item.nip && cleanNip(r.nip) === item.nip) || (item.username && cleanNip(r.username) === item.username))
+      if (existIdx >= 0) list[existIdx] = { ...list[existIdx], ...item }
+      else list.push(item)
+      setLocal(tableName, list)
+
+      return { success: true, message: 'Data berhasil disimpan ke Supabase Cloud!' }
     } catch (err) {
-      return { success: false, message: err.message }
+      console.error('saveCrudData Supabase error:', err)
+      return { success: false, message: `Gagal menyimpan: ${err.message || 'Error Supabase'}` }
     }
   }
 
@@ -2023,10 +2067,110 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
 }
 
 // ============================================================================
-// SINKRONISASI PENGAJUAN CUTI DARI GOOGLE SPREADSHEETS KE SUPABASE
+// SINKRONISASI DATABASE DARI GOOGLE SPREADSHEETS KE SUPABASE
 // ============================================================================
+const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc'
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/)
+  const result = []
+  for (const line of lines) {
+    const row = []
+    let insideQuote = false
+    let entry = ''
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i]
+      if (char === '"') {
+        if (insideQuote && line[i + 1] === '"') {
+          entry += '"'
+          i++
+        } else {
+          insideQuote = !insideQuote
+        }
+      } else if (char === ',' && !insideQuote) {
+        row.push(entry)
+        entry = ''
+      } else {
+        entry += char
+      }
+    }
+    row.push(entry)
+    result.push(row)
+  }
+  return result
+}
+
+export async function syncMasterCutiFromSpreadsheet() {
+  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Master_Cuti`
+  try {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error('Gagal menghubungi Google Spreadsheet sheet Master_Cuti.')
+    const csvText = await res.text()
+    if (!csvText || csvText.includes('<!DOCTYPE html>')) {
+      throw new Error('Sheet Master_Cuti tidak ditemukan di Spreadsheet.')
+    }
+
+    const rows = parseCSV(csvText)
+    if (rows.length < 2) return { success: true, count: 0, message: 'Sheet Master_Cuti kosong.' }
+
+    const parseNum = (v, def = 0) => {
+      if (v === undefined || v === null || String(v).trim() === '') return def
+      const n = parseInt(String(v).trim(), 10)
+      return isNaN(n) ? def : n
+    }
+
+    const mapped = []
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]
+      const nip = cleanNip(r[0])
+      if (!nip || nip.length < 5) continue
+
+      mapped.push({
+        nip: nip,
+        nama_pegawai: r[1] || '',
+        n: parseNum(r[2], 12),
+        n_1: parseNum(r[3], 0),
+        n_2: parseNum(r[4], 0),
+        kuota_besar: parseNum(r[5], 90),
+        kuota_sakit: parseNum(r[6], 14),
+        kuota_melahirkan: parseNum(r[7], 90),
+        kuota_penting: parseNum(r[8], 30),
+        kuota_cltn: parseNum(r[9], 1096),
+        diambil_n: parseNum(r[10], 0),
+        diambil_n_1: parseNum(r[11], 0),
+        diambil_n_2: parseNum(r[12], 0),
+        diambil_besar: parseNum(r[13], 0),
+        diambil_sakit: parseNum(r[14], 0),
+        diambil_melahirkan: parseNum(r[15], 0),
+        diambil_penting: parseNum(r[16], 0),
+        diambil_cltn: parseNum(r[17], 0),
+        updated_at: new Date().toISOString()
+      })
+    }
+
+    if (isSupabaseConfigured()) {
+      const { error } = await supabase.from('master_cuti').upsert(mapped, { onConflict: 'nip' })
+      if (error) throw error
+    }
+
+    // Selalu perbarui cache local storage
+    const existing = getLocal('master_cuti', [])
+    const mapExisting = new Map(existing.map(e => [cleanNip(e.nip), e]))
+    mapped.forEach(m => mapExisting.set(cleanNip(m.nip), m))
+    setLocal('master_cuti', Array.from(mapExisting.values()))
+
+    return {
+      success: true,
+      count: mapped.length,
+      message: `${mapped.length} data kuota cuti berhasil disinkronkan.`
+    }
+  } catch (err) {
+    console.error('syncMasterCuti error:', err)
+    return { success: false, message: `Gagal sinkron Master_Cuti: ${err.message}` }
+  }
+}
+
 export async function syncPengajuanFromSpreadsheet() {
-  const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc'
   const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pengajuan_Cuti`
 
   try {
@@ -2044,31 +2188,8 @@ export async function syncPengajuanFromSpreadsheet() {
       return { success: true, count: 0, message: 'Tidak ada baris data dalam sheet Pengajuan_Cuti.' }
     }
 
-    const parseCSVLine = (line) => {
-      const row = []
-      let insideQuote = false
-      let entry = ''
-      for (let i = 0; i < line.length; i++) {
-        const char = line[i]
-        if (char === '"') {
-          if (insideQuote && line[i + 1] === '"') {
-            entry += '"'
-            i++
-          } else {
-            insideQuote = !insideQuote
-          }
-        } else if (char === ',' && !insideQuote) {
-          row.push(entry)
-          entry = ''
-        } else {
-          entry += char
-        }
-      }
-      row.push(entry)
-      return row
-    }
-
-    const headers = parseCSVLine(lines[0]).map(h => h.trim())
+    const rows = parseCSV(csvText)
+    const headers = rows[0].map(h => h.trim())
     const cleanDate = (str) => {
       if (!str) return null
       const s = str.trim()
@@ -2082,8 +2203,8 @@ export async function syncPengajuanFromSpreadsheet() {
     }
 
     const mapped = []
-    for (let i = 1; i < lines.length; i++) {
-      const r = parseCSVLine(lines[i])
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]
       const raw = {}
       headers.forEach((h, idx) => { raw[h] = r[idx] !== undefined ? r[idx].trim() : '' })
       const idCuti = raw['ID_Cuti'] || raw['id_cuti']
@@ -2141,6 +2262,23 @@ export async function syncPengajuanFromSpreadsheet() {
     }
   } catch (err) {
     return { success: false, message: `Gagal sinkronisasi data pengajuan: ${err.message}` }
+  }
+}
+
+export async function syncDatabaseFromSpreadsheet() {
+  const masterRes = await syncMasterCutiFromSpreadsheet()
+  const pengajuanRes = await syncPengajuanFromSpreadsheet()
+
+  const msgs = []
+  if (masterRes.success) msgs.push(`✅ ${masterRes.count} Kuota Cuti diperbarui`)
+  else msgs.push(`⚠️ Kuota Cuti: ${masterRes.message}`)
+
+  if (pengajuanRes.success) msgs.push(`✅ ${pengajuanRes.count} Pengajuan Cuti diperbarui`)
+  else msgs.push(`⚠️ Pengajuan Cuti: ${pengajuanRes.message}`)
+
+  return {
+    success: masterRes.success || pengajuanRes.success,
+    message: msgs.join('\n')
   }
 }
 

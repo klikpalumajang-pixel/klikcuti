@@ -15,7 +15,7 @@ import AdminRekapitulasi from './components/AdminRekapitulasi'
 import ProfilTab from './components/ProfilTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
-import { checkDatabaseConnection, getInfoCuti, syncPengajuanFromSpreadsheet } from './services/api'
+import { checkDatabaseConnection, getInfoCuti, syncDatabaseFromSpreadsheet } from './services/api'
 import { isSupabaseConfigured } from './lib/supabase'
 
 export default function App() {
@@ -126,7 +126,7 @@ export default function App() {
   const handleSyncDatabase = () => {
     Swal.fire({
       title: 'Sinkronisasi Database?',
-      text: 'Sistem akan memverifikasi konsistensi data Pegawai, Akun Users, Kuota Cuti, dan menyinkronkan pengajuan cuti dari Spreadsheet ke Supabase.',
+      text: 'Sistem akan menyinkronkan data Kuota Cuti (Master_Cuti) dan Pengajuan Cuti dari Google Spreadsheet ke Supabase Cloud.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Ya, Sinkronkan',
@@ -135,10 +135,15 @@ export default function App() {
       if (r.isConfirmed) {
         Swal.showLoading()
         await handleCheckDatabase(false)
+        const syncRes = await syncDatabaseFromSpreadsheet()
         await refreshKuota()
-        const syncRes = await syncPengajuanFromSpreadsheet()
         const msg = syncRes && syncRes.message ? syncRes.message : 'Data database telah diperbarui.'
-        Swal.fire('Sinkronisasi Selesai!', msg, 'success')
+        Swal.fire({
+          title: syncRes?.success ? 'Sinkronisasi Selesai!' : 'Sinkronisasi Sebagian',
+          html: `<pre class="text-left text-xs bg-gray-50 p-2.5 rounded-xl border border-gray-200 overflow-x-auto whitespace-pre-wrap font-sans">${msg}</pre>`,
+          icon: syncRes?.success ? 'success' : 'warning',
+          confirmButtonColor: '#1A3B2B'
+        })
       }
     })
   }
@@ -243,7 +248,7 @@ export default function App() {
             )}
 
             {user?.role === 'admin' && activeTab === 'master' && (
-              <AdminMasterCrud user={user} initialSheet={activeCrudSheet} />
+              <AdminMasterCrud user={user} initialSheet={activeCrudSheet} onDataChange={refreshKuota} />
             )}
 
             {/* JIKA PEGAWAI MENCOBA MEMBUKA TAB ADMIN */}

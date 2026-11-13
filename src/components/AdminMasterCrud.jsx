@@ -13,7 +13,7 @@ import {
 import Swal from 'sweetalert2'
 import { getCrudData, saveCrudData, deleteCrudData } from '../services/api'
 
-export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
+export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataChange }) {
   if (user && user.role !== 'admin') {
     return (
       <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
@@ -60,12 +60,15 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
     loadTableData(currentSheet)
   }, [currentSheet])
 
-  const handleOpenForm = (rowIndex = -1) => {
-    setEditIndex(rowIndex)
-    if (rowIndex >= 0 && dataList[rowIndex]) {
-      setFormData([...dataList[rowIndex]])
+  const handleOpenForm = (targetRow = null) => {
+    if (targetRow) {
+      setFormData([...targetRow])
+      // Cari index asli di dataList berdasarkan kolom pertama (ID/NIP/Username)
+      const origIndex = dataList.findIndex((r) => String(r[0]) === String(targetRow[0]))
+      setEditIndex(origIndex >= 0 ? origIndex : 0)
     } else {
       setFormData(new Array(headers.length).fill(''))
+      setEditIndex(-1)
     }
     setIsModalOpen(true)
   }
@@ -79,13 +82,17 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
     if (res.success) {
       setIsModalOpen(false)
       Swal.fire('Berhasil!', res.message, 'success')
-      loadTableData(currentSheet)
+      await loadTableData(currentSheet)
+      if (onDataChange) onDataChange()
     } else {
       Swal.fire('Gagal!', res.message, 'error')
     }
   }
 
-  const handleDelete = (rowIndex) => {
+  const handleDelete = (targetRow) => {
+    const origIndex = dataList.findIndex((r) => String(r[0]) === String(targetRow[0]))
+    if (origIndex < 0) return
+
     Swal.fire({
       title: 'Hapus Baris Data?',
       text: 'Data yang dihapus tidak dapat dikembalikan.',
@@ -97,11 +104,12 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
     }).then(async (result) => {
       if (result.isConfirmed) {
         setLoading(true)
-        const res = await deleteCrudData(currentSheet, rowIndex)
+        const res = await deleteCrudData(currentSheet, origIndex)
         setLoading(false)
         if (res.success) {
           Swal.fire('Terhapus!', res.message, 'success')
-          loadTableData(currentSheet)
+          await loadTableData(currentSheet)
+          if (onDataChange) onDataChange()
         } else {
           Swal.fire('Gagal!', res.message, 'error')
         }
@@ -156,7 +164,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
           </button>
           <button
             type="button"
-            onClick={() => handleOpenForm(-1)}
+            onClick={() => handleOpenForm(null)}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 active:scale-95 text-white font-bold text-xs shadow-md transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -224,7 +232,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
                     <td className="px-2 py-1.5 border-r border-gray-100 text-center space-x-1">
                       <button
                         type="button"
-                        onClick={() => handleOpenForm(rIdx)}
+                        onClick={() => handleOpenForm(row)}
                         className="p-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] shadow-xs cursor-pointer"
                         title="Edit"
                       >
@@ -232,7 +240,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(rIdx)}
+                        onClick={() => handleDelete(row)}
                         className="p-1 rounded bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] shadow-xs cursor-pointer"
                         title="Hapus"
                       >
