@@ -11,7 +11,8 @@ import {
   Table as TableIcon
 } from 'lucide-react'
 import Swal from 'sweetalert2'
-import { getCrudData, saveCrudData, deleteCrudData } from '../services/api'
+import { getCrudData, saveCrudData, deleteCrudData, hitungKGBBerikutnya } from '../services/api'
+import { formatStrDate } from '../lib/utils'
 
 export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataChange }) {
   if (user && user.role !== 'admin') {
@@ -299,22 +300,51 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
             </div>
 
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-1 text-xs">
-              {headers.slice(0, editableColCount).map((h, i) => (
-                <div key={i}>
-                  <label className="block font-bold text-gray-700 mb-1">{h}</label>
-                  <input
-                    type="text"
-                    value={formData[i] !== undefined && formData[i] !== null ? formData[i] : ''}
-                    onChange={(e) => {
-                      const next = [...formData]
-                      next[i] = e.target.value
-                      setFormData(next)
-                    }}
-                    placeholder={`Masukkan ${h}...`}
-                    className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs focus:ring-2 focus:ring-[#B55A30]"
-                  />
-                </div>
-              ))}
+              {headers.slice(0, editableColCount).map((h, i) => {
+                // Sembunyikan kolom status terhitung pada Master_KGB
+                if (currentSheet === 'Master_KGB' && h === 'Status_KGB') return null
+
+                // Kolom Tgl_KGB_Berikutnya otomatis dihitung
+                const isAutoKgb = currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Berikutnya'
+
+                return (
+                  <div key={i}>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block font-bold text-gray-700">{h}</label>
+                      {isAutoKgb && (
+                        <span className="text-[10px] text-[#B55A30] font-bold">Otomatis (+2 Thn DD-MM-YYYY)</span>
+                      )}
+                      {currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Terakhir' && (
+                        <span className="text-[10px] text-gray-400">Format: DD-MM-YYYY</span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      readOnly={isAutoKgb}
+                      value={formData[i] !== undefined && formData[i] !== null ? formData[i] : ''}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        const next = [...formData]
+                        next[i] = val
+                        // Jika mengedit Tgl_KGB_Terakhir, sinkronkan otomatis Tgl_KGB_Berikutnya
+                        if (currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Terakhir') {
+                          const nextIdx = headers.indexOf('Tgl_KGB_Berikutnya')
+                          if (nextIdx >= 0) {
+                            next[nextIdx] = hitungKGBBerikutnya(val) || ''
+                          }
+                        }
+                        setFormData(next)
+                      }}
+                      placeholder={`Masukkan ${h}...`}
+                      className={`w-full p-2.5 rounded-xl border text-xs focus:ring-2 focus:ring-[#B55A30] ${
+                        isAutoKgb
+                          ? 'bg-gray-100 text-gray-600 font-bold border-gray-200 cursor-not-allowed'
+                          : 'bg-white border-gray-300'
+                      }`}
+                    />
+                  </div>
+                )
+              })}
 
               <div className="flex gap-2 pt-3 shrink-0">
                 <button

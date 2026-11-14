@@ -565,7 +565,27 @@ function initLocalDb() {
   if (!localStorage.getItem('klikcuti_atasan_pns')) setLocal('atasan_pns', INITIAL_ATASAN_PNS)
   if (!localStorage.getItem('klikcuti_atasan_pppk')) setLocal('atasan_pppk', INITIAL_ATASAN_PPPK)
   if (!localStorage.getItem('klikcuti_pemberi_cuti')) setLocal('pemberi_cuti', INITIAL_PEMBERI_CUTI)
-  if (!localStorage.getItem('klikcuti_master_kgb')) setLocal('master_kgb', INITIAL_MASTER_KGB)
+  if (!localStorage.getItem('klikcuti_master_kgb')) {
+    setLocal('master_kgb', INITIAL_MASTER_KGB)
+  } else {
+    // Sanitasi otomatis cache master_kgb jika ada tanggal yang terbalik dari versi terdahulu
+    try {
+      const stored = JSON.parse(localStorage.getItem('klikcuti_master_kgb') || '[]')
+      if (Array.isArray(stored) && stored.length > 0) {
+        let fixed = false
+        const cleaned = stored.map(item => {
+          const tglTerakhir = formatStrDate(item.tgl_kgb_terakhir)
+          const tglNext = hitungKGBBerikutnya(tglTerakhir)
+          if (item.tgl_kgb_terakhir !== tglTerakhir || item.tgl_kgb_berikutnya !== tglNext) {
+            fixed = true
+            return { ...item, tgl_kgb_terakhir: tglTerakhir, tgl_kgb_berikutnya: tglNext }
+          }
+          return item
+        })
+        if (fixed) setLocal('master_kgb', cleaned)
+      }
+    } catch {}
+  }
   if (!localStorage.getItem('klikcuti_pengajuan_cuti')) setLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
 }
 
@@ -1773,15 +1793,16 @@ export async function getCrudData(sheetName) {
   } else if (sheetName === 'Master_KGB') {
     headers = ['NIP', 'Nama_Pegawai', 'Jabatan', 'Golongan', 'Tgl_KGB_Terakhir', 'Tgl_KGB_Berikutnya', 'Status_KGB', 'No_SK_Terakhir', 'Keterangan']
     formattedData = rawData.map(r => {
-      const nextKgb = hitungKGBBerikutnya(r.tgl_kgb_terakhir)
+      const tglTerakhir = formatStrDate(r.tgl_kgb_terakhir)
+      const nextKgb = hitungKGBBerikutnya(tglTerakhir) || (r.tgl_kgb_berikutnya ? formatStrDate(r.tgl_kgb_berikutnya) : '-')
       const st = hitungStatusKGB(nextKgb)
       return [
         r.nip,
         r.nama_pegawai,
         r.jabatan,
         r.golongan || '-',
-        formatStrDate(r.tgl_kgb_terakhir),
-        formatStrDate(nextKgb),
+        tglTerakhir,
+        nextKgb,
         st.label,
         r.no_sk_terakhir || '-',
         r.keterangan || '-'
@@ -2562,27 +2583,61 @@ export async function syncDatabaseFromSpreadsheet() {
  * @returns {string|null} format 'DD-MM-YYYY'
  */
 export function hitungKGBBerikutnya(tglKgbTerakhir) {
+  if (!tglKgbTerakhir) return null
+  const str = String(tglKgbTerakhir).trim()
+
+  // 1. Format Indonesia DD-MM-YYYY (Contoh: 01-03-2026 -> 01-03-2028)
+  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/)
+  if (dmyMatch) {
+    let day = parseInt(dmyMatch[1], 10)
+    const month = parseInt(dmyMatch[2], 10)
+    const year = parseInt(dmyMatch[3], 10)
+    const nextYear = year + 2
+
+    // Antisipasi lompatan tahun kabisat (29 Feb -> 28 Feb jika tahun berikutnya bukan tahun kabisat)
+    if (day === 29 && month === 2) {
+      const isLeap = (nextYear % 4 === 0 && nextYear % 100 !== 0) || (nextYear % 400 === 0)
+      if (!isLeap) day = 28
+    }
+
+    const dd = String(day).padStart(2, '0')
+    const mm = String(month).padStart(2, '0')
+    return `${dd}-${mm}-${nextYear}`
+  }
+
+  // 2. Format ISO YYYY-MM-DD (Contoh: 2026-03-01 -> 01-03-2028)
+  const ymdMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/)
+  if (ymdMatch) {
+    const year = parseInt(ymdMatch[1], 10)
+    const month = parseInt(ymdMatch[2], 10)
+    let day = parseInt(ymdMatch[3], 10)
+    const nextYear = year + 2
+
+    if (day === 29 && month === 2) {
+      const isLeap = (nextYear % 4 === 0 && nextYear % 100 !== 0) || (nextYear % 400 === 0)
+      if (!isLeap) day = 28
+    }
+
+    const dd = String(day).padStart(2, '0')
+    const mm = String(month).padStart(2, '0')
+    return `${dd}-${mm}-${nextYear}`
+  }
+
+  // 3. Fallback jika objek Date
   const d = parseDate(tglKgbTerakhir)
   if (!d) return null
 
   const targetYear = d.getFullYear() + 2
   const month = d.getMonth()
-  const day = d.getDate()
-
-  // Antisipasi lompatan tanggal kabisat (29 Feb)
-  const targetDate = new Date(targetYear, month, day)
-  if (targetDate.getMonth() !== month) {
-    const lastDayFeb = new Date(targetYear, month + 1, 0)
-    const dd = String(lastDayFeb.getDate()).padStart(2, '0')
-    const mm = String(lastDayFeb.getMonth() + 1).padStart(2, '0')
-    const yyyy = lastDayFeb.getFullYear()
-    return `${dd}-${mm}-${yyyy}`
+  let day = d.getDate()
+  if (day === 29 && month === 1) {
+    const isLeap = (targetYear % 4 === 0 && targetYear % 100 !== 0) || (targetYear % 400 === 0)
+    if (!isLeap) day = 28
   }
 
-  const dd = String(targetDate.getDate()).padStart(2, '0')
-  const mm = String(targetDate.getMonth() + 1).padStart(2, '0')
-  const yyyy = targetDate.getFullYear()
-  return `${dd}-${mm}-${yyyy}`
+  const dd = String(day).padStart(2, '0')
+  const mm = String(month + 1).padStart(2, '0')
+  return `${dd}-${mm}-${targetYear}`
 }
 
 /**
@@ -2668,7 +2723,7 @@ export async function getDaftarKGB() {
 
   return list.map(item => {
     const tglTerakhir = formatStrDate(item.tgl_kgb_terakhir)
-    const nextDate = item.tgl_kgb_berikutnya ? formatStrDate(item.tgl_kgb_berikutnya) : hitungKGBBerikutnya(tglTerakhir)
+    const nextDate = hitungKGBBerikutnya(tglTerakhir) || (item.tgl_kgb_berikutnya ? formatStrDate(item.tgl_kgb_berikutnya) : '-')
     const status = hitungStatusKGB(nextDate)
     return {
       ...item,

@@ -68,6 +68,13 @@ export function parseDate(val) {
 // Format Tanggal ke DD-MM-YYYY (Format Standar Indonesia)
 export function formatStrDate(d) {
   if (!d) return '-'
+  if (typeof d === 'string') {
+    const trimmed = d.trim()
+    const dmy = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/)
+    if (dmy) {
+      return `${dmy[1].padStart(2, '0')}-${dmy[2].padStart(2, '0')}-${dmy[3]}`
+    }
+  }
   const parsed = parseDate(d)
   if (!parsed) return String(d).trim() || '-'
   const day = String(parsed.getDate()).padStart(2, '0')
