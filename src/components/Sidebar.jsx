@@ -17,7 +17,8 @@ import {
   Building2,
   X,
   User,
-  BarChart3
+  BarChart3,
+  TrendingUp
 } from 'lucide-react'
 
 export default function Sidebar({
@@ -147,6 +148,24 @@ export default function Sidebar({
 
               <button
                 type="button"
+                onClick={() => handleNav('kgb')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                  activeTab === 'kgb'
+                    ? 'bg-[#B55A30] text-white shadow-md'
+                    : 'text-gray-200 hover:bg-[#2D5A46]'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4 text-orange-200" />
+                <div className="flex-1 flex items-center justify-between">
+                  <span>Kenaikan Gaji Berkala</span>
+                  <span className="bg-amber-400 text-stone-900 text-[9px] font-black px-1.5 py-0.2 rounded-full uppercase tracking-tighter">
+                    PNS
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleNav('profil')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
                   activeTab === 'profil'
@@ -211,7 +230,7 @@ export default function Sidebar({
               {/* MASTER DATA */}
               <div className="mt-4 pt-3 border-t border-green-900/40">
                 <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-300/80 px-3 mb-1.5">
-                  Kelola 9 Master Data
+                  Kelola 10 Master Data
                 </div>
                 <div className="space-y-0.5">
                   {[
@@ -223,7 +242,8 @@ export default function Sidebar({
                     { id: 'Petugas_Cuti', label: 'Petugas Cuti (Paraf)', icon: PenTool },
                     { id: 'Atasan_PNS', label: 'Atasan PNS', icon: UserCheck },
                     { id: 'Atasan_PPPK', label: 'Atasan PPPK', icon: UserPlus },
-                    { id: 'Pemberi_Cuti', label: 'Pejabat Pemberi Cuti', icon: Building2 }
+                    { id: 'Pemberi_Cuti', label: 'Pejabat Pemberi Cuti', icon: Building2 },
+                    { id: 'Master_KGB', label: 'Master Data KGB (PNS)', icon: TrendingUp }
                   ].map((m) => {
                     const Icon = m.icon
                     const isCurrent = activeTab === 'master' && activeCrudSheet === m.id

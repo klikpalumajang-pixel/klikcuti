@@ -45,7 +45,8 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
     { id: 'Petugas_Cuti', label: '✒️ Master Petugas Cuti' },
     { id: 'Atasan_PNS', label: '👤 Master Atasan PNS' },
     { id: 'Atasan_PPPK', label: '👥 Master Atasan PPPK' },
-    { id: 'Pemberi_Cuti', label: '🏢 Master Pejabat Pemberi Cuti' }
+    { id: 'Pemberi_Cuti', label: '🏢 Master Pejabat Pemberi Cuti' },
+    { id: 'Master_KGB', label: '📈 Master Data KGB (PNS)' }
   ]
 
   const loadTableData = async (sheetName) => {

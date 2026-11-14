@@ -13,6 +13,7 @@ import AdminCetak from './components/AdminCetak'
 import AdminMasterCrud from './components/AdminMasterCrud'
 import AdminRekapitulasi from './components/AdminRekapitulasi'
 import ProfilTab from './components/ProfilTab'
+import KgbTab from './components/KgbTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
 import { checkDatabaseConnection, getInfoCuti, syncDatabaseFromSpreadsheet } from './services/api'
@@ -214,6 +215,13 @@ export default function App() {
 
             {activeTab === 'riwayat' && (
               <RiwayatTab
+                user={user}
+                onNavigate={handleSelectTab}
+              />
+            )}
+
+            {activeTab === 'kgb' && (
+              <KgbTab
                 user={user}
                 onNavigate={handleSelectTab}
               />
