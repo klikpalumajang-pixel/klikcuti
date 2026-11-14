@@ -40,22 +40,40 @@ export async function hashPassword(password) {
   }
 }
 
-// Format Tanggal ke DD-MM-YYYY
+// Parse tanggal dari berbagai format (DD-MM-YYYY, YYYY-MM-DD, atau Date object)
+export function parseDate(val) {
+  if (!val) return null
+  if (val instanceof Date) return isNaN(val.getTime()) ? null : val
+  const str = String(val).trim()
+  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/)
+  if (dmyMatch) {
+    const day = parseInt(dmyMatch[1], 10)
+    const month = parseInt(dmyMatch[2], 10) - 1
+    const year = parseInt(dmyMatch[3], 10)
+    const d = new Date(year, month, day)
+    return isNaN(d.getTime()) ? null : d
+  }
+  const ymdMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/)
+  if (ymdMatch) {
+    const year = parseInt(ymdMatch[1], 10)
+    const month = parseInt(ymdMatch[2], 10) - 1
+    const day = parseInt(ymdMatch[3], 10)
+    const d = new Date(year, month, day)
+    return isNaN(d.getTime()) ? null : d
+  }
+  const d = new Date(str)
+  return isNaN(d.getTime()) ? null : d
+}
+
+// Format Tanggal ke DD-MM-YYYY (Format Standar Indonesia)
 export function formatStrDate(d) {
   if (!d) return '-'
-  if (d instanceof Date && !isNaN(d.getTime())) {
-    const day = String(d.getDate()).padStart(2, '0')
-    const month = String(d.getMonth() + 1).padStart(2, '0')
-    const year = d.getFullYear()
-    return `${day}-${month}-${year}`
-  }
-  const str = String(d).trim()
-  if (str.includes('-')) {
-    const p = str.split('-')
-    if (p[0].length === 4) return `${p[2].substring(0, 2)}-${p[1]}-${p[0]}`
-    return str
-  }
-  return str
+  const parsed = parseDate(d)
+  if (!parsed) return String(d).trim() || '-'
+  const day = String(parsed.getDate()).padStart(2, '0')
+  const month = String(parsed.getMonth() + 1).padStart(2, '0')
+  const year = parsed.getFullYear()
+  return `${day}-${month}-${year}`
 }
 
 // Format Tanggal ke YYYY-MM-DD untuk input date HTML

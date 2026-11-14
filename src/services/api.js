@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
-import { cleanNip, hashPassword, formatStrDate, hitungMasaKerja } from '../lib/utils'
+import { cleanNip, hashPassword, formatStrDate, parseDate, hitungMasaKerja } from '../lib/utils'
 
 // ============================================================================
 // INITIAL SEED DATA UNTUK LOCAL STORAGE FALLBACK (JIKA SUPABASE BELUM DIISI)
@@ -106,32 +106,15 @@ const INITIAL_PEMBERI_CUTI = [
   { id: 2, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
 ]
 
-// Master Data Kenaikan Gaji Berkala (KGB) PNS (PP No. 7/1977 jo. PP No. 5/2024 - 2 Tahun Sekali)
+// Master Data Kenaikan Gaji Berkala (KGB) PNS (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
 const INITIAL_MASTER_KGB = [
-  {
-    nip: '196807081989032001',
-    nama_pegawai: 'Mustiyah, S.H., M.H.',
-    jabatan: 'Panitera Muda Permohonan',
-    golongan: 'IV/a',
-    tgl_kgb_terakhir: '2023-04-01',
-    no_sk_terakhir: 'W13-A8/112/KP.04.1/IV/2023',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '196912092014052001',
-    nama_pegawai: 'Nur Aini, S.H.',
-    jabatan: 'Panitera Pengganti',
-    golongan: 'III/b',
-    tgl_kgb_terakhir: '2025-04-01',
-    no_sk_terakhir: 'W13-A8/115/KP.04.1/IV/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
   {
     nip: '197011061994032004',
     nama_pegawai: 'Mas Khabibah Nur, S.H.',
     jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana',
     golongan: 'III/d',
-    tgl_kgb_terakhir: '2024-10-01',
+    tgl_kgb_terakhir: '03-01-2025',
+    tgl_kgb_berikutnya: '03-01-2027',
     no_sk_terakhir: 'W13-A8/289/KP.04.1/X/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -140,7 +123,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Khadimul Huda, S.H., M.H.',
     jabatan: 'Panitera',
     golongan: 'IV/b',
-    tgl_kgb_terakhir: '2024-10-01',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
     no_sk_terakhir: 'W13-A8/291/KP.04.1/X/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -149,7 +133,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Abdul Kodir, S.Ag., M.M.',
     jabatan: 'Sekretaris',
     golongan: 'IV/b',
-    tgl_kgb_terakhir: '2024-10-01',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
     no_sk_terakhir: 'W13-A8/292/KP.04.1/X/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -158,7 +143,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Hana Nurul Khoironi Andritama, S.H.',
     jabatan: 'Panitera Pengganti',
     golongan: 'III/c',
-    tgl_kgb_terakhir: '2024-10-01',
+    tgl_kgb_terakhir: '05-01-2025',
+    tgl_kgb_berikutnya: '05-01-2027',
     no_sk_terakhir: 'W13-A8/294/KP.04.1/X/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -167,7 +153,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Darliana Farikhah Rahmantari, S.H.',
     jabatan: 'Juru Sita Pengganti',
     golongan: 'III/b',
-    tgl_kgb_terakhir: '2025-01-04',
+    tgl_kgb_terakhir: '05-01-2026',
+    tgl_kgb_berikutnya: '05-01-2028',
     no_sk_terakhir: 'W13-A8/012/KP.04.1/I/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -176,7 +163,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Fatkur Rosyad, S.Ag., M.H., M.HES.',
     jabatan: 'Ketua',
     golongan: 'IV/c',
-    tgl_kgb_terakhir: '2024-04-01',
+    tgl_kgb_terakhir: '04-01-2025',
+    tgl_kgb_berikutnya: '04-01-2027',
     no_sk_terakhir: 'W13-A8/118/KP.04.1/IV/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -185,7 +173,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Moch. Syah Ariyanto, S.H.I.',
     jabatan: 'Hakim',
     golongan: 'IV/b',
-    tgl_kgb_terakhir: '2025-10-01',
+    tgl_kgb_terakhir: '04-01-2025',
+    tgl_kgb_berikutnya: '04-01-2027',
     no_sk_terakhir: 'W13-A8/312/KP.04.1/X/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -194,7 +183,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Samsul Bahri, S.H.I., M.H.',
     jabatan: 'Wakil Ketua',
     golongan: 'IV/b',
-    tgl_kgb_terakhir: '2023-10-01',
+    tgl_kgb_terakhir: '04-01-2026',
+    tgl_kgb_berikutnya: '04-01-2028',
     no_sk_terakhir: 'W13-A8/280/KP.04.1/X/2023',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -203,7 +193,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Andik Wicaksono, S.H., M.H.',
     jabatan: 'Panitera Muda Gugatan',
     golongan: 'III/d',
-    tgl_kgb_terakhir: '2024-02-01',
+    tgl_kgb_terakhir: '02-01-2026',
+    tgl_kgb_berikutnya: '02-01-2028',
     no_sk_terakhir: 'W13-A8/045/KP.04.1/II/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -212,7 +203,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Mochammad Nur Prehantoro, S.H., M.H.',
     jabatan: 'Panitera Muda Hukum',
     golongan: 'IV/a',
-    tgl_kgb_terakhir: '2024-10-01',
+    tgl_kgb_terakhir: '04-01-2026',
+    tgl_kgb_berikutnya: '04-01-2028',
     no_sk_terakhir: 'W13-A8/295/KP.04.1/X/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -221,7 +213,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Zubaidah, S.H., M.H.',
     jabatan: 'Panitera Pengganti',
     golongan: 'III/d',
-    tgl_kgb_terakhir: '2024-04-01',
+    tgl_kgb_terakhir: '03-01-2025',
+    tgl_kgb_berikutnya: '03-01-2027',
     no_sk_terakhir: 'W13-A8/120/KP.04.1/IV/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -230,8 +223,29 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Dr. Rozy Alifian Mukhtar, S.H., M.Kn.',
     jabatan: 'Kepala Sub Bagian Umum dan Keuangan',
     golongan: 'III/d',
-    tgl_kgb_terakhir: '2024-10-01',
+    tgl_kgb_terakhir: '03-01-2025',
+    tgl_kgb_berikutnya: '03-01-2027',
     no_sk_terakhir: 'W13-A8/296/KP.04.1/X/2024',
+    keterangan: 'KGB PNS 2 Tahun Sekali'
+  },
+  {
+    nip: '196807081989032001',
+    nama_pegawai: 'Mustiyah, S.H., M.H.',
+    jabatan: 'Panitera Muda Permohonan',
+    golongan: 'IV/a',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
+    no_sk_terakhir: 'W13-A8/112/KP.04.1/IV/2023',
+    keterangan: 'KGB PNS 2 Tahun Sekali'
+  },
+  {
+    nip: '196912092014052001',
+    nama_pegawai: 'Nur Aini, S.H.',
+    jabatan: 'Panitera Pengganti',
+    golongan: 'III/b',
+    tgl_kgb_terakhir: '09-01-2026',
+    tgl_kgb_berikutnya: '09-01-2028',
+    no_sk_terakhir: 'W13-A8/115/KP.04.1/IV/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
   {
@@ -239,7 +253,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.',
     jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda',
     golongan: 'III/c',
-    tgl_kgb_terakhir: '2025-04-01',
+    tgl_kgb_terakhir: '03-01-2025',
+    tgl_kgb_berikutnya: '03-01-2027',
     no_sk_terakhir: 'W13-A8/125/KP.04.1/IV/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -248,7 +263,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Jamiah, A.Md.Ak.',
     jabatan: 'Pengolah Data dan Informasi',
     golongan: 'II/d',
-    tgl_kgb_terakhir: '2024-03-01',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
     no_sk_terakhir: 'W13-A8/088/KP.04.1/III/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -257,7 +273,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Qonitah Bakhitah, S.EI.',
     jabatan: 'Kepala Sub Bagian Perencanaan, Teknologi Informasi dan Pelaporan',
     golongan: 'III/b',
-    tgl_kgb_terakhir: '2024-03-01',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
     no_sk_terakhir: 'W13-A8/089/KP.04.1/III/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -266,7 +283,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Elsa Dwi Agustina, A.Md',
     jabatan: 'Juru Sita Pengganti',
     golongan: 'II/d',
-    tgl_kgb_terakhir: '2024-03-01',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
     no_sk_terakhir: 'W13-A8/090/KP.04.1/III/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -275,7 +293,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Dyna Wahyu Rahmalya, S.H.',
     jabatan: 'Analis Perkara Peradilan',
     golongan: 'III/a',
-    tgl_kgb_terakhir: '2025-05-02',
+    tgl_kgb_terakhir: '05-01-2026',
+    tgl_kgb_berikutnya: '05-01-2028',
     no_sk_terakhir: 'W13-A8/145/KP.04.1/V/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -284,7 +303,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Dewi Citra Resmi Andaningrum, S.H.',
     jabatan: 'Analis Perkara Peradilan',
     golongan: 'III/a',
-    tgl_kgb_terakhir: '2024-06-01',
+    tgl_kgb_terakhir: '06-01-2025',
+    tgl_kgb_berikutnya: '06-01-2027',
     no_sk_terakhir: 'W13-A8/172/KP.04.1/VI/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -293,7 +313,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Prima Murni Bekti, A.Md.',
     jabatan: 'Juru Sita Pengganti',
     golongan: 'II/d',
-    tgl_kgb_terakhir: '2024-03-01',
+    tgl_kgb_terakhir: '03-01-2026',
+    tgl_kgb_berikutnya: '03-01-2028',
     no_sk_terakhir: 'W13-A8/092/KP.04.1/III/2024',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -302,7 +323,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Luthfi Nugraheni, S.H.',
     jabatan: 'Analis Perkara Peradilan',
     golongan: 'III/a',
-    tgl_kgb_terakhir: '2025-02-06',
+    tgl_kgb_terakhir: '05-01-2026',
+    tgl_kgb_berikutnya: '05-01-2028',
     no_sk_terakhir: 'W13-A8/048/KP.04.1/II/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   },
@@ -311,7 +333,8 @@ const INITIAL_MASTER_KGB = [
     nama_pegawai: 'Nuri Fery Prasetyanti, S.H.',
     jabatan: 'Analis Perkara Peradilan',
     golongan: 'III/a',
-    tgl_kgb_terakhir: '2025-02-05',
+    tgl_kgb_terakhir: '05-01-2026',
+    tgl_kgb_berikutnya: '05-01-2028',
     no_sk_terakhir: 'W13-A8/047/KP.04.1/II/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
   }
@@ -1840,7 +1863,8 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
     item.nama_pegawai = rowArray[1] || '-'
     item.jabatan = rowArray[2] || 'Pegawai'
     item.golongan = rowArray[3] || '-'
-    item.tgl_kgb_terakhir = rowArray[4] || new Date().toISOString().split('T')[0]
+    item.tgl_kgb_terakhir = formatStrDate(rowArray[4])
+    item.tgl_kgb_berikutnya = hitungKGBBerikutnya(item.tgl_kgb_terakhir)
     item.no_sk_terakhir = rowArray[7] || rowArray[5] || '-'
     item.keterangan = rowArray[8] || rowArray[6] || '-'
     item.updated_at = new Date().toISOString()
@@ -2528,18 +2552,18 @@ export async function syncDatabaseFromSpreadsheet() {
 // MODUL KENAIKAN GAJI BERKALA (KGB) PNS
 // Dasar Hukum: PP No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024
 // Rumus: Kenaikan KGB setiap 2 tahun sekali dari tanggal KGB sebelumnya
+// Format Database: Standar Indonesia DD-MM-YYYY
 // ============================================================================
 
 /**
  * Menghitung tanggal KGB berikutnya: tepat 2 tahun setelah tanggal KGB terakhir.
  * Menangani tahun kabisat (29 Feb -> 28 Feb pada tahun non-kabisat).
- * @param {string|Date} tglKgbTerakhir format 'YYYY-MM-DD'
- * @returns {string|null} format 'YYYY-MM-DD'
+ * @param {string|Date} tglKgbTerakhir format 'DD-MM-YYYY' atau 'YYYY-MM-DD'
+ * @returns {string|null} format 'DD-MM-YYYY'
  */
 export function hitungKGBBerikutnya(tglKgbTerakhir) {
-  if (!tglKgbTerakhir) return null
-  const d = new Date(tglKgbTerakhir)
-  if (isNaN(d.getTime())) return null
+  const d = parseDate(tglKgbTerakhir)
+  if (!d) return null
 
   const targetYear = d.getFullYear() + 2
   const month = d.getMonth()
@@ -2549,25 +2573,26 @@ export function hitungKGBBerikutnya(tglKgbTerakhir) {
   const targetDate = new Date(targetYear, month, day)
   if (targetDate.getMonth() !== month) {
     const lastDayFeb = new Date(targetYear, month + 1, 0)
-    const yyyy = lastDayFeb.getFullYear()
-    const mm = String(lastDayFeb.getMonth() + 1).padStart(2, '0')
     const dd = String(lastDayFeb.getDate()).padStart(2, '0')
-    return `${yyyy}-${mm}-${dd}`
+    const mm = String(lastDayFeb.getMonth() + 1).padStart(2, '0')
+    const yyyy = lastDayFeb.getFullYear()
+    return `${dd}-${mm}-${yyyy}`
   }
 
-  const yyyy = targetDate.getFullYear()
-  const mm = String(targetDate.getMonth() + 1).padStart(2, '0')
   const dd = String(targetDate.getDate()).padStart(2, '0')
-  return `${yyyy}-${mm}-${dd}`
+  const mm = String(targetDate.getMonth() + 1).padStart(2, '0')
+  const yyyy = targetDate.getFullYear()
+  return `${dd}-${mm}-${yyyy}`
 }
 
 /**
  * Menghitung status jatuh tempo KGB berdasarkan tanggal KGB berikutnya.
- * @param {string} tglKgbBerikutnya format 'YYYY-MM-DD'
+ * @param {string} tglKgbBerikutnya format 'DD-MM-YYYY' atau 'YYYY-MM-DD'
  * @returns {object} status, label, sisaHari, sisaBulan, color, badgeClass
  */
 export function hitungStatusKGB(tglKgbBerikutnya) {
-  if (!tglKgbBerikutnya) {
+  const target = parseDate(tglKgbBerikutnya)
+  if (!target) {
     return {
       status: 'unknown',
       label: 'Belum Ada Data',
@@ -2580,20 +2605,7 @@ export function hitungStatusKGB(tglKgbBerikutnya) {
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-
-  const target = new Date(tglKgbBerikutnya)
   target.setHours(0, 0, 0, 0)
-
-  if (isNaN(target.getTime())) {
-    return {
-      status: 'unknown',
-      label: 'Format Tanggal Salah',
-      sisaHari: 0,
-      sisaBulan: 0,
-      color: 'gray',
-      badgeClass: 'bg-gray-100 text-gray-700 border-gray-200'
-    }
-  }
 
   const diffTime = target.getTime() - today.getTime()
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
@@ -2655,10 +2667,12 @@ export async function getDaftarKGB() {
   }
 
   return list.map(item => {
-    const nextDate = hitungKGBBerikutnya(item.tgl_kgb_terakhir)
+    const tglTerakhir = formatStrDate(item.tgl_kgb_terakhir)
+    const nextDate = item.tgl_kgb_berikutnya ? formatStrDate(item.tgl_kgb_berikutnya) : hitungKGBBerikutnya(tglTerakhir)
     const status = hitungStatusKGB(nextDate)
     return {
       ...item,
+      tgl_kgb_terakhir: tglTerakhir,
       tgl_kgb_berikutnya: nextDate,
       status_kgb: status
     }
@@ -2681,12 +2695,18 @@ export async function getKGBPegawai(nip) {
  * @param {object} data
  */
 export async function saveDataKGB(data) {
+  const tglTerakhirIndo = formatStrDate(data.tgl_kgb_terakhir)
+  const tglBerikutnyaIndo = data.tgl_kgb_berikutnya
+    ? formatStrDate(data.tgl_kgb_berikutnya)
+    : hitungKGBBerikutnya(tglTerakhirIndo)
+
   const item = {
     nip: cleanNip(data.nip),
     nama_pegawai: data.nama_pegawai || '',
     jabatan: data.jabatan || '',
     golongan: data.golongan || '-',
-    tgl_kgb_terakhir: data.tgl_kgb_terakhir || new Date().toISOString().split('T')[0],
+    tgl_kgb_terakhir: tglTerakhirIndo,
+    tgl_kgb_berikutnya: tglBerikutnyaIndo,
     no_sk_terakhir: data.no_sk_terakhir || '-',
     keterangan: data.keterangan || 'KGB PNS berkala 2 tahun sekali',
     updated_at: new Date().toISOString()
@@ -2695,9 +2715,16 @@ export async function saveDataKGB(data) {
   let savedToSupabase = false
   if (isSupabaseConfigured()) {
     try {
-      const { error } = await supabase.from('master_kgb').upsert(item, { onConflict: 'nip' })
-      if (!error) savedToSupabase = true
-      else console.warn('Supabase master_kgb save warning:', error)
+      let res = await supabase.from('master_kgb').upsert(item, { onConflict: 'nip' })
+      if (res.error && res.error.message && res.error.message.includes('tgl_kgb_berikutnya')) {
+        // Jika kolom tgl_kgb_berikutnya belum ada di Supabase, fallback simpan tanpa kolom tsb
+        const fallbackItem = { ...item }
+        delete fallbackItem.tgl_kgb_berikutnya
+        const res2 = await supabase.from('master_kgb').upsert(fallbackItem, { onConflict: 'nip' })
+        if (!res2.error) savedToSupabase = true
+      } else if (!res.error) {
+        savedToSupabase = true
+      }
     } catch (e) {
       console.warn('Supabase master_kgb save exception:', e)
     }
@@ -2715,7 +2742,7 @@ export async function saveDataKGB(data) {
   return {
     success: true,
     message: savedToSupabase
-      ? 'Data KGB berhasil disimpan ke Supabase Cloud!'
+      ? 'Data KGB berhasil disimpan ke Supabase Cloud (format DD-MM-YYYY)!'
       : 'Data KGB berhasil disimpan ke database lokal!'
   }
 }

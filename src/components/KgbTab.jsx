@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import { getDaftarKGB, saveDataKGB, hitungKGBBerikutnya, hitungStatusKGB } from '../services/api'
-import { formatStrDate } from '../lib/utils'
+import { formatStrDate, toInputDate } from '../lib/utils'
 
 export default function KgbTab({ user, onNavigate }) {
   const isAdmin = user?.role === 'admin'
@@ -766,22 +766,23 @@ export default function KgbTab({ user, onNavigate }) {
 
               <div className="bg-orange-50/50 p-3.5 rounded-2xl border border-orange-200 space-y-2">
                 <label className="font-extrabold text-[#B55A30] block">
-                  Tanggal KGB Terakhir (Wajib Diisi) *
+                  Tanggal KGB Terakhir (Format Indonesia: DD-MM-YYYY) *
                 </label>
                 <input
                   type="date"
-                  value={editForm.tgl_kgb_terakhir}
-                  onChange={(e) => setEditForm({ ...editForm, tgl_kgb_terakhir: e.target.value })}
+                  value={toInputDate(editForm.tgl_kgb_terakhir)}
+                  onChange={(e) => setEditForm({ ...editForm, tgl_kgb_terakhir: formatStrDate(e.target.value) })}
                   required
                   className="w-full p-2.5 rounded-xl border border-orange-300 bg-white font-bold text-gray-800 focus:ring-2 focus:ring-[#B55A30]"
                 />
-                <div className="text-[11px] text-gray-500">
-                  Tanggal KGB Berikutnya akan dihitung otomatis:{' '}
-                  <strong className="text-[#B55A30]">
-                    {editForm.tgl_kgb_terakhir
-                      ? formatStrDate(hitungKGBBerikutnya(editForm.tgl_kgb_terakhir))
-                      : '-'}
-                  </strong>
+                <div className="flex items-center justify-between text-[11px] text-gray-600">
+                  <span>Terpilih: <strong className="font-mono text-gray-800">{formatStrDate(editForm.tgl_kgb_terakhir)}</strong></span>
+                  <span>
+                    KGB Berikutnya (+2 Thn):{' '}
+                    <strong className="text-[#B55A30] font-mono">
+                      {formatStrDate(hitungKGBBerikutnya(editForm.tgl_kgb_terakhir))}
+                    </strong>
+                  </span>
                 </div>
               </div>
 

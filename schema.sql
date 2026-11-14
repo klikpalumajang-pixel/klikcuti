@@ -128,18 +128,24 @@ CREATE TABLE IF NOT EXISTS public.pemberi_cuti (
     nip VARCHAR(30) NOT NULL
 );
 
--- 11. TABEL MASTER KGB (Kenaikan Gaji Berkala PNS - PP No. 7/1977 jo. PP No. 5/2024)
+-- 11. TABEL MASTER KGB (Kenaikan Gaji Berkala PNS - Format Tanggal Indonesia: DD-MM-YYYY)
+-- Dasar Hukum: PP No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024
 CREATE TABLE IF NOT EXISTS public.master_kgb (
     nip VARCHAR(30) PRIMARY KEY REFERENCES public.pegawai(nip) ON UPDATE CASCADE ON DELETE CASCADE,
     nama_pegawai VARCHAR(255) NOT NULL,
     jabatan VARCHAR(255) NOT NULL,
     golongan VARCHAR(50) DEFAULT '-',
-    tgl_kgb_terakhir DATE NOT NULL,
+    tgl_kgb_terakhir VARCHAR(20) NOT NULL,      -- Format Indonesia: DD-MM-YYYY (contoh: 03-01-2025)
+    tgl_kgb_berikutnya VARCHAR(20) NOT NULL,    -- Format Indonesia: DD-MM-YYYY (contoh: 03-01-2027)
     no_sk_terakhir VARCHAR(100) DEFAULT '-',
     keterangan TEXT DEFAULT 'KGB PNS berkala 2 tahun sekali',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Skrip migrasi jika tabel sebelumnya dibuat dengan tipe DATE:
+-- ALTER TABLE public.master_kgb ADD COLUMN IF NOT EXISTS tgl_kgb_berikutnya VARCHAR(20);
+-- ALTER TABLE public.master_kgb ALTER COLUMN tgl_kgb_terakhir TYPE VARCHAR(20);
 
 -- ============================================================================
 -- INDEKS UNTUK PERFORMA QUERY
@@ -331,37 +337,38 @@ UPDATE public.master_cuti SET n = 12, n_1 = 6, n_2 = 0, diambil_n = 2 WHERE nip 
 UPDATE public.master_cuti SET n = 12, n_1 = 4, n_2 = 2, diambil_n = 0 WHERE nip = '199411262019032008';
 UPDATE public.master_cuti SET n = 12, n_1 = 0, n_2 = 0, diambil_n = 0 WHERE nip = '199001012022031005';
 
--- 8. Data Kenaikan Gaji Berkala (KGB) PNS (PP No. 7/1977 jo. PP No. 5/2024 - 2 Tahun Sekali)
-INSERT INTO public.master_kgb (nip, nama_pegawai, jabatan, golongan, tgl_kgb_terakhir, no_sk_terakhir, keterangan)
+-- 8. Data Kenaikan Gaji Berkala (KGB) PNS (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
+INSERT INTO public.master_kgb (nip, nama_pegawai, jabatan, golongan, tgl_kgb_terakhir, tgl_kgb_berikutnya, no_sk_terakhir, keterangan)
 VALUES
-('196807081989032001', 'Mustiyah, S.H., M.H.', 'Panitera Muda Permohonan', 'IV/a', '2023-04-01', 'W13-A8/112/KP.04.1/IV/2023', 'KGB PNS 2 Tahun Sekali'),
-('196912092014052001', 'Nur Aini, S.H.', 'Panitera Pengganti', 'III/b', '2025-04-01', 'W13-A8/115/KP.04.1/IV/2025', 'KGB PNS 2 Tahun Sekali'),
-('197011061994032004', 'Mas Khabibah Nur, S.H.', 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana', 'III/d', '2024-10-01', 'W13-A8/289/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197302151998031005', 'Khadimul Huda, S.H., M.H.', 'Panitera', 'IV/b', '2024-10-01', 'W13-A8/291/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197303221998031004', 'Abdul Kodir, S.Ag., M.M.', 'Sekretaris', 'IV/b', '2024-10-01', 'W13-A8/292/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197405202014052001', 'Hana Nurul Khoironi Andritama, S.H.', 'Panitera Pengganti', 'III/c', '2024-10-01', 'W13-A8/294/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197602262014052001', 'Darliana Farikhah Rahmantari, S.H.', 'Juru Sita Pengganti', 'III/b', '2025-01-04', 'W13-A8/012/KP.04.1/I/2025', 'KGB PNS 2 Tahun Sekali'),
-('197603031998031002', 'Fatkur Rosyad, S.Ag., M.H., M.HES.', 'Ketua', 'IV/c', '2024-04-01', 'W13-A8/118/KP.04.1/IV/2024', 'KGB PNS 2 Tahun Sekali'),
-('197905282007041001', 'Moch. Syah Ariyanto, S.H.I.', 'Hakim', 'IV/b', '2025-10-01', 'W13-A8/312/KP.04.1/X/2025', 'KGB PNS 2 Tahun Sekali'),
-('198109142006041002', 'Samsul Bahri, S.H.I., M.H.', 'Wakil Ketua', 'IV/b', '2023-10-01', 'W13-A8/280/KP.04.1/X/2023', 'KGB PNS 2 Tahun Sekali'),
-('198311282014051001', 'Andik Wicaksono, S.H., M.H.', 'Panitera Muda Gugatan', 'III/d', '2024-02-01', 'W13-A8/045/KP.04.1/II/2024', 'KGB PNS 2 Tahun Sekali'),
-('198412272006041001', 'Mochammad Nur Prehantoro, S.H., M.H.', 'Panitera Muda Hukum', 'IV/a', '2024-10-01', 'W13-A8/295/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('198709082006042001', 'Zubaidah, S.H., M.H.', 'Panitera Pengganti', 'III/d', '2024-04-01', 'W13-A8/120/KP.04.1/IV/2024', 'KGB PNS 2 Tahun Sekali'),
-('198807132015031001', 'Dr. Rozy Alifian Mukhtar, S.H., M.Kn.', 'Kepala Sub Bagian Umum dan Keuangan', 'III/d', '2024-10-01', 'W13-A8/296/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('199411262019032008', 'Nindyra Ayu Sagita, S.Sos.', 'Analis Sumber Daya Manusia Aparatur Ahli Muda', 'III/c', '2025-04-01', 'W13-A8/125/KP.04.1/IV/2025', 'KGB PNS 2 Tahun Sekali'),
-('199607052022032008', 'Jamiah, A.Md.Ak.', 'Pengolah Data dan Informasi', 'II/d', '2024-03-01', 'W13-A8/088/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199708102022032013', 'Qonitah Bakhitah, S.EI.', 'Kepala Sub Bagian Perencanaan, Teknologi Informasi dan Pelaporan', 'III/b', '2024-03-01', 'W13-A8/089/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199808232022032009', 'Elsa Dwi Agustina, A.Md', 'Juru Sita Pengganti', 'II/d', '2024-03-01', 'W13-A8/090/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199812102024052001', 'Dyna Wahyu Rahmalya, S.H.', 'Analis Perkara Peradilan', 'III/a', '2025-05-02', 'W13-A8/145/KP.04.1/V/2025', 'KGB PNS 2 Tahun Sekali'),
-('199904192025062011', 'Dewi Citra Resmi Andaningrum, S.H.', 'Analis Perkara Peradilan', 'III/a', '2024-06-01', 'W13-A8/172/KP.04.1/VI/2024', 'KGB PNS 2 Tahun Sekali'),
-('199905292022032009', 'Prima Murni Bekti, A.Md.', 'Juru Sita Pengganti', 'II/d', '2024-03-01', 'W13-A8/092/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199912102024052001', 'Luthfi Nugraheni, S.H.', 'Analis Perkara Peradilan', 'III/a', '2025-02-06', 'W13-A8/048/KP.04.1/II/2025', 'KGB PNS 2 Tahun Sekali'),
-('200102152024052001', 'Nuri Fery Prasetyanti, S.H.', 'Analis Perkara Peradilan', 'III/a', '2025-02-05', 'W13-A8/047/KP.04.1/II/2025', 'KGB PNS 2 Tahun Sekali')
+('197011061994032004', 'Mas Khabibah Nur, S.H.', 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana', 'III/d', '03-01-2025', '03-01-2027', 'W13-A8/289/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
+('197302151998031005', 'Khadimul Huda, S.H., M.H.', 'Panitera', 'IV/b', '03-01-2026', '03-01-2028', 'W13-A8/291/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
+('197303221998031004', 'Abdul Kodir, S.Ag., M.M.', 'Sekretaris', 'IV/b', '03-01-2026', '03-01-2028', 'W13-A8/292/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
+('197405202014052001', 'Hana Nurul Khoironi Andritama, S.H.', 'Panitera Pengganti', 'III/c', '05-01-2025', '05-01-2027', 'W13-A8/294/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
+('197602262014052001', 'Darliana Farikhah Rahmantari, S.H.', 'Juru Sita Pengganti', 'III/b', '05-01-2026', '05-01-2028', 'W13-A8/012/KP.04.1/I/2025', 'KGB PNS 2 Tahun Sekali'),
+('197603031998031002', 'Fatkur Rosyad, S.Ag., M.H., M.HES.', 'Ketua', 'IV/c', '04-01-2025', '04-01-2027', 'W13-A8/118/KP.04.1/IV/2024', 'KGB PNS 2 Tahun Sekali'),
+('197905282007041001', 'Moch. Syah Ariyanto, S.H.I.', 'Hakim', 'IV/b', '04-01-2025', '04-01-2027', 'W13-A8/312/KP.04.1/X/2025', 'KGB PNS 2 Tahun Sekali'),
+('198109142006041002', 'Samsul Bahri, S.H.I., M.H.', 'Wakil Ketua', 'IV/b', '04-01-2026', '04-01-2028', 'W13-A8/280/KP.04.1/X/2023', 'KGB PNS 2 Tahun Sekali'),
+('198311282014051001', 'Andik Wicaksono, S.H., M.H.', 'Panitera Muda Gugatan', 'III/d', '02-01-2026', '02-01-2028', 'W13-A8/045/KP.04.1/II/2024', 'KGB PNS 2 Tahun Sekali'),
+('198412272006041001', 'Mochammad Nur Prehantoro, S.H., M.H.', 'Panitera Muda Hukum', 'IV/a', '04-01-2026', '04-01-2028', 'W13-A8/295/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
+('198709082006042001', 'Zubaidah, S.H., M.H.', 'Panitera Pengganti', 'III/d', '03-01-2025', '03-01-2027', 'W13-A8/120/KP.04.1/IV/2024', 'KGB PNS 2 Tahun Sekali'),
+('198807132015031001', 'Dr. Rozy Alifian Mukhtar, S.H., M.Kn.', 'Kepala Sub Bagian Umum dan Keuangan', 'III/d', '03-01-2025', '03-01-2027', 'W13-A8/296/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
+('196807081989032001', 'Mustiyah, S.H., M.H.', 'Panitera Muda Permohonan', 'IV/a', '03-01-2026', '03-01-2028', 'W13-A8/112/KP.04.1/IV/2023', 'KGB PNS 2 Tahun Sekali'),
+('196912092014052001', 'Nur Aini, S.H.', 'Panitera Pengganti', 'III/b', '09-01-2026', '09-01-2028', 'W13-A8/115/KP.04.1/IV/2025', 'KGB PNS 2 Tahun Sekali'),
+('199411262019032008', 'Nindyra Ayu Sagita, S.Sos.', 'Analis Sumber Daya Manusia Aparatur Ahli Muda', 'III/c', '03-01-2025', '03-01-2027', 'W13-A8/125/KP.04.1/IV/2025', 'KGB PNS 2 Tahun Sekali'),
+('199607052022032008', 'Jamiah, A.Md.Ak.', 'Pengolah Data dan Informasi', 'II/d', '03-01-2026', '03-01-2028', 'W13-A8/088/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
+('199708102022032013', 'Qonitah Bakhitah, S.EI.', 'Kepala Sub Bagian Perencanaan, Teknologi Informasi dan Pelaporan', 'III/b', '03-01-2026', '03-01-2028', 'W13-A8/089/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
+('199808232022032009', 'Elsa Dwi Agustina, A.Md', 'Juru Sita Pengganti', 'II/d', '03-01-2026', '03-01-2028', 'W13-A8/090/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
+('199812102024052001', 'Dyna Wahyu Rahmalya, S.H.', 'Analis Perkara Peradilan', 'III/a', '05-01-2026', '05-01-2028', 'W13-A8/145/KP.04.1/V/2025', 'KGB PNS 2 Tahun Sekali'),
+('199904192025062011', 'Dewi Citra Resmi Andaningrum, S.H.', 'Analis Perkara Peradilan', 'III/a', '06-01-2025', '06-01-2027', 'W13-A8/172/KP.04.1/VI/2024', 'KGB PNS 2 Tahun Sekali'),
+('199905292022032009', 'Prima Murni Bekti, A.Md.', 'Juru Sita Pengganti', 'II/d', '03-01-2026', '03-01-2028', 'W13-A8/092/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
+('199912102024052001', 'Luthfi Nugraheni, S.H.', 'Analis Perkara Peradilan', 'III/a', '05-01-2026', '05-01-2028', 'W13-A8/048/KP.04.1/II/2025', 'KGB PNS 2 Tahun Sekali'),
+('200102152024052001', 'Nuri Fery Prasetyanti, S.H.', 'Analis Perkara Peradilan', 'III/a', '05-01-2026', '05-01-2028', 'W13-A8/047/KP.04.1/II/2025', 'KGB PNS 2 Tahun Sekali')
 ON CONFLICT (nip) DO UPDATE SET
     nama_pegawai = EXCLUDED.nama_pegawai,
     jabatan = EXCLUDED.jabatan,
     golongan = EXCLUDED.golongan,
     tgl_kgb_terakhir = EXCLUDED.tgl_kgb_terakhir,
+    tgl_kgb_berikutnya = EXCLUDED.tgl_kgb_berikutnya,
     no_sk_terakhir = EXCLUDED.no_sk_terakhir,
     keterangan = EXCLUDED.keterangan;
 
