@@ -252,7 +252,7 @@ export default function Sidebar({
         {/* Footer Sidebar */}
         <div className="py-3 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-green-900/60 bg-[#0d1e16] text-center">
           <p className="text-[11px] font-bold text-gray-300 tracking-wide">
-            KlikCuti &copy; MASKOD-2026. Hak Cipta Dilindungi.
+            KlikCuti &copy; bangQo-2026. Hak Cipta Dilindungi.
           </p>
         </div>
       </aside>

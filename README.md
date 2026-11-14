@@ -189,4 +189,4 @@ klikcuti/
 ```
 
 ---
-Dibuat dengan dedikasi untuk **Pengadilan Agama Lumajang** — &copy; MASKOD-2026.
+Dibuat dengan dedikasi untuk **Pengadilan Agama Lumajang** — &copy; bangQo-2026.

@@ -350,7 +350,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
       {/* Bagian Bawah: Hak Cipta */}
       <div className="text-center mt-6 text-gray-400 text-xs px-4">
         <p className="text-[11px] font-semibold text-gray-300">
-          Hak Cipta &copy; MASKOD-2026. Seluruh Hak Cipta Dilindungi Undang-Undang.
+          Hak Cipta &copy; bangQo-2026. Seluruh Hak Cipta Dilindungi Undang-Undang.
         </p>
       </div>
     </div>

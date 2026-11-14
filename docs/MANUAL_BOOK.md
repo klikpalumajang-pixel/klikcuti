@@ -37,7 +37,7 @@
 | **Nama Aplikasi** | **KlikCuti** (Kanal Layanan Informasi Kepegawaian untuk Cuti) |
 | **Instansi Pengguna** | **Pengadilan Agama Lumajang — Mahkamah Agung Republik Indonesia** |
 | **Versi Rilis** | Versi 2.0 (Modern Cloud Edition - Tahun 2026) |
-| **Hak Cipta Sistem** | &copy; 2026 Pengadilan Agama Lumajang. Hak Cipta Dilindungi (Pengembang: MASKOD-2026) |
+| **Hak Cipta Sistem** | &copy; 2026 Pengadilan Agama Lumajang. Hak Cipta Dilindungi (Pengembang: bangQo-2026) |
 | **Basis Arsitektur** | Web Application Modern (React 19, Vite, Tailwind CSS, Supabase PostgreSQL Database) |
 | **Dukungan Perangkat** | Komputer PC / Desktop, Laptop, Tablet, serta Smartphone (Android & iOS) |
 | **Karakteristik Kunci** | Otomatisasi Hari Kerja, Pemotongan Kuota Bertingkat, 4 QR Code TTE, Integrasi Notifikasi WhatsApp |
@@ -605,7 +605,7 @@ Pengisian formulir di smartphone sangat ringkas, dilengkapi pemilih tanggal rama
 *J: Ya. Formulir cetak KlikCuti telah mengadopsi 4 QR Code Tanda Tangan Elektronik (TTE) resmi standar BKN dan Mahkamah Agung RI yang memuat identitas digital otentik pemohon, atasan, petugas, dan pimpinan instansi.*
 
 **T: Siapa yang dapat saya hubungi bila mengalami kendala teknis sistem?**  
-*J: Silakan menghubungi Sub Bagian Kepegawaian, Organisasi dan Tata Laksana Pengadilan Agama Lumajang atau Tim Pengembang IT MASKOD-2026.*
+*J: Silakan menghubungi Sub Bagian Kepegawaian, Organisasi dan Tata Laksana Pengadilan Agama Lumajang atau Tim Pengembang IT bangQo-2026.*
 
 ---
 
