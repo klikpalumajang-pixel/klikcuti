@@ -1,12 +1,13 @@
 # BUKU PANDUAN PENGGUNA (MANUAL BOOK)
-# KLIKCUTI (KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI)
+# KLIKCUTI
+### KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI
 ### PENGADILAN AGAMA LUMAJANG — EDISI TAHUN 2026
 #### Versi Sistem: 2.0 (Modern React 19 • Vite • Tailwind CSS • Supabase Cloud)
 
 ---
 
 > [!NOTE]
-> **Dokumen Resmi Operasional Sistem**: Panduan ini diterbitkan sebagai pedoman resmi operasional layanan cuti aparatur pada **Pengadilan Agama Lumajang**. Seluruh cuplikan layar (*screenshot*) diambil langsung dari sistem operasional aplikasi KlikCuti yang aktif pada lingkungan produksi.
+> **Dokumen Resmi Operasional Sistem**: Panduan ini diterbitkan sebagai pedoman resmi operasional layanan cuti aparatur pada **Pengadilan Agama Lumajang**. Seluruh materi dan cuplikan layar (*screenshot*) diselaraskan langsung dengan pembaruan antarmuka identitas visual, logo resmi, skema warna harmonis Terracotta-Forest Green, tata letak *no-scroll*, serta modul mutakhir penyesuaian/pengembalian kuota cuti aktif.
 
 ---
 
@@ -21,9 +22,9 @@
 7. [Bab VI: Modul Formulir Pengajuan Cuti Interaktif](#bab-vi-modul-formulir-pengajuan-cuti-interaktif)
 8. [Bab VII: Modul Pemantauan & Riwayat Pengajuan Cuti](#bab-vii-modul-pemantauan--riwayat-pengajuan-cuti)
 9. [Bab VIII: Modul Profil Aparatur & Tanda Tangan Elektronik (TTE)](#bab-viii-modul-profil-aparatur--tanda-tangan-elektronik-tte)
-10. [Bab IX: Panel Administrator — Verifikasi, Persetujuan, & Antrean Cuti](#bab-ix-panel-administrator--verifikasi-persetujuan--antrean-cuti)
+10. [Bab IX: Panel Administrator — Verifikasi, Persetujuan, Antrean Cuti, & Pengembalian Kuota](#bab-ix-panel-administrator--verifikasi-persetujuan--antrean-cuti)
 11. [Bab X: Panel Administrator — Cetak Formulir Cuti Standar Resmi BKN / MA](#bab-x-panel-administrator--cetak-formulir-cuti-standar-resmi-bkn--ma)
-12. [Bab XI: Panel Administrator — Manajemen 9 Master Data](#bab-xi-panel-administrator--manajemen-9-master-data)
+12. [Bab XI: Panel Administrator — Manajemen 10 Master Data](#bab-xi-panel-administrator--manajemen-10-master-data)
 13. [Bab XII: Panel Administrator — Rekapitulasi Cuti Bulanan, Tahunan, & Sisa Cuti Akhir Desember](#bab-xii-panel-administrator--rekapitulasi-cuti-bulanan-tahunan--sisa-cuti-akhir-desember)
 14. [Bab XIII: Panduan Antarmuka Smartphone (Aplikasi Mobile)](#bab-xiii-panduan-antarmuka-smartphone-aplikasi-mobile)
 15. [Bab XIV: Standar Operasional Prosedur (SOP) & Tanya Jawab (FAQ)](#bab-xiv-standar-operasional-prosedur-sop--tanya-jawab-faq)
@@ -34,13 +35,16 @@
 
 | Atribut Dokumen | Deskripsi Keterangan |
 | :--- | :--- |
-| **Nama Aplikasi** | **KlikCuti** (Kanal Layanan Informasi Kepegawaian untuk Cuti) |
+| **Nama Aplikasi** | **KlikCuti** |
+| **Subjudul Resmi** | **Kanal Layanan Informasi Kepegawaian untuk Cuti** |
 | **Instansi Pengguna** | **Pengadilan Agama Lumajang — Mahkamah Agung Republik Indonesia** |
-| **Versi Rilis** | Versi 2.0 (Modern Cloud Edition - Tahun 2026) |
-| **Hak Cipta Sistem** | &copy; 2026 Pengadilan Agama Lumajang. Hak Cipta Dilindungi (Pengembang: bangQo-2026) |
+| **Versi Rilis** | Versi 2.0 (Modern Cloud Edition - Edisi November 2026) |
+| **Identitas Visual & Logo** | Logo Resmi 3D KlikCuti (*Squircle* lis ganda emas-terracotta, latar *forest green*, aksen kursor klik interaktif, kalender mini, dan dedaunan) |
+| **Tema & Skema Warna** | Harmonisasi *Terracotta* (`#B55A30`) & *Forest Green* (`#1A3B2B`), Layout *No-Scroll Login* Presisi |
+| **Hak Cipta Sistem** | Hak Cipta &copy; bangQo-2026. Seluruh Hak Cipta Dilindungi Undang-Undang. |
 | **Basis Arsitektur** | Web Application Modern (React 19, Vite, Tailwind CSS, Supabase PostgreSQL Database) |
 | **Dukungan Perangkat** | Komputer PC / Desktop, Laptop, Tablet, serta Smartphone (Android & iOS) |
-| **Karakteristik Kunci** | Otomatisasi Hari Kerja, Pemotongan Kuota Bertingkat, 4 QR Code TTE, Integrasi Notifikasi WhatsApp |
+| **Karakteristik Kunci** | Otomatisasi Hari Kerja, Pemotongan Kuota Bertingkat, Pengembalian (*Refund*) Kuota Presisi, 4 QR Code TTE, Integrasi Notifikasi WhatsApp |
 
 ---
 
@@ -102,7 +106,7 @@ Sistem KlikCuti menerapkan pemisahan tugas (*separation of duties*) berbasis per
 
 | Peran (Role) | Kredensial Masuk | Lingkup Wewenang & Tanggung Jawab |
 | :--- | :--- | :--- |
-| **Super Admin / Kepegawaian** | Username `admin` | Akses penuh ke seluruh menu: Verifikasi & Keputusan Cuti, Generator Nomor Surat, Cetak Formulir PNS & PPPK, serta kelola 9 Master Data. |
+| **Super Admin / Kepegawaian** | Username `admin` | Akses penuh ke seluruh menu: Verifikasi & Keputusan Cuti, Edit & Penyesuaian/Pengembalian Kuota, Generator Nomor Surat, Cetak Formulir PNS & PPPK, Rekapitulasi Cuti, serta kelola 10 Master Data. |
 | **Pegawai (PNS / PPPK)** | NIP 18 Digit | Akses mandiri: Dashboard, Informasi Kuota Pribadi, Form Pengajuan Cuti, Riwayat Pengajuan, Profil Pribadi, dan QR Barcode TTE. |
 | **Atasan Langsung** | NIP 18 Digit | Pejabat struktural/fungsional yang memberikan pertimbangan pada kolom persetujuan atasan langsung. |
 | **Pejabat Pemberi Cuti** | NIP 18 Digit | Ketua / Sekretaris Pengadilan Agama Lumajang yang berwenang menetapkan keputusan sah permohonan cuti. |
@@ -118,9 +122,11 @@ Sistem KlikCuti menerapkan pemisahan tugas (*separation of duties*) berbasis per
 | Riwayat Pengajuan Cuti Pribadi | &check; | &check; |
 | Profil Aparatur & TTE Digital | &check; | &check; |
 | Panel Verifikasi & Antrean Persetujuan Cuti | &cross; *(Restricted)* | &check; *(Full Access)* |
+| Fitur Edit Data Pengajuan & Pengembalian (*Refund*) Kuota | &cross; *(Restricted)* | &check; *(Full Access)* |
 | Generator Format Nomor Surat Cuti (KPA / SEK) | &cross; *(Restricted)* | &check; *(Full Access)* |
 | Cetak Blangko Cuti Resmi Standar BKN (A4) | &cross; *(Restricted)* | &check; *(Full Access)* |
-| Pengelolaan 9 Master Data (Users, Pegawai, Libur, dll.) | &cross; *(Restricted)* | &check; *(Full Access)* |
+| Panel Rekapitulasi Cuti Bulanan, Tahunan, & Sisa Desember | &cross; *(Restricted)* | &check; *(Full Access)* |
+| Pengelolaan 10 Master Data (Users, Pegawai, Libur, dll.) | &cross; *(Restricted)* | &check; *(Full Access)* |
 
 ---
 
@@ -128,9 +134,18 @@ Sistem KlikCuti menerapkan pemisahan tugas (*separation of duties*) berbasis per
 
 ### 3.1 Layar Masuk (Login) Aplikasi
 
-Akses ke dalam KlikCuti dilindungi dengan otentikasi NIP dan PIN 6 angka terenkripsi.
+Akses ke dalam KlikCuti dilindungi dengan otentikasi NIP dan PIN 6 angka terenkripsi. Antarmuka login dirancang dengan prinsip **Presisi No-Scroll Layout** yang mengunci seluruh elemen tampilan dalam satu pandangan layar utuh (tanpa scrollbar ganda) baik pada laptop, monitor desktop, maupun smartphone.
 
 ![Layar Masuk Utama KlikCuti](./docs/manual-assets/01_login.png)
+
+#### Karakteristik Visual Antarmuka Masuk:
+- **Banner Atas Terracotta (`#B55A30`)**: Menampilkan Logo Resmi 3D *KlikCuti* dalam frame elegan, judul aplikasi tebal, serta subjudul 2 baris rapi:
+  > **KLIKCUTI**  
+  > **KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI**
+- **Form Card Elegan**: Berlatar putih bersih dengan rounded border modern, kolom input NIP dan PIN yang nyaman digunakan, serta tombol visibilitas kata sandi (lihat/sembunyikan PIN).
+- **Tombol Masuk Harmonis**: Tombol berlabel **Masuk ke Dashboard &rarr;** dengan warna terracotta serasi yang responsif terhadap sentuhan/klik (*active:scale-95*).
+- **Teks Hak Cipta Presisi**: Terletak di bagian bawah layar secara presisi di tengah vertikal antara batas bawah kartu login dan tepi layar:  
+  **Hak Cipta &copy; bangQo-2026. Seluruh Hak Cipta Dilindungi Undang-Undang.**
 
 #### Petunjuk Masuk (Login):
 1. Buka peramban web (*Google Chrome, Microsoft Edge, atau Safari*) dan arahkan ke alamat web KlikCuti.
@@ -139,8 +154,8 @@ Akses ke dalam KlikCuti dilindungi dengan otentikasi NIP dan PIN 6 angka terenkr
    - Untuk Administrator: Ketikkan `admin`.
 3. Masukkan **PIN / Password**:
    - Untuk akun standar awal, PIN bawaan adalah `123456`.
-4. Klik tombol cokelat **Masuk Aplikasi &rarr;**.
-5. Sistem akan memvalidasi data. Jika sesuai, pengguna langsung diarahkan ke Beranda atau Antrean Admin.
+4. Klik tombol **Masuk ke Dashboard &rarr;**.
+5. Sistem akan memvalidasi data secara instan. Jika kredensial sesuai, pengguna langsung diarahkan ke Dashboard Pegawai atau Panel Administrator.
 
 > [!TIP]
 > **Daftar Akun Uji Coba Default:**
@@ -203,6 +218,20 @@ Setelah berhasil login sebagai Pegawai, sistem menyajikan ringkasan profil dinam
    - **Profil & TTE**: Meninjau identitas kepegawaian dan QR Code tanda tangan elektronik.
 4. **Infografis Alur 3 Langkah Pengajuan Cuti**:
    - Panduan praktis bagi aparatur: *1) Isi Formulir & Kirim &rarr; 2) Verifikasi Kepegawaian & Pimpinan &rarr; 3) Cetak Formulir Sah*.
+
+### 4.3 Struktur Menu Navigasi Sidebar (Forest Green Theme)
+
+Bilah navigasi samping (*sidebar*) dirancang menggunakan warna kedinasan **Forest Green** (`#1A3B2B`) yang harmonis dan berwibawa:
+- **Logo & Identitas Aplikasi**: Menampilkan logo resmi 3D *KlikCuti* yang terpadu dengan subjudul resmi 2 baris.
+- **Daftar Menu Utama Aparatur**:
+  1. 📊 **Dashboard Pengantar**: Halaman beranda utama ringkasan profil dan panduan.
+  2. 📅 **Informasi Kuota Cuti**: Rincian hak kuota cuti tahunan ($n, n-1, n-2$) serta kuota cuti non-tahunan.
+  3. 📝 **Ajukan Permohonan Cuti**: Formulir pengajuan cuti baru dengan kalkulasi otomatis hari kerja.
+  4. 🕒 **Riwayat Pengajuan Cuti**: Pemantauan status persetujuan berkas usulan cuti.
+  5. 👤 **Profil & TTE Digital**: Identitas kepegawaian mandiri, barcode QR TTE, dan pembaruan PIN masuk.
+
+> [!NOTE]
+> **Penyederhanaan Antarmuka Layanan Cuti**: Menu Kenaikan Gaji Berkala (KGB) telah ditiadakan dari bilah navigasi agar sistem beroperasi 100% fokus sebagai ekosistem spesialis manajemen cuti kepegawaian yang cepat, bersih, dan ringkas.
 
 ---
 
@@ -342,7 +371,7 @@ Modul Profil memuat rekapitulasi data kepegawaian sah aparatur serta menampilkan
 
 ---
 
-## BAB IX: PANEL ADMINISTRATOR — VERIFIKASI, PERSETUJUAN, & ANTREAN CUTI
+## BAB IX: PANEL ADMINISTRATOR — VERIFIKASI, PERSETUJUAN, ANTREAN CUTI, & PENGEMBALIAN KUOTA
 
 ### 9.1 Antrean Pengajuan Masuk & Manajemen Filter
 
@@ -352,11 +381,11 @@ Panel ini merupakan pusat komando bagi pengelola kepegawaian (Kasubbag Ortala, A
 
 - **Filter Status**: Memilah antrean berdasarkan *Semua, Menunggu, Disetujui, Perubahan, Ditangguhkan, atau Ditolak*.
 - **Pencarian Cepat**: Mengetikkan nama pegawai atau NIP untuk menemukan data spesifik secara instan.
-- **Aksi Cepat pada Baris**:
-  - **Keputusan**: Membuka formulir modal persetujuan pimpinan.
-  - **Edit Data**: Mengubah rincian tanggal jika pemohon mengajukan ralat.
-  - **Hapus**: Membatalkan pengajuan (kuota yang sempat terpotong otomatis dikembalikan/di-rollback).
-  - **Cetak Form**: Langsung berpindah ke jendela cetak blangko resmi.
+- **Empat Tombol Aksi Operasional Berwarna Harmonis**:
+  - 🟢 **Keputusan** (`#1A3B2B` *Forest Green*): Membuka formulir modal persetujuan pimpinan serta penerbitan nomor surat resmi.
+  - 🟠 **Edit Data** (`#D97706` / `#B55A30` *Amber Warm*): Mengubah tanggal periode cuti, alasan, dan durasi hari kerja dengan otomatisasi penyesuaian atau pengembalian kuota.
+  - 🔴 **Hapus** (`#DC2626` *Crimson Red*): Membatalkan permohonan secara permanen dan mengembalikan (*rollback*) kuota yang sempat terpotong secara utuh.
+  - 🔵 **Cetak Form** (`#2563EB` *Royal Blue*): Langsung membuka lembar cetak blangko permohonan resmi berstandar A4 lengkap dengan 4 QR TTE.
 
 ---
 
@@ -375,6 +404,41 @@ Saat tombol hijau **Keputusan** ditekan, muncul jendela dialog penentu status cu
 3. **Tanggal Penetapan**: Tanggal persetujuan atasan langsung dan tanggal persetujuan pejabat pemberi cuti.
 4. **Catatan Pertimbangan**: Menuliskan catatan khusus (misal: *"Tugas pelayanan didelegasikan kepada Kasubbag Umum"*).
 5. **Pemotongan Kuota Otomatis**: Ketika status disimpan sebagai **Disetujui**, sistem otomatis mengurangi kuota pegawai pada tabel `master_cuti`.
+
+---
+
+### 9.3 Prosedur Edit Data Pengajuan & Pengembalian / Penyesuaian Kuota (Refund Cuti Sakit & Lainnya)
+
+Dalam praktik kedinasan, kerap terjadi kondisi di mana aparatur yang telah mengajukan cuti (misalnya cuti sakit atau cuti tahunan) masuk dinas kembali lebih awal, membatalkan sisa hari cuti, atau meminta ralat rentang tanggal pelaksanaan.
+
+KlikCuti Versi 2.0 menyediakan modul **Edit Pengajuan Cuti Terintegrasi Kuota** yang bekerja secara otomatis:
+
+```mermaid
+graph TD
+    A["<b>Admin Klik Tombol 'Edit Data'</b>"] --> B["<b>Ubah Tanggal / Lama Hari Kerja</b>"]
+    B --> C{"<b>Kalkulasi Selisih Hari</b><br/>Δ = LamaBaru - LamaLama"}
+    C -->|Δ < 0 (Pengurangan Hari)| D["<b>Kembalikan Kuota (Refund)</b><br/>• Kuota Sakit: diambil_sakit berkurang<br/>• Kuota Tahunan: saldo n, n-1, n-2 pulih<br/>• Sisa Kuota Langsung Bertambah"]
+    C -->|Δ > 0 (Penambahan Hari)| E["<b>Tambah Potongan Kuota</b><br/>• diambil_* bertambah sesuai selisih"]
+    D --> F["<b>Update Database Supabase Cloud & Local Storage</b>"]
+    E --> F
+    F --> G["<b>Data Pengajuan Terbarui & Sisa Kuota Sinkron Real-Time</b>"]
+```
+
+#### Langkah Operasional Edit & Pengembalian Kuota:
+1. Pada antrean pengajuan, cari baris pengajuan cuti pegawai bersangkutan.
+2. Klik tombol jingga **Edit Data**.
+3. **Penyesuaian Tanggal & Hari Kerja**:
+   - Jika admin mengubah **Tanggal Mulai** atau **Tanggal Sampai**, sistem secara otomatis menghitung durasi hari kerja baru (mengecualikan akhir pekan dan libur nasional).
+   - Admin juga dapat **mengubah angka pada kolom Lama Hari Kerja secara manual** (misal: pegawai semula disetujui cuti sakit 3 hari, namun sembuh dan kembali dinas pada hari ke-2, sehingga hari kerja diubah menjadi 1 hari).
+4. **Mekanisme Pemulihan Kuota Cuti Sakit**:
+   - Sistem menghitung selisih durasi: $\text{Selisih} = 1 - 3 = -2 \text{ hari}$.
+   - Sistem langsung mengurangi nilai kolom `diambil_sakit` di tabel `master_cuti` sebesar 2 hari.
+   - Sisa kuota cuti sakit pegawai secara instan bertambah kembali sebanyak 2 hari:
+     $$\text{Sisa Cuti Sakit} = \text{Kuota Dasar Sakit} - \text{Diambil Sakit}$$
+5. **Pemulihan Jenis Cuti Lainnya**:
+   - **Cuti Tahunan**: Hari yang dikembalikan dipulihkan secara bertingkat ke kuota saldo asalnya ($n$, $n-1$, atau $n-2$).
+   - **Cuti Melahirkan, CAP, Cuti Besar, & CLTN**: Nilai `diambil_*` masing-masing kategori cuti langsung disesuaikan secara proporsional.
+6. Klik **Simpan Perubahan**. Sistem memunculkan notifikasi sukses dan seluruh widget saldo kuota aparatur langsung terbarui.
 
 ---
 
@@ -427,12 +491,12 @@ Setiap QR Code memuat tanda tangan digital berbasis waktu (*timestamp*) dan NIP 
 
 ---
 
-## BAB XI: PANEL ADMINISTRATOR — MANAJEMEN 9 MASTER DATA
+## BAB XI: PANEL ADMINISTRATOR — MANAJEMEN 10 MASTER DATA
 
-Sistem menyediakan antarmuka CRUD (*Create, Read, Update, Delete*) lengkap untuk memelihara seluruh tabel konfigurasi kepegawaian:
+Sistem menyediakan antarmuka CRUD (*Create, Read, Update, Delete*) lengkap untuk memelihara seluruh 10 tabel konfigurasi dan basis data kepegawaian secara terpusat:
 
 ### 11.1 Master Akun Pengguna (Users)
-Mengelola username (NIP atau admin), kata sandi terenkripsi (SHA-256), dan tingkat kewenangan (*Role: pegawai atau admin*).
+Mengelola username (NIP aparatur atau admin), kata sandi terenkripsi (SHA-256), dan tingkat kewenangan (*Role: pegawai atau admin*).
 
 ![Master Data Akun Users](./docs/manual-assets/14_admin_master_users.png)
 
@@ -445,26 +509,47 @@ Direktori aparatur induk Pengadilan Agama Lumajang yang mencakup NIP, Nama Lengk
 
 ---
 
-### 11.3 Master Kuota Cuti Pegawai
-Mencatat jatah dasar hak cuti $n, n-1, n-2$, kuota cuti khusus (Besar, Sakit, Melahirkan, Penting, CLTN), serta jumlah hari yang telah diambil. Sistem menghitung sisa kuota secara *real-time*.
+### 11.3 Database Masa Kerja Aparatur
+Mencatat Tanggal Mulai Tugas (TMT) CPNS/PNS/PPPK yang menjadi dasar algoritma otomatis kalkulasi masa kerja presisi (Tahun dan Bulan) pada setiap formulir pengajuan cuti.
+
+---
+
+### 11.4 Master Kuota Cuti Pegawai
+Mencatat jatah dasar hak cuti tahunan $n, n-1, n-2$, kuota cuti khusus (Besar, Sakit, Melahirkan, Penting, CLTN), serta jumlah hari yang telah diambil (`diambil_*`). Sistem menghitung sisa kuota secara *real-time*.
 
 ![Master Data Kuota Cuti](./docs/manual-assets/16_admin_master_cuti.png)
 
 ---
 
-### 11.4 Master Hari Libur Nasional & Cuti Bersama
+### 11.5 Master Hari Libur Nasional & Cuti Bersama
 Daftar tanggal merah dan cuti bersama resmi pemerintah yang menjadi rujukan kalkulasi otomatis hari kerja. Admin cukup menambahkan tanggal baru saat SKB 3 Menteri diterbitkan.
 
 ![Master Data Hari Libur Nasional](./docs/manual-assets/17_admin_master_libur.png)
 
 ---
 
-### 11.5 Master Pendukung Lainnya:
-- **Database Masa Kerja**: Mencatat TMT aparatur dan dasar perhitungan masa kerja tahun/bulan.
-- **Petugas Cuti (Paraf)**: Daftar pejabat pengelola cuti yang berhak memberikan paraf kepegawaian pada blangko Bagian V.
-- **Atasan PNS**: Daftar pejabat struktural/hakim penilai atasan langsung PNS.
-- **Atasan PPPK**: Daftar pejabat atasan langsung aparatur PPPK.
-- **Pejabat Pemberi Cuti**: Daftar pimpinan tertinggi yang berwenang menandatangani keputusan cuti (Ketua / Sekretaris).
+### 11.6 Master Petugas Cuti (Paraf Kepegawaian)
+Daftar pejabat pengelola cuti yang berhak memberikan paraf verifikasi kepegawaian pada blangko Bagian V formulir cuti A4.
+
+---
+
+### 11.7 Master Atasan Langsung PNS
+Daftar pejabat struktural/hakim penilai atasan langsung bagi aparatur PNS (Wakil Ketua, Panitera, Sekretaris, Kasubbag/Panmud).
+
+---
+
+### 11.8 Master Atasan Langsung PPPK
+Daftar pejabat atasan langsung yang berwenang memberikan pertimbangan bagi aparatur PPPK.
+
+---
+
+### 11.9 Master Pejabat Pemberi Cuti
+Daftar pimpinan tertinggi instansi yang berwenang menetapkan dan menandatangani keputusan cuti secara sah (Ketua Pengadilan Agama Lumajang atau Sekretaris).
+
+---
+
+### 11.10 Master Arsip Data KGB Pegawai
+Tabel basis data penyimpanan riwayat dan jadwal Kenaikan Gaji Berkala (KGB) aparatur untuk keperluan rekonsiliasi berkas internal kepegawaian.
 
 ---
 
@@ -602,7 +687,7 @@ Pengisian formulir di smartphone sangat ringkas, dilengkapi pemilih tanggal rama
 
 ---
 
-### 13.2 Pertanyaan yang Sering Diajukan (FAQ)
+### 14.2 Pertanyaan yang Sering Diajukan (FAQ)
 
 **T: Apa yang harus dilakukan jika saya lupa PIN 6 angka saya?**  
 *J: Buka layar login, klik tautan "Lupa PIN?", masukkan NIP 18 digit Anda, masukkan nomor WhatsApp yang terdaftar di kepegawaian, lalu ketikkan 6 angka PIN baru Anda. Sistem akan langsung memperbaruinya.*
@@ -612,6 +697,15 @@ Pengisian formulir di smartphone sangat ringkas, dilengkapi pemilih tanggal rama
 
 **T: Bagaimana jika permohonan cuti saya dibatalkan atau ditolak? Apakah kuota saya berkurang?**  
 *J: Tidak. Jika permohonan ditolak atau dihapus oleh administrator, kuota cuti yang sempat terhitung akan otomatis dikembalikan (rollback) utuh ke saldo hak cuti Anda.*
+
+**T: Bagaimana jika saya masuk dinas kembali lebih awal dari cuti sakit atau cuti lainnya yang telah disetujui? Apakah sisa kuota saya dapat dipulihkan?**  
+*J: Ya, sangat bisa. Administrator cukup membuka menu "Verifikasi & Persetujuan", mencari data pengajuan Anda, dan menekan tombol "Edit Data". Admin menyesuaikan tanggal atau mengganti angka pada kolom "Lama Hari Kerja" sesuai hari riil yang Anda ambil. Sistem KlikCuti secara otomatis mengembalikan (refund) selisih hari tersebut ke dalam saldo kuota Anda (misal pada cuti sakit: kolom diambil_sakit otomatis dikurangi, sehingga sisa kuota cuti sakit Anda langsung bertambah kembali secara akurat).*
+
+**T: Mengapa antarmuka login dan header aplikasi kini bernuansa Terracotta dan Forest Green dengan logo baru?**  
+*J: KlikCuti Versi 2.0 menerapkan harmonisasi warna resmi peradilan: warna Terracotta (#B55A30) yang hangat dan modern pada banner utama dan tombol aksi, dipadukan dengan Forest Green (#1A3B2B) yang mencerminkan keteguhan dan wibawa aparatur Mahkamah Agung RI, disempurnakan dengan logo 3D resmi KlikCuti.*
+
+**T: Di mana letak menu Kenaikan Gaji Berkala (KGB)?**  
+*J: Menu Kenaikan Gaji Berkala pada navigasi pegawai telah ditiadakan agar aplikasi fokus 100% pada efisiensi layanan permohonan dan tata kelola cuti kepegawaian. Data arsip KGB tetap tersimpan aman di basis data administrator (Master KGB) untuk keperluan rekonsiliasi kepegawaian internal.*
 
 **T: Apakah formulir cuti yang dicetak dari KlikCuti sudah sah tanpa tanda tangan basah?**  
 *J: Ya. Formulir cetak KlikCuti telah mengadopsi 4 QR Code Tanda Tangan Elektronik (TTE) resmi standar BKN dan Mahkamah Agung RI yang memuat identitas digital otentik pemohon, atasan, petugas, dan pimpinan instansi.*

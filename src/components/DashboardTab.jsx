@@ -1,5 +1,6 @@
 import React from 'react'
 import logoKlikCuti from '../assets/logo-klikcuti.png'
+import bannerDashboard from '../assets/dashboard-klikcuti.jpeg'
 import {
   CalendarDays,
   FileEdit,
@@ -25,17 +26,22 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
         <div className="relative bg-gradient-to-br from-[#0f291e] via-[#1A3B2B] to-[#2D5A46] p-2 sm:p-3.5 md:p-4 text-center">
           <div className="w-full overflow-hidden rounded-xl sm:rounded-2xl border border-white/20 shadow-lg bg-[#0d1e16] flex items-center justify-center">
             <img
-              src="/klikcuti.jpg"
+              src={bannerDashboard}
               alt="Banner Informasi KlikCuti"
               className="w-full h-auto max-w-full block mx-auto object-contain select-none"
               style={{
-                aspectRatio: '2752 / 1536',
+                aspectRatio: '3168 / 1344',
                 maxHeight: 'none',
                 height: 'auto'
               }}
               onError={(e) => {
-                e.target.style.display = 'none'
-                document.getElementById('fallback-banner-react')?.classList.remove('hidden')
+                if (!e.target.dataset.triedPublic) {
+                  e.target.dataset.triedPublic = 'true'
+                  e.target.src = '/dashboard-klikcuti.jpeg'
+                } else {
+                  e.target.style.display = 'none'
+                  document.getElementById('fallback-banner-react')?.classList.remove('hidden')
+                }
               }}
             />
           </div>

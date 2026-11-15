@@ -157,7 +157,7 @@ klikcuti/
 ├── public/
 │   ├── logo-klikcuti.png       # Logo aplikasi Klikcuti
 │   ├── logo_instansi.png       # Logo Pengadilan Agama Lumajang
-│   └── klikcuti.jpg            # Banner visual aplikasi
+│   └── dashboard-klikcuti.jpeg # Banner visual beranda aplikasi (3168x1344)
 ├── src/
 │   ├── components/
 │   │   ├── AdminCetak.jsx      # Panel admin cetak formulir cuti
