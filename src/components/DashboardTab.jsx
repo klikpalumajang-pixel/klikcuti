@@ -187,30 +187,6 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
               <ArrowRight className="w-5 h-5 text-gray-400" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('kgb')}
-              className="w-full bg-gradient-to-r from-emerald-800 to-[#1A3B2B] text-white p-4 rounded-2xl font-bold text-sm shadow-md flex items-center justify-between active:scale-95 transition cursor-pointer"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-xl text-orange-300">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <div className="text-left">
-                  <div className="font-extrabold flex items-center gap-2">
-                    <span>Kenaikan Gaji Berkala (KGB)</span>
-                    <span className="bg-amber-400 text-stone-900 text-[10px] font-black px-1.5 py-0.2 rounded-full uppercase">
-                      PNS
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-green-200 font-normal">
-                    Monitoring siklus 2 tahunan & jadwal jatuh tempo KGB
-                  </div>
-                </div>
-              </div>
-              <ArrowRight className="w-5 h-5 text-orange-200" />
-            </button>
-
             {isAdmin && (
               <>
                 <button
