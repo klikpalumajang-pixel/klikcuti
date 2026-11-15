@@ -111,7 +111,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
       }}
     >
       {/* Kotak Card Login Utama - Proporsional Tanpa Scroll Halaman */}
-      <div className="my-auto w-full max-w-[390px] rounded-[2rem] sm:rounded-[2.25rem] shadow-2xl overflow-hidden border border-white/10 bg-white flex flex-col shrink animate-fade-in">
+      <div className="my-auto w-full max-w-[390px] sm:max-w-[400px] rounded-[2rem] sm:rounded-[2.25rem] shadow-2xl overflow-hidden border border-white/10 bg-white flex flex-col shrink animate-fade-in">
         {/* ============================================================ */}
         {/* BANNER ATAS TERRACOTTA (#B55A30)                            */}
         {/* ============================================================ */}
@@ -409,10 +409,10 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
       </div>
 
       {/* ============================================================ */}
-      {/* BAGIAN BAWAH: HAK CIPTA JELAS & TIDAK MENYEBABKAN SCROLL    */}
+      {/* BAGIAN BAWAH: HAK CIPTA PRESISI & SELARAS DENGAN CARD        */}
       {/* ============================================================ */}
-      <div className="text-center py-1 sm:py-2 px-3 shrink-0">
-        <p className="text-xs sm:text-sm md:text-base font-extrabold text-emerald-100/90 tracking-wide drop-shadow-sm">
+      <div className="text-center pt-2 pb-3 sm:pb-4 px-4 shrink-0 w-full flex justify-center items-center">
+        <p className="text-[10px] sm:text-[11.5px] md:text-xs font-medium tracking-wider text-emerald-200/80 drop-shadow-xs whitespace-normal sm:whitespace-nowrap text-center">
           Hak Cipta &copy; bangQo-2026. Seluruh Hak Cipta Dilindungi Undang-Undang.
         </p>
       </div>
