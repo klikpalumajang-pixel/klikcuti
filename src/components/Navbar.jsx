@@ -27,8 +27,8 @@ export default function Navbar({
         </button>
 
         {/* Logo & Judul */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 shrink-0 flex items-center justify-center">
             <img
               src="/logo-aplikasi.png"
               alt="Logo KlikCuti"
@@ -39,11 +39,10 @@ export default function Navbar({
             />
           </div>
           <div>
-            <h1 className="text-base md:text-lg font-black tracking-wide leading-tight text-white">KlikCuti</h1>
-            <p className="text-[9.5px] sm:text-[10px] text-green-200/90 font-medium hidden sm:block tracking-wide mt-0.5 leading-tight">
-              Kanal Layanan<br />
-              Informasi Kepegawaian<br />
-              untuk Cuti
+            <h1 className="text-base sm:text-lg md:text-xl font-black tracking-wide leading-tight text-white">KlikCuti</h1>
+            <p className="text-[9px] sm:text-[9.5px] md:text-[10px] text-green-200/90 font-medium hidden sm:block tracking-wide mt-0.5 leading-tight">
+              Kanal Layanan Informasi<br />
+              Kepegawaian untuk Cuti
             </p>
           </div>
         </div>
