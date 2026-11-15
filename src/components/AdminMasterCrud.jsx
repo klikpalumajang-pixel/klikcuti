@@ -167,7 +167,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
           <button
             type="button"
             onClick={() => handleOpenForm(null)}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 active:scale-95 text-white font-bold text-xs shadow-md transition cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1A3B2B] hover:bg-[#25523d] active:scale-95 text-white font-bold text-xs shadow-md transition cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Tambah Data</span>
@@ -235,18 +235,18 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                       <button
                         type="button"
                         onClick={() => handleOpenForm(row)}
-                        className="p-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] shadow-xs cursor-pointer"
+                        className="p-1 rounded bg-[#B55A30] hover:bg-[#9E4C27] text-white font-bold text-[10px] shadow-xs cursor-pointer"
                         title="Edit"
                       >
-                        <Edit className="w-3 h-3" />
+                        <Edit className="w-3 h-3 text-orange-200" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(row)}
-                        className="p-1 rounded bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] shadow-xs cursor-pointer"
+                        className="p-1 rounded bg-[#992B2B] hover:bg-[#802222] text-white font-bold text-[10px] shadow-xs cursor-pointer"
                         title="Hapus"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <Trash2 className="w-3 h-3 text-red-200" />
                       </button>
                     </td>
 

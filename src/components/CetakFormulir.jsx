@@ -120,7 +120,7 @@ export default function CetakFormulir({
               type="button"
               onClick={() => setFormType('PNS')}
               className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                !isPPPK ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-black'
+                !isPPPK ? 'bg-[#1A3B2B] text-white shadow-xs' : 'text-gray-600 hover:text-black'
               }`}
             >
               Form Cuti PNS (SE 13/2019)
@@ -129,7 +129,7 @@ export default function CetakFormulir({
               type="button"
               onClick={() => setFormType('PPPK')}
               className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                isPPPK ? 'bg-blue-600 text-white shadow-xs' : 'text-gray-600 hover:text-black'
+                isPPPK ? 'bg-[#1A3B2B] text-white shadow-xs' : 'text-gray-600 hover:text-black'
               }`}
             >
               Form Cuti PPPK (SK 212/2024)
@@ -140,7 +140,7 @@ export default function CetakFormulir({
         <button
           type="button"
           onClick={handlePrint}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] text-white text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
         >
           <Printer className="w-4 h-4" />
           <span>🖨️ Cetak Formulir (A4)</span>

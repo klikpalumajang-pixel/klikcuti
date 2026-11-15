@@ -88,11 +88,11 @@ export default function AdminCetak({ initialSelectedId, user }) {
   return (
     <div className="space-y-4 max-w-5xl mx-auto animate-fade-in">
       {/* Panel Pemilihan Parameter Cetak */}
-      <div className="no-print bg-white p-5 rounded-2xl shadow-xs border border-gray-100 border-t-4 border-blue-600 space-y-4">
+      <div className="no-print bg-white p-5 rounded-2xl shadow-xs border border-gray-100 border-t-4 border-[#B55A30] space-y-4">
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b border-gray-100 pb-3">
           <div>
             <h2 className="text-base font-black text-gray-800 flex items-center gap-2">
-              <Printer className="w-5 h-5 text-blue-600" />
+              <Printer className="w-5 h-5 text-[#B55A30]" />
               <span>Cetak Formulir Cuti Pegawai</span>
             </h2>
             <p className="text-xs text-gray-500">Pilih berkas pengajuan dan siapkan dokumen cetak standar BKN / Mahkamah Agung</p>
@@ -106,7 +106,7 @@ export default function AdminCetak({ initialSelectedId, user }) {
             <select
               value={selectedId}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="w-full p-2.5 rounded-xl border-2 border-blue-200 bg-blue-50/50 font-bold text-blue-950 focus:ring-2 focus:ring-blue-400"
+              className="w-full p-2.5 rounded-xl border-2 border-orange-200 bg-orange-50/40 font-bold text-stone-900 focus:ring-2 focus:ring-[#B55A30]"
             >
               {daftarPengajuan.map((r) => (
                 <option key={r.id} value={r.id}>

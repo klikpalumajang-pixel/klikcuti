@@ -295,27 +295,27 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                 <button
                   type="button"
                   onClick={() => handleOpenKeputusan(row)}
-                  className="bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                  className="bg-[#1A3B2B] hover:bg-[#25523d] active:scale-95 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer border border-[#143023]"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-green-300" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Keputusan</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleOpenEdit(row)}
-                  className="bg-amber-500 hover:bg-amber-600 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                  className="bg-[#B55A30] hover:bg-[#9E4C27] active:scale-95 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer border border-[#9E4C27]"
                 >
-                  <Edit className="w-3.5 h-3.5" />
+                  <Edit className="w-3.5 h-3.5 text-orange-200" />
                   <span>Edit Data</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleHapus(row)}
-                  className="bg-red-600 hover:bg-red-700 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                  className="bg-[#992B2B] hover:bg-[#802222] active:scale-95 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer border border-[#802222]"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 text-red-200" />
                   <span>Hapus</span>
                 </button>
 
@@ -323,9 +323,9 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                   <button
                     type="button"
                     onClick={() => onNavigateToCetak(row.id)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                    className="bg-[#2D5A46] hover:bg-[#234837] active:scale-95 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer border border-[#1f3f30]"
                   >
-                    <FileCheck2 className="w-3.5 h-3.5" />
+                    <FileCheck2 className="w-3.5 h-3.5 text-emerald-200" />
                     <span>Cetak Form</span>
                   </button>
                 )}
@@ -531,7 +531,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
               <div className="flex gap-2 pt-2">
                 <button
                   type="submit"
-                  className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
+                  className="flex-1 bg-[#B55A30] hover:bg-[#9E4C27] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
                 >
                   Simpan Perubahan
                 </button>
