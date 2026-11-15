@@ -113,9 +113,9 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
       {/* Kotak Card Login Utama */}
       <div className="my-auto w-full max-w-[420px] rounded-[2.5rem] shadow-2xl overflow-hidden border border-white/10 bg-white animate-fade-in">
         {/* ============================================================ */}
-        {/* BANNER ATAS DENGAN WARNA MATCHING TOMBOL MASUK (#D8C7A5)       */}
+        {/* BANNER ATAS WARNA TERRACOTTA / ORANGE-BROWN (#B55A30)        */}
         {/* ============================================================ */}
-        <div className="bg-[#D8C7A5] pt-9 pb-6 px-6 text-center border-b border-[#C8B692]/60">
+        <div className="bg-[#B55A30] pt-9 pb-6 px-6 text-center border-b border-[#9e4c27] shadow-inner">
           {/* Logo dengan Frame Squircle Glossy */}
           <div className="w-28 h-28 mx-auto mb-3.5 rounded-[1.75rem] bg-white/20 p-2 border-2 border-white/90 shadow-xl backdrop-blur-xs flex items-center justify-center">
             <img
@@ -128,10 +128,10 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
             />
           </div>
 
-          <h1 className="text-2xl font-black text-[#262016] uppercase tracking-wider drop-shadow-xs">
+          <h1 className="text-2xl font-black text-white uppercase tracking-wider drop-shadow-sm">
             KLIKCUTI
           </h1>
-          <p className="text-[11px] font-extrabold text-[#52493A] uppercase tracking-wider mt-1 leading-snug">
+          <p className="text-[11px] font-extrabold text-orange-100 uppercase tracking-wider mt-1 leading-snug">
             KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI
           </p>
         </div>
@@ -159,7 +159,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase mb-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#5C5343]" />
+                  <Mail className="w-3.5 h-3.5 text-[#B55A30]" />
                   <span>USERNAME ATAU NIP PEGAWAI</span>
                 </label>
                 <div className="relative">
@@ -168,7 +168,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Masukkan NIP atau username..."
-                    className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs placeholder-gray-400"
+                    className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs placeholder-gray-400"
                     required
                   />
                 </div>
@@ -177,10 +177,10 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <label className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase">
-                    <Lock className="w-3.5 h-3.5 text-[#5C5343]" />
+                    <Lock className="w-3.5 h-3.5 text-[#B55A30]" />
                     <span>KATA SANDI / PIN</span>
                   </label>
-                  <span className="text-[10px] text-[#5C5343] font-bold">(Default: 123456)</span>
+                  <span className="text-[10px] text-[#B55A30] font-bold">(Default: 123456)</span>
                 </div>
                 <div className="relative">
                   <input
@@ -189,7 +189,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs placeholder-gray-400"
+                    className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs placeholder-gray-400"
                     required
                   />
                   <button
@@ -203,11 +203,11 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                 </div>
               </div>
 
-              {/* Tombol Masuk dengan Warna Matching Banner */}
+              {/* Tombol Masuk dengan Warna Matching Banner (#B55A30) */}
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#D8C7A5] hover:bg-[#cfbc97] active:bg-[#c2ad86] text-[#241E15] py-3.5 px-6 rounded-2xl font-black text-sm tracking-wide shadow-md hover:shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer border border-[#C8B692] disabled:opacity-60"
+                className="w-full bg-[#B55A30] hover:bg-[#c56639] active:bg-[#9e4c27] text-white py-3.5 px-6 rounded-2xl font-black text-sm tracking-wide shadow-md hover:shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer border border-[#9e4c27]/40 disabled:opacity-60"
               >
                 <span>{loading ? 'Memverifikasi...' : 'Masuk ke Dashboard'}</span>
                 {!loading && <ArrowRight className="w-4 h-4 stroke-[2.5]" />}
@@ -222,14 +222,14 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
               </div>
 
               {/* Tautan Navigasi Bawah */}
-              <div className="flex justify-between items-center text-xs pt-3 border-t border-gray-100 font-bold text-[#5C5343]">
+              <div className="flex justify-between items-center text-xs pt-3 border-t border-gray-100 font-bold text-[#B55A30]">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthMode('register')
                     setAlertInfo(null)
                   }}
-                  className="hover:text-[#241E15] hover:underline cursor-pointer"
+                  className="hover:text-[#9e4c27] hover:underline cursor-pointer"
                 >
                   📝 Daftar Akun
                 </button>
@@ -239,7 +239,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                     setAuthMode('forgot')
                     setAlertInfo(null)
                   }}
-                  className="hover:text-[#241E15] hover:underline cursor-pointer"
+                  className="hover:text-[#9e4c27] hover:underline cursor-pointer"
                 >
                   ❓ Lupa PIN?
                 </button>
@@ -257,7 +257,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
 
               <div>
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase mb-1.5">
-                  <User className="w-3.5 h-3.5 text-[#5C5343]" />
+                  <User className="w-3.5 h-3.5 text-[#B55A30]" />
                   <span>NIP ANDA</span>
                 </label>
                 <input
@@ -266,14 +266,14 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                   value={regNip}
                   onChange={(e) => setRegNip(e.target.value)}
                   placeholder="18 Digit NIP..."
-                  className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs"
                   required
                 />
               </div>
 
               <div>
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase mb-1.5">
-                  <Lock className="w-3.5 h-3.5 text-[#5C5343]" />
+                  <Lock className="w-3.5 h-3.5 text-[#B55A30]" />
                   <span>BUAT PIN BARU (6 ANGKA)</span>
                 </label>
                 <div className="relative">
@@ -284,7 +284,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="Contoh: 123456"
-                    className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs"
+                    className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs"
                     required
                   />
                   <button
@@ -300,7 +300,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#D8C7A5] hover:bg-[#cfbc97] active:bg-[#c2ad86] text-[#241E15] py-3.5 px-6 rounded-2xl font-black text-sm tracking-wide shadow-md hover:shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer border border-[#C8B692] disabled:opacity-60"
+                className="w-full bg-[#B55A30] hover:bg-[#c56639] active:bg-[#9e4c27] text-white py-3.5 px-6 rounded-2xl font-black text-sm tracking-wide shadow-md hover:shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer border border-[#9e4c27]/40 disabled:opacity-60"
               >
                 <span>{loading ? 'Mendaftarkan...' : 'Daftar Akun Sekarang'}</span>
                 {!loading && <ArrowRight className="w-4 h-4 stroke-[2.5]" />}
@@ -329,7 +329,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
 
               <div>
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase mb-1">
-                  <User className="w-3.5 h-3.5 text-[#5C5343]" />
+                  <User className="w-3.5 h-3.5 text-[#B55A30]" />
                   <span>NIP ANDA</span>
                 </label>
                 <input
@@ -338,7 +338,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                   value={forgotNip}
                   onChange={(e) => setForgotNip(e.target.value)}
                   placeholder="18 Digit NIP..."
-                  className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs"
                   required
                 />
               </div>
@@ -354,13 +354,13 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                   value={forgotWa}
                   onChange={(e) => setForgotWa(e.target.value)}
                   placeholder="Contoh: 6789"
-                  className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs"
                 />
               </div>
 
               <div>
                 <label className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase mb-1">
-                  <Lock className="w-3.5 h-3.5 text-[#5C5343]" />
+                  <Lock className="w-3.5 h-3.5 text-[#B55A30]" />
                   <span>PIN BARU (6 ANGKA)</span>
                 </label>
                 <div className="relative">
@@ -371,7 +371,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
                     value={forgotPassword}
                     onChange={(e) => setForgotPassword(e.target.value)}
                     placeholder="Masukkan 6 angka baru..."
-                    className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#D8C7A5] focus:border-[#BFAF8C] focus:bg-white focus:outline-hidden transition shadow-xs"
+                    className="w-full pl-4 pr-11 py-3 rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs"
                     required
                   />
                   <button
@@ -387,7 +387,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-[#D8C7A5] hover:bg-[#cfbc97] active:bg-[#c2ad86] text-[#241E15] py-3.5 px-6 rounded-2xl font-black text-sm tracking-wide shadow-md hover:shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer border border-[#C8B692] disabled:opacity-60"
+                className="w-full bg-[#B55A30] hover:bg-[#c56639] active:bg-[#9e4c27] text-white py-3.5 px-6 rounded-2xl font-black text-sm tracking-wide shadow-md hover:shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer border border-[#9e4c27]/40 disabled:opacity-60"
               >
                 <span>{loading ? 'Menyimpan...' : 'Simpan PIN Baru'}</span>
                 {!loading && <ArrowRight className="w-4 h-4 stroke-[2.5]" />}
