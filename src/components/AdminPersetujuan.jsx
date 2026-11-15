@@ -18,7 +18,8 @@ import {
   getPersetujuanData,
   ubahStatusCutiPro,
   editPengajuanCuti,
-  hapusPengajuanCuti
+  hapusPengajuanCuti,
+  hitungLamaCuti
 } from '../services/api'
 import { formatStrDate, toInputDate } from '../lib/utils'
 
@@ -490,7 +491,14 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                   <input
                     type="date"
                     value={editMulai}
-                    onChange={(e) => setEditMulai(e.target.value)}
+                    onChange={async (e) => {
+                      const v = e.target.value
+                      setEditMulai(v)
+                      if (v && editSampai) {
+                        const h = await hitungLamaCuti(v, editSampai)
+                        if (h > 0) setEditLama(h)
+                      }
+                    }}
                     className="w-full p-2 rounded-xl border border-gray-300 text-xs bg-white"
                     required
                   />
@@ -500,7 +508,14 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                   <input
                     type="date"
                     value={editSampai}
-                    onChange={(e) => setEditSampai(e.target.value)}
+                    onChange={async (e) => {
+                      const v = e.target.value
+                      setEditSampai(v)
+                      if (editMulai && v) {
+                        const h = await hitungLamaCuti(editMulai, v)
+                        if (h > 0) setEditLama(h)
+                      }
+                    }}
                     className="w-full p-2 rounded-xl border border-gray-300 text-xs bg-white"
                     required
                   />
@@ -511,6 +526,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                 <label className="block font-bold text-gray-700 mb-1">Lama Hari Kerja</label>
                 <input
                   type="number"
+                  min="0"
                   value={editLama}
                   onChange={(e) => setEditLama(parseInt(e.target.value, 10) || 0)}
                   className="w-full p-2 rounded-xl border border-gray-300 text-xs font-bold bg-white"

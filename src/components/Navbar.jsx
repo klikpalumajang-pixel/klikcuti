@@ -1,5 +1,6 @@
 import React from 'react'
 import { Menu, RefreshCw, LogOut, BarChart3 } from 'lucide-react'
+import logoKlikCuti from '../assets/logo-klikcuti.png'
 
 export default function Navbar({
   user,
@@ -30,11 +31,11 @@ export default function Navbar({
         <div className="flex items-center gap-2.5 sm:gap-3">
           <div className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 shrink-0 flex items-center justify-center">
             <img
-              src="/logo-aplikasi.png"
+              src={logoKlikCuti}
               alt="Logo KlikCuti"
               className="w-full h-full object-contain drop-shadow"
               onError={(e) => {
-                e.target.src = '/logo_aplikasi.png'
+                e.target.src = '/logo-klikcuti.png'
               }}
             />
           </div>

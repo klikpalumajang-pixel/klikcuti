@@ -1,4 +1,5 @@
 import React from 'react'
+import logoKlikCuti from '../assets/logo-klikcuti.png'
 import {
   LayoutDashboard,
   CalendarDays,
@@ -68,11 +69,11 @@ export default function Sidebar({
         <div className="p-4 pt-[max(1rem,env(safe-area-inset-top))] flex justify-between items-center border-b border-green-900/60 md:hidden bg-[#0d1e16]">
           <div className="flex items-center gap-2.5">
             <img
-              src="/logo-aplikasi.png"
+              src={logoKlikCuti}
               alt="Logo KlikCuti"
               className="w-7 h-7 object-contain"
               onError={(e) => {
-                e.target.src = '/logo_aplikasi.png'
+                e.target.src = '/logo-klikcuti.png'
               }}
             />
             <span className="font-extrabold text-white text-base">KlikCuti</span>

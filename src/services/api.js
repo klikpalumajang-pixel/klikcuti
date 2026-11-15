@@ -1629,17 +1629,30 @@ export async function ubahStatusCutiPro(idCuti, statusBaru, tglAksi, catatan, tg
 }
 
 export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru, alasanBaru) {
-  const hitung = await hitungLamaCuti(mulaiBaru, sampaiBaru)
-  const lamaFinal = hitung > 0 ? hitung : (parseInt(lamaBaru, 10) || 0)
+  let lamaFinal
+  if (lamaBaru !== undefined && lamaBaru !== null && !isNaN(parseInt(lamaBaru, 10))) {
+    lamaFinal = Math.max(0, parseInt(lamaBaru, 10))
+  } else {
+    const hitung = await hitungLamaCuti(mulaiBaru, sampaiBaru)
+    lamaFinal = hitung > 0 ? hitung : 0
+  }
 
   if (isSupabaseConfigured()) {
     try {
       const { data: cur } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
       if (!cur) return { success: false, message: 'Data tidak ditemukan.' }
 
-      if ((cur.status_approval || '').toLowerCase() === 'disetujui' && cur.lama_cuti !== lamaFinal) {
-        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
-        await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, lamaFinal, 'potong')
+      const lamaLama = Number(cur.lama_cuti || 0)
+      const selisih = lamaFinal - lamaLama
+
+      if ((cur.status_approval || '').toLowerCase() === 'disetujui' && selisih !== 0) {
+        if (selisih < 0) {
+          // Kembalikan sisa cuti (mengurangi hari terpakai, menambah sisa kuota)
+          await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, Math.abs(selisih), 'kembalikan')
+        } else {
+          // Tambah potongan cuti (menambah hari terpakai)
+          await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, selisih, 'potong')
+        }
       }
 
       await supabase.from('pengajuan_cuti').update({
@@ -1649,7 +1662,7 @@ export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru,
         alasan: alasanBaru
       }).eq('id_cuti', idCuti)
 
-      return { success: true, message: 'Data pengajuan cuti berhasil diperbarui!' }
+      return { success: true, message: 'Data pengajuan cuti berhasil diperbarui & kuota disesuaikan!' }
     } catch (err) {
       return { success: false, message: err.message }
     }
@@ -1660,9 +1673,15 @@ export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru,
   if (idx === -1) return { success: false, message: 'Data tidak ditemukan.' }
 
   const cur = list[idx]
-  if ((cur.status_approval || '').toLowerCase() === 'disetujui' && cur.lama_cuti !== lamaFinal) {
-    await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, cur.lama_cuti, 'kembalikan')
-    await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, lamaFinal, 'potong')
+  const lamaLama = Number(cur.lama_cuti || 0)
+  const selisih = lamaFinal - lamaLama
+
+  if ((cur.status_approval || '').toLowerCase() === 'disetujui' && selisih !== 0) {
+    if (selisih < 0) {
+      await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, Math.abs(selisih), 'kembalikan')
+    } else {
+      await sesuaikanKuotaCutiInternal(cur.nip, cur.jenis_cuti, selisih, 'potong')
+    }
   }
 
   cur.mulai = mulaiBaru
@@ -1671,7 +1690,7 @@ export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru,
   cur.alasan = alasanBaru
   setLocal('pengajuan_cuti', list)
 
-  return { success: true, message: 'Data pengajuan cuti berhasil diperbarui!' }
+  return { success: true, message: 'Data pengajuan cuti berhasil diperbarui & kuota disesuaikan!' }
 }
 
 export async function hapusPengajuanCuti(idCuti) {

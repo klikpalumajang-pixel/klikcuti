@@ -155,7 +155,7 @@ Pastikan Node.js sudah terpasang di komputer Anda.
 ```text
 klikcuti/
 ├── public/
-│   ├── logo-aplikasi.png       # Logo aplikasi Klikcuti
+│   ├── logo-klikcuti.png       # Logo aplikasi Klikcuti
 │   ├── logo_instansi.png       # Logo Pengadilan Agama Lumajang
 │   └── klikcuti.jpg            # Banner visual aplikasi
 ├── src/
