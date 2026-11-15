@@ -39,9 +39,11 @@ export default function Navbar({
             />
           </div>
           <div>
-            <h1 className="text-base md:text-lg font-black tracking-wide leading-none text-white">KlikCuti</h1>
-            <p className="text-[10px] text-green-200/90 font-medium hidden sm:block tracking-wide mt-1">
-              Kanal Layanan Informasi Kepegawaian untuk Cuti
+            <h1 className="text-base md:text-lg font-black tracking-wide leading-tight text-white">KlikCuti</h1>
+            <p className="text-[9.5px] sm:text-[10px] text-green-200/90 font-medium hidden sm:block tracking-wide mt-0.5 leading-tight">
+              Kanal Layanan<br />
+              Informasi Kepegawaian<br />
+              untuk Cuti
             </p>
           </div>
         </div>
