@@ -105,13 +105,16 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
 
   return (
     <div
-      className="h-[100dvh] max-h-[100dvh] w-full flex flex-col justify-between items-center px-3 sm:px-4 py-2 sm:py-3.5 relative overflow-hidden font-sans select-none"
+      className="h-[100dvh] max-h-[100dvh] w-full flex flex-col items-center px-3 sm:px-4 relative overflow-hidden font-sans select-none"
       style={{
         background: 'radial-gradient(circle at 50% 30%, #154530 0%, #0d2c1f 55%, #05140d 100%)'
       }}
     >
+      {/* Spacer Penyeimbang Atas */}
+      <div className="flex-1 w-full min-h-[0.5rem]" />
+
       {/* Kotak Card Login Utama - Proporsional Tanpa Scroll Halaman */}
-      <div className="my-auto w-full max-w-[390px] sm:max-w-[400px] rounded-[2rem] sm:rounded-[2.25rem] shadow-2xl overflow-hidden border border-white/10 bg-white flex flex-col shrink animate-fade-in">
+      <div className="w-full max-w-[390px] sm:max-w-[400px] rounded-[2rem] sm:rounded-[2.25rem] shadow-2xl overflow-hidden border border-white/10 bg-white flex flex-col shrink-0 animate-fade-in">
         {/* ============================================================ */}
         {/* BANNER ATAS TERRACOTTA (#B55A30)                            */}
         {/* ============================================================ */}
@@ -409,13 +412,14 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
       </div>
 
       {/* ============================================================ */}
-      {/* BAGIAN BAWAH: HAK CIPTA PRESISI & SELARAS DENGAN CARD        */}
+      {/* AREA BAWAH: HAK CIPTA TEPAT DI TENGAH VERTIKAL               */}
+      {/* (DI ANTARA BATAS BAWAH CARD & AKHIR LAYAR LAPTOP / HP)        */}
       {/* ============================================================ */}
-      <div className="text-center pt-2 pb-3 sm:pb-4 px-4 shrink-0 w-full flex justify-center items-center">
+      <footer className="flex-1 w-full flex items-center justify-center px-4 py-1 min-h-[2.5rem] shrink-0">
         <p className="text-[10px] sm:text-[11.5px] md:text-xs font-medium tracking-wider text-emerald-200/80 drop-shadow-xs whitespace-normal sm:whitespace-nowrap text-center">
           Hak Cipta &copy; bangQo-2026. Seluruh Hak Cipta Dilindungi Undang-Undang.
         </p>
-      </div>
+      </footer>
     </div>
   )
 }
