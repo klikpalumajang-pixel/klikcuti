@@ -14,13 +14,13 @@ export default function Navbar({
   const inisial = (user?.nama || 'P').charAt(0).toUpperCase()
 
   return (
-    <header className="bg-[#1A3B2B] text-white px-4 py-3 md:py-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] flex justify-between items-center shadow-lg relative z-40 shrink-0 border-b border-green-900/50">
+    <header className="bg-[#B55A30] text-white px-4 py-3 md:py-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] flex justify-between items-center shadow-lg relative z-40 shrink-0 border-b border-[#9E4C27]">
       <div className="flex items-center gap-3 overflow-hidden">
         {/* Tombol Sidebar Desktop & Mobile */}
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 bg-[#2D5A46] hover:bg-[#386c55] active:scale-95 rounded-xl transition text-white shrink-0"
+          className="p-2 bg-[#9E4C27] hover:bg-[#8A3D1A] active:scale-95 rounded-xl transition text-white shrink-0 border border-white/15 shadow-xs"
           title="Toggle Sidebar Menu"
         >
           <Menu className="w-5 h-5" />
@@ -39,8 +39,8 @@ export default function Navbar({
             />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg md:text-xl font-black tracking-wide leading-tight text-white">KlikCuti</h1>
-            <p className="text-[9px] sm:text-[9.5px] md:text-[10px] text-green-200/90 font-medium hidden sm:block tracking-wide mt-0.5 leading-tight">
+            <h1 className="text-base sm:text-lg md:text-xl font-black tracking-wide leading-tight text-white drop-shadow-xs">KlikCuti</h1>
+            <p className="text-[9px] sm:text-[9.5px] md:text-[10px] text-orange-100/95 font-medium hidden sm:block tracking-wide mt-0.5 leading-tight">
               Kanal Layanan Informasi<br />
               Kepegawaian untuk Cuti
             </p>
@@ -54,10 +54,10 @@ export default function Navbar({
         <button
           type="button"
           onClick={onCheckDb}
-          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border shadow-sm transition active:scale-95 ${
+          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border shadow-xs transition active:scale-95 ${
             dbStatus.isSupabase
-              ? 'bg-[#0d1e16] text-green-300 border-green-700/60'
-              : 'bg-amber-950/40 text-amber-300 border-amber-700/50'
+              ? 'bg-[#7A3215] text-emerald-300 border-white/20'
+              : 'bg-amber-950/60 text-amber-200 border-amber-600/50'
           }`}
           title="Status Database (Klik untuk tes ulang)"
         >
@@ -70,7 +70,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => onNavigate && onNavigate('rekapitulasi')}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#2D5A46] hover:bg-[#396f57] active:scale-95 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#9E4C27] hover:bg-[#8A3D1A] active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer border border-white/15"
             title="Buka Rekapitulasi Cuti"
           >
             <BarChart3 className="w-3.5 h-3.5 text-amber-300" />
@@ -83,21 +83,21 @@ export default function Navbar({
           <button
             type="button"
             onClick={onSyncDb}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#B55A30] hover:bg-[#cf6a3b] active:scale-95 text-white text-xs font-bold rounded-xl shadow transition cursor-pointer"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-[#9E4C27] hover:bg-[#8A3D1A] active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer border border-white/15"
             title="Sinkronisasi Data"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-3.5 h-3.5 text-orange-200" />
             <span>Sync</span>
           </button>
         )}
 
         {/* Info Pegawai & Avatar */}
-        <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+        <div className="flex items-center gap-2 pl-2 border-l border-white/20">
           <div className="text-right hidden sm:block">
-            <p className="text-xs font-extrabold text-white leading-tight truncate max-w-[160px]">{user?.nama}</p>
-            <p className="text-[10px] text-green-300/80 font-mono leading-none">{isAdmin ? 'Super Admin' : `NIP. ${user?.username}`}</p>
+            <p className="text-xs font-extrabold text-white leading-tight truncate max-w-[160px] drop-shadow-xs">{user?.nama}</p>
+            <p className="text-[10px] text-orange-200/90 font-mono leading-none">{isAdmin ? 'Super Admin' : `NIP. ${user?.username}`}</p>
           </div>
-          <div className="w-8 h-8 rounded-full bg-[#B55A30] flex items-center justify-center text-white font-black text-xs shadow-md border-2 border-orange-300">
+          <div className="w-8 h-8 rounded-full bg-white text-[#B55A30] flex items-center justify-center font-black text-xs shadow-md border-2 border-orange-200">
             {inisial}
           </div>
         </div>
@@ -106,7 +106,7 @@ export default function Navbar({
         <button
           type="button"
           onClick={onLogout}
-          className="flex p-2 bg-red-600/90 hover:bg-red-700 active:scale-95 text-white rounded-xl transition items-center justify-center shadow cursor-pointer"
+          className="flex p-2 bg-red-600/90 hover:bg-red-700 active:scale-95 text-white rounded-xl transition items-center justify-center shadow-xs cursor-pointer border border-white/15"
           title="Keluar Akun"
         >
           <LogOut className="w-4 h-4" />
