@@ -77,14 +77,13 @@ export default function KgbTab({ user, onNavigate }) {
   const isPPPK = useMemo(() => {
     if (isAdmin) return false
     if (user?.jenis_kepegawaian?.toUpperCase() === 'PPPK') return true
+    if (selectedPegawai?.golongan && ['IX', 'V'].includes(selectedPegawai.golongan)) return true
     if (user?.role === 'pegawai') {
       const cleanUserNip = (user.username || '').replace(/\D/g, '')
-      const inPnsList = dataKgb.some((item) => (item.nip || '').replace(/\D/g, '') === cleanUserNip)
-      // Jika tidak ada di daftar 23 PNS, kemungkinan PPPK
-      if (!inPnsList && dataKgb.length > 0) return true
+      if (cleanUserNip.includes('202521')) return true
     }
     return false
-  }, [user, isAdmin, dataKgb])
+  }, [user, isAdmin, selectedPegawai])
 
   // Data terfilter untuk Admin
   const filteredData = useMemo(() => {
@@ -104,12 +103,14 @@ export default function KgbTab({ user, onNavigate }) {
 
   // Statistik KPI untuk Admin
   const kpiStats = useMemo(() => {
-    const totalPNS = dataKgb.length
+    const totalPegawai = dataKgb.length
+    const totalPNS = dataKgb.filter((i) => !['IX', 'V'].includes(i.golongan)).length
+    const totalPPPK = dataKgb.filter((i) => ['IX', 'V'].includes(i.golongan)).length
     const jatuhTempo = dataKgb.filter((i) => i.status_kgb?.status === 'jatuh_tempo').length
     const segera = dataKgb.filter((i) => i.status_kgb?.status === 'segera').length
     const belumWaktunya = dataKgb.filter((i) => i.status_kgb?.status === 'belum_waktunya').length
 
-    return { totalPNS, jatuhTempo, segera, belumWaktunya }
+    return { totalPegawai, totalPNS, totalPPPK, totalPNSCount: totalPNS, jatuhTempo, segera, belumWaktunya }
   }, [dataKgb])
 
   // Handler Buka Modal Edit
@@ -189,15 +190,16 @@ export default function KgbTab({ user, onNavigate }) {
               <TrendingUp className="w-3.5 h-3.5 text-orange-400" />
               <span>Kenaikan Gaji Berkala (KGB)</span>
               <span className="bg-amber-400 text-stone-900 text-[10px] font-black px-1.5 py-0.2 rounded-full uppercase">
-                PNS
+                PNS & PPPK
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white">
               Monitoring Kenaikan Gaji Berkala
             </h1>
             <p className="text-xs sm:text-sm text-green-100 max-w-2xl leading-relaxed">
-              Berdasarkan <strong>PP No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024</strong>: Kenaikan Gaji Berkala (KGB)
-              diberikan kepada Pegawai Negeri Sipil (PNS) setiap <strong>2 (dua) tahun sekali</strong> dari tanggal KGB
+              Berdasarkan <strong>PP No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024 (PNS)</strong> dan{' '}
+              <strong>PermenPAN-RB No. 7 Tahun 2023 (PPPK)</strong>: Kenaikan Gaji Berkala (KGB)
+              diberikan kepada Pegawai ASN setiap <strong>2 (dua) tahun sekali</strong> dari tanggal KGB
               sebelumnya secara berkala dan terprogram.
             </p>
           </div>
@@ -227,8 +229,8 @@ export default function KgbTab({ user, onNavigate }) {
         </div>
       </div>
 
-      {/* 2. KHUSUS PEGAWAI PPPK: Penjelasan Regulasi */}
-      {!isAdmin && isPPPK && (
+      {/* 2. JIKA PEGAWAI BELUM TERDAFTAR DI DATABASE KGB */}
+      {!isAdmin && !selectedPegawai && (
         <div className="bg-amber-50 border-2 border-amber-300 rounded-3xl p-6 sm:p-8 shadow-md space-y-4">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md">
@@ -236,26 +238,19 @@ export default function KgbTab({ user, onNavigate }) {
             </div>
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-black uppercase tracking-wider">
-                Informasi Khusus Pegawai PPPK
+                Informasi Kenaikan Gaji Berkala
               </div>
               <h2 className="text-lg sm:text-xl font-black text-amber-950">
-                Ketentuan Kenaikan Gaji Berkala untuk PPPK
+                Data KGB Belum Terdaftar di Sistem
               </h2>
               <p className="text-xs sm:text-sm text-amber-900 leading-relaxed text-justify">
-                Berdasarkan <strong>Peraturan Pemerintah Nomor 7 Tahun 1977 jo. PP No. 5 Tahun 2024</strong>, formula
-                kenaikan gaji berkala otomatis setiap 2 tahun sekali berlaku bagi <strong>Pegawai Negeri Sipil (PNS)</strong>.
-              </p>
-              <p className="text-xs sm:text-sm text-amber-900 leading-relaxed text-justify">
-                Untuk <strong>Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)</strong>, ketentuan kenaikan gaji berkala
-                diatur secara terpisah berdasarkan <strong>PermenPAN-RB Nomor 7 Tahun 2023</strong> tentang Kenaikan Gaji
-                Berkala dan Kenaikan Gaji Istimewa Bagi PPPK. Kenaikan gaji bagi PPPK didasarkan pada perpanjangan
-                perjanjian kerja, masa kerja golongan minimal, serta predikat kinerja bernilai amat baik/baik.
+                Data Kenaikan Gaji Berkala (KGB) Anda belum tercatat pada basis data sistem atau sedang dalam tahap sinkronisasi data kepegawaian. Silakan berkoordinasi dengan Pengelola Kepegawaian (Sub Bagian Kepegawaian, Organisasi, dan Tata Laksana) Pengadilan Agama Lumajang.
               </p>
             </div>
           </div>
 
           <div className="bg-white/80 rounded-2xl p-4 border border-amber-200 text-xs text-amber-800 flex items-center justify-between flex-wrap gap-2">
-            <span>Butuh informasi lebih lanjut mengenai masa kerja & evaluasi kinerja PPPK Anda?</span>
+            <span>Periksa kuota hak cuti dan biodata profil kepegawaian Anda:</span>
             <button
               type="button"
               onClick={() => onNavigate('kuota')}
@@ -267,20 +262,31 @@ export default function KgbTab({ user, onNavigate }) {
         </div>
       )}
 
-      {/* 3. TAMPILAN PEGAWAI PNS (Personal KGB Card) */}
-      {!isAdmin && !isPPPK && selectedPegawai && (
+      {/* 3. TAMPILAN PEGAWAI (Personal KGB Card untuk PNS & PPPK) */}
+      {!isAdmin && selectedPegawai && (
         <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden space-y-6 p-6 sm:p-8">
           {/* Header Kartu */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-5">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                Kartu Status Kenaikan Gaji Berkala
+                Kartu Status Kenaikan Gaji Berkala ({isPPPK ? 'PPPK' : 'PNS'})
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-gray-800 mt-1">
-                {selectedPegawai.nama_pegawai}
-              </h2>
+              <div className="flex items-center gap-2 mt-1">
+                <h2 className="text-xl sm:text-2xl font-black text-gray-800">
+                  {selectedPegawai.nama_pegawai}
+                </h2>
+                <span
+                  className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase border ${
+                    isPPPK
+                      ? 'bg-amber-100 text-amber-900 border-amber-300'
+                      : 'bg-blue-100 text-blue-900 border-blue-300'
+                  }`}
+                >
+                  {isPPPK ? 'PPPK' : 'PNS'}
+                </span>
+              </div>
               <p className="text-xs sm:text-sm text-gray-500 font-mono mt-0.5">
-                NIP. {selectedPegawai.nip} &bull; {selectedPegawai.jabatan} ({selectedPegawai.golongan || '-'})
+                NIP. {selectedPegawai.nip} &bull; {selectedPegawai.jabatan} (Gol. {selectedPegawai.golongan || '-'})
               </p>
             </div>
 
@@ -455,12 +461,14 @@ export default function KgbTab({ user, onNavigate }) {
             <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200 flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
-                  Total PNS
+                  Total Pegawai
                 </span>
                 <span className="text-2xl sm:text-3xl font-black text-gray-800 mt-1 block">
-                  {kpiStats.totalPNS}
+                  {kpiStats.totalPegawai}
                 </span>
-                <span className="text-[10px] text-gray-400 font-medium">Pegawai Negeri Sipil</span>
+                <span className="text-[10px] text-gray-400 font-medium">
+                  {kpiStats.totalPNS} PNS &bull; {kpiStats.totalPPPK} PPPK
+                </span>
               </div>
               <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center">
                 <Award className="w-5 h-5" />
@@ -542,7 +550,7 @@ export default function KgbTab({ user, onNavigate }) {
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
-                  Semua PNS ({kpiStats.totalPNS})
+                  Semua Pegawai ({kpiStats.totalPegawai})
                 </button>
                 <button
                   type="button"
@@ -602,7 +610,7 @@ export default function KgbTab({ user, onNavigate }) {
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-[#B55A30]" />
                 <h3 className="font-extrabold text-sm text-gray-800">
-                  Daftar Kenaikan Gaji Berkala PNS ({filteredData.length} Pegawai)
+                  Daftar Kenaikan Gaji Berkala PNS & PPPK ({filteredData.length} Pegawai)
                 </h3>
               </div>
               <span className="text-[11px] text-gray-500">
@@ -648,9 +656,20 @@ export default function KgbTab({ user, onNavigate }) {
                         </td>
                         <td className="py-3 px-3">
                           <div className="font-medium text-gray-700">{item.jabatan}</div>
-                          <span className="inline-block bg-gray-100 text-gray-700 px-1.5 py-0.2 rounded font-bold text-[10px] mt-0.5">
-                            Gol. {item.golongan || '-'}
-                          </span>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="inline-block bg-gray-100 text-gray-700 px-1.5 py-0.2 rounded font-bold text-[10px]">
+                              Gol. {item.golongan || '-'}
+                            </span>
+                            <span
+                              className={`inline-block px-1.5 py-0.2 rounded font-black text-[9px] uppercase border ${
+                                ['IX', 'V'].includes(item.golongan)
+                                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                  : 'bg-blue-100 text-blue-800 border-blue-300'
+                              }`}
+                            >
+                              {['IX', 'V'].includes(item.golongan) ? 'PPPK' : 'PNS'}
+                            </span>
+                          </div>
                         </td>
                         <td className="py-3 px-3 font-medium text-gray-800">
                           {formatStrDate(item.tgl_kgb_terakhir)}

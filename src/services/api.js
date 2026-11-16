@@ -106,7 +106,7 @@ const INITIAL_PEMBERI_CUTI = [
   { id: 2, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
 ]
 
-// Master Data Kenaikan Gaji Berkala (KGB) PNS (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
+// Master Data Kenaikan Gaji Berkala (KGB) PNS & PPPK (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
 const INITIAL_MASTER_KGB = [
   {
     nip: '197011061994032004',
@@ -337,6 +337,126 @@ const INITIAL_MASTER_KGB = [
     tgl_kgb_berikutnya: '01-05-2028',
     no_sk_terakhir: 'W13-A8/047/KP.04.1/II/2025',
     keterangan: 'KGB PNS 2 Tahun Sekali'
+  },
+  {
+    nip: '199105012025212049',
+    nama_pegawai: 'Afifah Khoirun Nisa, S.H.I.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '197804072025211029',
+    nama_pegawai: 'Sholihin, S.H.I.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '198712072025211046',
+    nama_pegawai: 'Muhammad Wahyudi, S.H.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '199611272025211028',
+    nama_pegawai: 'M. Faiqul Hammam Novriyansyah, S.H.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '198111102025211048',
+    nama_pegawai: 'Nofendra',
+    jabatan: 'Operator Layanan Operasional',
+    golongan: 'V',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '197611292025211007',
+    nama_pegawai: 'Ahmad Hasan',
+    jabatan: 'Operator Layanan Operasional',
+    golongan: 'V',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '199103142025211032',
+    nama_pegawai: 'Firman Kurniawan',
+    jabatan: 'Operator Layanan Operasional',
+    golongan: 'V',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '199105072025211041',
+    nama_pegawai: 'Gilang Jaya Pramana, S.H.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '198802222025212046',
+    nama_pegawai: 'Nur Hidayatul Islamiyah, S.H.I.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '198405272025211033',
+    nama_pegawai: 'Nasrul Abyad, S.H.',
+    jabatan: 'Penata Layanan Operasional',
+    golongan: 'IX',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '199711272025211024',
+    nama_pegawai: 'Achmal Fairuz Shobhi',
+    jabatan: 'Operator Layanan Operasional',
+    golongan: 'V',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
+  },
+  {
+    nip: '197511112025211027',
+    nama_pegawai: 'Sony Sahuri',
+    jabatan: 'Operator Layanan Operasional',
+    golongan: 'V',
+    tgl_kgb_terakhir: '01-06-2025',
+    tgl_kgb_berikutnya: '01-06-2027',
+    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
+    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
   }
 ]
 

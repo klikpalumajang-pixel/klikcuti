@@ -226,7 +226,7 @@ export default function Sidebar({
                     { id: 'Atasan_PNS', label: 'Atasan PNS', icon: UserCheck },
                     { id: 'Atasan_PPPK', label: 'Atasan PPPK', icon: UserPlus },
                     { id: 'Pemberi_Cuti', label: 'Pejabat Pemberi Cuti', icon: Building2 },
-                    { id: 'Master_KGB', label: 'Master Data KGB (PNS)', icon: TrendingUp }
+                    { id: 'Master_KGB', label: 'Master Data KGB (PNS & PPPK)', icon: TrendingUp }
                   ].map((m) => {
                     const Icon = m.icon
                     const isCurrent = activeTab === 'master' && activeCrudSheet === m.id

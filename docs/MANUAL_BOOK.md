@@ -548,8 +548,13 @@ Daftar pimpinan tertinggi instansi yang berwenang menetapkan dan menandatangani 
 
 ---
 
-### 11.10 Master Arsip Data KGB Pegawai
-Tabel basis data penyimpanan riwayat dan jadwal Kenaikan Gaji Berkala (KGB) aparatur untuk keperluan rekonsiliasi berkas internal kepegawaian.
+### 11.10 Master Arsip Data KGB Pegawai (PNS & PPPK)
+Tabel basis data penyimpanan riwayat dan jadwal Kenaikan Gaji Berkala (KGB) aparatur Pengadilan Agama Lumajang untuk keperluan rekonsiliasi berkas internal kepegawaian.
+- **Cakupan Pegawai**: Mencakup seluruh aparatur sipil negara di lingkungan Pengadilan Agama Lumajang, terdiri dari **23 Pegawai Negeri Sipil (PNS)** dan **12 Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)** (Total 35 data aparatur).
+- **Dasar Regulasi**:
+  - **PNS**: Peraturan Pemerintah (PP) No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024 (Siklus 2 tahun sekali).
+  - **PPPK**: Peraturan Menteri PAN-RB No. 7 Tahun 2023 tentang Kenaikan Gaji Berkala dan Kenaikan Gaji Istimewa bagi Pegawai Pemerintah dengan Perjanjian Kerja (Siklus 2 tahun sekali berdasarkan TMT pengangkatan dan evaluasi kinerja).
+- **Fitur Otomatis**: Kolom *Tgl_KGB_Berikutnya* dihitung otomatis +2 tahun dari *Tgl_KGB_Terakhir* dengan status jatuh tempo dinamis.
 
 ---
 
