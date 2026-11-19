@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import {
   TrendingUp,
   Calendar,
@@ -724,9 +725,17 @@ export default function KgbTab({ user, onNavigate }) {
       )}
 
       {/* 5. MODAL EDIT DATA KGB (UNTUK ADMIN) */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 animate-scale-up">
+      {isEditModalOpen && createPortal(
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[9999] flex items-center justify-center p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsEditModalOpen(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex justify-between items-center border-b pb-3">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-[#B55A30]" />
@@ -845,7 +854,8 @@ export default function KgbTab({ user, onNavigate }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 6. TEMPLATE CETAK (KHUSUS MODE PRINT) */}

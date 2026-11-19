@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   CheckCircle2,
   XCircle,
@@ -75,6 +76,31 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
   useEffect(() => {
     loadData()
   }, [])
+
+  // Cegah scroll pada body dan tangani tombol ESC saat modal aktif
+  useEffect(() => {
+    if (modalKeputusan || modalEdit) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [modalKeputusan, modalEdit])
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (modalKeputusan) setModalKeputusan(false)
+        if (modalEdit) setModalEdit(false)
+      }
+    }
+    if (modalKeputusan || modalEdit) {
+      window.addEventListener('keydown', handleKeyDown)
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [modalKeputusan, modalEdit])
 
   // Buka Modal Keputusan
   const handleOpenKeputusan = (row) => {
@@ -499,9 +525,17 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
       )}
 
       {/* MODAL KEPUTUSAN APPROVAL */}
-      {modalKeputusan && selectedRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto">
+      {modalKeputusan && selectedRow && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalKeputusan(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex justify-between items-center border-b pb-3">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-[#B55A30]" />
@@ -687,13 +721,22 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* MODAL EDIT DATA PENGAJUAN */}
-      {modalEdit && selectedRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-gray-100">
+      {modalEdit && selectedRow && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalEdit(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex justify-between items-center border-b pb-3">
               <h3 className="text-base font-black text-gray-800">Edit Pengajuan Cuti</h3>
               <button
@@ -781,7 +824,8 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

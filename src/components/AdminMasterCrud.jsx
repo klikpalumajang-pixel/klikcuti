@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Database,
   Plus,
@@ -457,9 +458,17 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
       </div>
 
       {/* MODAL TAMBAH / EDIT MASTER DATA */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[85vh] flex flex-col">
+      {isModalOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[85vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex justify-between items-center border-b pb-3 shrink-0">
               <h3 className="text-base font-black text-gray-800">
                 {editIndex >= 0 ? `Edit Baris Data (${currentSheet})` : `Tambah Data Baru (${currentSheet})`}
@@ -656,7 +665,8 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
