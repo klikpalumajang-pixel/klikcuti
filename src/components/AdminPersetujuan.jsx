@@ -11,7 +11,12 @@ import {
   Search,
   Check,
   X,
-  FileCheck2
+  FileCheck2,
+  Phone,
+  MessageSquare,
+  Send,
+  ExternalLink,
+  BellRing
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
@@ -19,7 +24,8 @@ import {
   ubahStatusCutiPro,
   editPengajuanCuti,
   hapusPengajuanCuti,
-  hitungLamaCuti
+  hitungLamaCuti,
+  kirimNotifikasiKeputusanCuti
 } from '../services/api'
 import { formatStrDate, toInputDate } from '../lib/utils'
 
@@ -49,6 +55,8 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
   const [tglAtasanVal, setTglAtasanVal] = useState(toInputDate(new Date()))
   const [tglPejabatVal, setTglPejabatVal] = useState(toInputDate(new Date()))
   const [catatanVal, setCatatanVal] = useState('')
+  const [noHpPegawai, setNoHpPegawai] = useState('')
+  const [kirimWaOtomatis, setKirimWaOtomatis] = useState(true)
 
   // State Modal Edit
   const [modalEdit, setModalEdit] = useState(false)
@@ -76,6 +84,8 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
     setTglAksiVal(toInputDate(new Date()))
     setTglAtasanVal(toInputDate(new Date()))
     setTglPejabatVal(toInputDate(new Date()))
+    setNoHpPegawai(row.hp || '')
+    setKirimWaOtomatis(true)
 
     const romawi = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII']
     const d = new Date()
@@ -87,6 +97,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
     setModalKeputusan(true)
   }
 
+  // Simpan Keputusan & Kirim Notifikasi WhatsApp ke Pemohon
   const handleSimpanKeputusan = async (e) => {
     e.preventDefault()
     if (!selectedRow) return
@@ -99,17 +110,140 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
       catatanVal,
       tglAtasanVal,
       tglPejabatVal,
-      noSuratVal
+      noSuratVal,
+      {
+        kirimNotif: kirimWaOtomatis,
+        targetPhone: noHpPegawai
+      }
     )
     setLoading(false)
 
     if (res.success) {
       setModalKeputusan(false)
-      Swal.fire('Berhasil!', res.message, 'success')
+      const notif = res.notifInfo
+
+      if (kirimWaOtomatis && notif && notif.targetPhone) {
+        if (notif.fonnteResult?.success) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Keputusan Disimpan & Notifikasi Terkirim!',
+            html: `
+              <div class="text-left text-xs space-y-2.5 mt-2">
+                <p>Keputusan permohonan cuti <strong>${statusVal}</strong> telah tersimpan di sistem.</p>
+                <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
+                  <div class="flex items-center gap-1.5 text-emerald-900 font-bold mb-1">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Notifikasi WhatsApp Berhasil Terkirim:</span>
+                  </div>
+                  <p class="text-emerald-800 text-[11px] leading-relaxed">
+                    Pesan keputusan telah dikirim via WhatsApp Gateway ke <strong>${notif.namaPegawai}</strong> (<span class="font-mono font-bold">${notif.targetPhone}</span>).
+                  </p>
+                </div>
+              </div>
+            `,
+            confirmButtonColor: '#1A3B2B'
+          })
+        } else {
+          const cleanWa = notif.targetPhone.replace(/\D/g, '').replace(/^0/, '62')
+          const directWaUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(notif.pesanWa)}`
+          Swal.fire({
+            icon: 'info',
+            title: 'Keputusan Berhasil Disimpan',
+            html: `
+              <div class="text-left text-xs space-y-2 mt-2">
+                <p>Keputusan permohonan cuti <strong>${statusVal}</strong> telah berhasil disimpan.</p>
+                <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200">
+                  <p class="text-amber-900 font-bold">⚠️ Gateway WhatsApp Otomatis Belum Terhubung:</p>
+                  <p class="text-amber-800 text-[11px] mt-0.5 leading-relaxed">
+                    Pesan belum terkirim otomatis (${notif.fonnteResult?.reason || 'Gateway offline'}). Anda dapat mengirimkan pesan keputusan secara langsung ke pegawai.
+                  </p>
+                </div>
+                <p class="text-gray-600 text-[11px]">
+                  Kirim notifikasi ke <strong>${notif.namaPegawai}</strong> (${notif.targetPhone}):
+                </p>
+              </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Kirim via WhatsApp Web/App',
+            confirmButtonColor: '#25D366',
+            cancelButtonText: 'Selesai'
+          }).then((swalRes) => {
+            if (swalRes.isConfirmed) {
+              window.open(directWaUrl, '_blank')
+            }
+          })
+        }
+      } else {
+        Swal.fire('Berhasil!', res.message, 'success')
+      }
       loadData()
     } else {
       Swal.fire('Gagal!', res.message, 'error')
     }
+  }
+
+  // Kirim Notifikasi Manual ke Pemohon dari Tombol Baris
+  const handleKirimWaManual = async (row) => {
+    if (!row.hp) {
+      return Swal.fire({
+        title: 'Nomor WA Belum Terdaftar',
+        text: `Pegawai ${row.nama} belum memiliki nomor WhatsApp di sistem. Silakan klik tombol "Keputusan" untuk mengisi nomor HP.`,
+        icon: 'warning',
+        confirmButtonColor: '#B55A30'
+      })
+    }
+
+    Swal.fire({
+      title: 'Kirim Notifikasi WhatsApp?',
+      html: `
+        <div class="text-left text-xs space-y-2 mt-2">
+          <p>Kirimkan notifikasi status keputusan cuti ke pegawai pemohon:</p>
+          <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 font-medium">
+            <p class="font-extrabold text-emerald-950">${row.nama}</p>
+            <p class="text-emerald-800 font-mono text-[11px]">NIP: ${row.nip} • WA: ${row.hp}</p>
+            <p class="text-emerald-700 text-[11px] mt-1">
+              Cuti ${row.jenis} (${row.lama} hari) • Status: <strong>${row.statusApproval}</strong>
+            </p>
+          </div>
+        </div>
+      `,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Kirim Notifikasi',
+      confirmButtonColor: '#1A3B2B',
+      cancelButtonText: 'Batal'
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        setLoading(true)
+        const notifRes = await kirimNotifikasiKeputusanCuti(row, row.statusApproval, row.catatanApproval, row.noSurat)
+        setLoading(false)
+
+        if (notifRes.fonnteResult?.success) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Notifikasi Terkirim!',
+            text: `Pesan keputusan berhasil dikirim ke ${row.nama} (${notifRes.targetPhone}).`,
+            confirmButtonColor: '#1A3B2B'
+          })
+        } else {
+          const cleanWa = (notifRes.targetPhone || '').replace(/\D/g, '').replace(/^0/, '62')
+          const directWaUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(notifRes.pesanWa)}`
+          Swal.fire({
+            icon: 'info',
+            title: 'Kirim via WhatsApp Direct',
+            text: `Gateway otomatis offline (${notifRes.fonnteResult?.reason || 'Offline'}). Anda dapat membuka chat WhatsApp secara langsung.`,
+            showCancelButton: true,
+            confirmButtonText: 'Buka WhatsApp',
+            confirmButtonColor: '#25D366',
+            cancelButtonText: 'Tutup'
+          }).then((r) => {
+            if (r.isConfirmed) {
+              window.open(directWaUrl, '_blank')
+            }
+          })
+        }
+      }
+    })
   }
 
   // Buka Modal Edit
@@ -185,7 +319,9 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-3">
         <div>
           <h2 className="text-base md:text-lg font-black text-gray-800">Antrean Persetujuan Cuti</h2>
-          <p className="text-xs text-gray-500">Verifikasi, berikan nomor surat, edit, atau hapus pengajuan cuti pegawai</p>
+          <p className="text-xs text-gray-500">
+            Verifikasi, berikan keputusan cuti, nomor surat resmi, dan kirimkan notifikasi WhatsApp otomatis ke pegawai
+          </p>
         </div>
         <button
           type="button"
@@ -242,7 +378,23 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
             >
               <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-2">
                 <div>
-                  <span className="text-[10px] font-mono text-gray-400 block leading-tight">{row.nip}</span>
+                  <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                    <span className="text-[10px] font-mono text-gray-400 block leading-tight">{row.nip}</span>
+                    {row.hp && row.hp !== '-' && (
+                      <a
+                        href={`https://wa.me/${row.hp.replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(
+                          `Halo Bapak/Ibu ${row.nama}, ini informasi dari Kepegawaian PA Lumajang mengenai permohonan Cuti ${row.jenis} Anda.`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition border border-emerald-200"
+                        title="Buka Chat WhatsApp Pegawai"
+                      >
+                        <Phone className="w-2.5 h-2.5 text-emerald-600" />
+                        <span>{row.hp}</span>
+                      </a>
+                    )}
+                  </div>
                   <h4 className="text-sm font-black text-gray-800">{row.nama}</h4>
                   <span className="inline-block mt-0.5 text-xs font-extrabold text-[#B55A30]">
                     Cuti {row.jenis} ({row.lama} Hari Kerja) • Formulir {row.form}
@@ -292,7 +444,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
               </div>
 
               {/* Tombol Aksi Admin */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => handleOpenKeputusan(row)}
@@ -300,6 +452,16 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Keputusan</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleKirimWaManual(row)}
+                  className="bg-[#128C7E] hover:bg-[#0d6e63] active:scale-95 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer border border-[#0d6e63]"
+                  title="Kirim Notifikasi Keputusan via WhatsApp ke Pegawai"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-200" />
+                  <span>Kirim WA</span>
                 </button>
 
                 <button
@@ -341,19 +503,30 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b pb-3">
-              <h3 className="text-base font-black text-gray-800">Proses Keputusan Cuti</h3>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-[#B55A30]" />
+                <h3 className="text-base font-black text-gray-800">Proses Keputusan Cuti</h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setModalKeputusan(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400"
+                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 text-xs">
-              <p className="font-bold text-emerald-950">{selectedRow.nama} ({selectedRow.nip})</p>
-              <p className="text-emerald-800">Cuti {selectedRow.jenis} • {selectedRow.lama} Hari Kerja</p>
+            {/* Info Pegawai Pemohon */}
+            <div className="bg-emerald-50/90 p-3.5 rounded-2xl border border-emerald-200 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <p className="font-extrabold text-emerald-950 text-xs">{selectedRow.nama}</p>
+                <span className="font-mono text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
+                  NIP: {selectedRow.nip}
+                </span>
+              </div>
+              <p className="text-emerald-800 text-[11px]">
+                Cuti {selectedRow.jenis} • {selectedRow.lama} Hari Kerja ({formatStrDate(selectedRow.mulai)} s/d {formatStrDate(selectedRow.sampai)})
+              </p>
             </div>
 
             <form onSubmit={handleSimpanKeputusan} className="space-y-3 text-xs">
@@ -365,11 +538,29 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                   className="w-full p-2.5 rounded-xl border border-gray-300 font-bold bg-white text-xs focus:ring-2 focus:ring-[#B55A30]"
                   required
                 >
-                  <option value="Disetujui">Disetujui</option>
-                  <option value="Ada Perubahan">Ada Perubahan</option>
-                  <option value="Ditangguhkan">Ditangguhkan</option>
-                  <option value="Ditolak">Ditolak</option>
+                  <option value="Disetujui">🟢 Disetujui</option>
+                  <option value="Ada Perubahan">🟡 Ada Perubahan</option>
+                  <option value="Ditangguhkan">🟠 Ditangguhkan</option>
+                  <option value="Ditolak">🔴 Ditolak (Tidak Disetujui)</option>
                 </select>
+              </div>
+
+              {/* Input Nomor WhatsApp Pegawai */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700">Nomor HP / WhatsApp Pemohon *</label>
+                  <span className="text-[10px] text-gray-400">Penerima notifikasi otomatis</span>
+                </div>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-3" />
+                  <input
+                    type="tel"
+                    value={noHpPegawai}
+                    onChange={(e) => setNoHpPegawai(e.target.value)}
+                    placeholder="Contoh: 081234567890"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 font-mono text-xs bg-white focus:ring-2 focus:ring-[#B55A30]"
+                  />
+                </div>
               </div>
 
               {/* Nomor Surat Cuti */}
@@ -383,7 +574,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                       const d = new Date()
                       setNoSuratVal(`xxxx/KPA.W13-A8/KP5.3/${romawi[d.getMonth()]}/${d.getFullYear()}`)
                     }}
-                    className="px-2.5 py-1 bg-white border border-green-300 text-green-800 rounded-lg text-[10px] font-bold"
+                    className="px-2.5 py-1 bg-white border border-green-300 text-green-800 rounded-lg text-[10px] font-bold cursor-pointer"
                   >
                     Format KPA
                   </button>
@@ -394,7 +585,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                       const d = new Date()
                       setNoSuratVal(`xxxx/SEK.W13-A8/KP5.3/${romawi[d.getMonth()]}/${d.getFullYear()}`)
                     }}
-                    className="px-2.5 py-1 bg-white border border-green-300 text-green-800 rounded-lg text-[10px] font-bold"
+                    className="px-2.5 py-1 bg-white border border-green-300 text-green-800 rounded-lg text-[10px] font-bold cursor-pointer"
                   >
                     Format SEK
                   </button>
@@ -444,17 +635,47 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                   rows={2}
                   value={catatanVal}
                   onChange={(e) => setCatatanVal(e.target.value)}
-                  placeholder="Catatan untuk pegawai pemohon..."
+                  placeholder="Catatan untuk pegawai pemohon (akan disertakan dalam notifikasi WhatsApp)..."
                   className="w-full p-2 rounded-xl border border-gray-300 text-xs bg-white"
                 />
+              </div>
+
+              {/* Checkbox Kirim Notifikasi WhatsApp */}
+              <div className="bg-orange-50/70 p-3 rounded-xl border border-orange-200 flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  id="chkKirimWa"
+                  checked={kirimWaOtomatis}
+                  onChange={(e) => setKirimWaOtomatis(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 text-[#B55A30] rounded focus:ring-[#B55A30] cursor-pointer"
+                />
+                <label htmlFor="chkKirimWa" className="cursor-pointer">
+                  <span className="font-bold text-xs text-gray-800 block">
+                    Kirim Notifikasi WhatsApp Otomatis ke Pegawai
+                  </span>
+                  <span className="text-[11px] text-gray-600 block leading-tight mt-0.5">
+                    Pegawai pemohon akan menerima pesan resmi mengenai keputusan ({statusVal}), nomor surat, dan catatan pertimbangan langsung ke WhatsApp miliknya.
+                  </span>
+                </label>
               </div>
 
               <div className="flex gap-2 pt-2">
                 <button
                   type="submit"
-                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer"
+                  disabled={loading}
+                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  Simpan Keputusan & Update Kuota
+                  {loading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin text-emerald-300" />
+                      <span>Menyimpan & Mengirim Notifikasi...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4 text-emerald-300" />
+                      <span>Simpan Keputusan & Kirim Notifikasi</span>
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -478,69 +699,68 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
               <button
                 type="button"
                 onClick={() => setModalEdit(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400"
+                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSimpanEdit} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Mulai</label>
-                  <input
-                    type="date"
-                    value={editMulai}
-                    onChange={async (e) => {
-                      const v = e.target.value
-                      setEditMulai(v)
-                      if (v && editSampai) {
-                        const h = await hitungLamaCuti(v, editSampai)
-                        if (h > 0) setEditLama(h)
-                      }
-                    }}
-                    className="w-full p-2 rounded-xl border border-gray-300 text-xs bg-white"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Sampai</label>
-                  <input
-                    type="date"
-                    value={editSampai}
-                    onChange={async (e) => {
-                      const v = e.target.value
-                      setEditSampai(v)
-                      if (editMulai && v) {
-                        const h = await hitungLamaCuti(editMulai, v)
-                        if (h > 0) setEditLama(h)
-                      }
-                    }}
-                    className="w-full p-2 rounded-xl border border-gray-300 text-xs bg-white"
-                    required
-                  />
-                </div>
-              </div>
-
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Lama Hari Kerja</label>
+                <label className="block font-bold text-gray-700 mb-1">Mulai Cuti</label>
                 <input
-                  type="number"
-                  min="0"
-                  value={editLama}
-                  onChange={(e) => setEditLama(parseInt(e.target.value, 10) || 0)}
-                  className="w-full p-2 rounded-xl border border-gray-300 text-xs font-bold bg-white"
+                  type="date"
+                  value={editMulai}
+                  onChange={async (e) => {
+                    const v = e.target.value
+                    setEditMulai(v)
+                    if (v && editSampai) {
+                      const h = await hitungLamaCuti(v, editSampai)
+                      setEditLama(h > 0 ? h : 0)
+                    }
+                  }}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 bg-white"
                   required
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Alasan Cuti</label>
+                <label className="block font-bold text-gray-700 mb-1">Sampai Cuti</label>
+                <input
+                  type="date"
+                  value={editSampai}
+                  onChange={async (e) => {
+                    const v = e.target.value
+                    setEditSampai(v)
+                    if (editMulai && v) {
+                      const h = await hitungLamaCuti(editMulai, v)
+                      setEditLama(h > 0 ? h : 0)
+                    }
+                  }}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 bg-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Lama Cuti (Hari Kerja)</label>
+                <input
+                  type="number"
+                  value={editLama}
+                  onChange={(e) => setEditLama(parseInt(e.target.value, 10) || 0)}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 bg-white font-bold"
+                  min={1}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Alasan</label>
                 <textarea
                   rows={2}
                   value={editAlasan}
                   onChange={(e) => setEditAlasan(e.target.value)}
-                  className="w-full p-2 rounded-xl border border-gray-300 text-xs bg-white"
+                  className="w-full p-2.5 rounded-xl border border-gray-300 bg-white"
                 />
               </div>
 

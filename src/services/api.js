@@ -1676,7 +1676,7 @@ export async function getPersetujuanData() {
         .from('pengajuan_cuti')
         .select(`
           *,
-          pegawai:nip (nama_pegawai, link_barcode_ttd)
+          pegawai:nip (nama_pegawai, link_barcode_ttd, no_wa)
         `)
         .order('tanggal_pengajuan', { ascending: false })
 
@@ -1705,7 +1705,7 @@ export async function getPersetujuanData() {
         namaPejabat: r.nama_pemberi_cuti,
         nipPejabat: r.nip_pemberi_cuti,
         tglPejabat: r.tanggal_disetujui_pemberi_cuti,
-        hp: r.no_hp
+        hp: r.no_hp || r.pegawai?.no_wa || ''
       }))
     } catch (e) {
       console.error(e)
@@ -1715,7 +1715,11 @@ export async function getPersetujuanData() {
   const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
   const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
   const mapPeg = {}
-  pegList.forEach(p => { mapPeg[cleanNip(p.nip)] = p.nama_pegawai })
+  const mapWa = {}
+  pegList.forEach(p => {
+    mapPeg[cleanNip(p.nip)] = p.nama_pegawai
+    mapWa[cleanNip(p.nip)] = p.no_wa
+  })
 
   return list.map(r => ({
     id: r.id_cuti,
@@ -1740,7 +1744,7 @@ export async function getPersetujuanData() {
     namaPejabat: r.nama_pemberi_cuti,
     nipPejabat: r.nip_pemberi_cuti,
     tglPejabat: r.tanggal_disetujui_pemberi_cuti,
-    hp: r.no_hp
+    hp: r.no_hp || mapWa[cleanNip(r.nip)] || ''
   }))
 }
 
@@ -1891,13 +1895,116 @@ async function sesuaikanKuotaCutiInternal(nip, jenis, lama, mode) {
   setLocal('master_cuti', listCuti)
 }
 
-export async function ubahStatusCutiPro(idCuti, statusBaru, tglAksi, catatan, tglAtasan, tglPejabat, noSurat) {
+/**
+ * Mengirimkan notifikasi WhatsApp kepada pegawai pemohon cuti terkait keputusan persetujuan.
+ */
+export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan = '', noSurat = '', manualPhone = '') {
+  if (!cutiData || !cutiData.nip) return { success: false, reason: 'Data cuti tidak valid' }
+
+  const cleanN = cleanNip(cutiData.nip)
+
+  let namaPegawai = cutiData.nama || cutiData.nama_pegawai || ''
+  let targetPhone = manualPhone || cutiData.no_hp || cutiData.hp || ''
+
+  // Jika nama atau nomor belum ada, cari di tabel pegawai
+  if (!targetPhone || !namaPegawai) {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data: peg } = await supabase
+          .from('pegawai')
+          .select('nama_pegawai, no_wa')
+          .eq('nip', cleanN)
+          .maybeSingle()
+        if (peg) {
+          if (!namaPegawai) namaPegawai = peg.nama_pegawai
+          if (!targetPhone) targetPhone = peg.no_wa
+        }
+      } catch (e) {
+        console.warn('Gagal ambil data pegawai dari Supabase:', e)
+      }
+    }
+
+    if (!targetPhone || !namaPegawai) {
+      const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
+      const peg = pegList.find(p => cleanNip(p.nip) === cleanN)
+      if (peg) {
+        if (!namaPegawai) namaPegawai = peg.nama_pegawai
+        if (!targetPhone) targetPhone = peg.no_wa
+      }
+    }
+  }
+
+  if (!namaPegawai) namaPegawai = `Pegawai (${cleanN})`
+
   const sBaruLower = (statusBaru || '').toLowerCase()
+  const statusIcon =
+    sBaruLower === 'disetujui' ? '✅' :
+    sBaruLower.includes('perubahan') ? '⚠️' :
+    sBaruLower.includes('tangguh') ? '⏳' : '❌'
+
+  const statusExpl =
+    sBaruLower === 'disetujui'
+      ? 'Permohonan cuti Anda telah DISETUJUI oleh Pejabat Berwenang. Formulir cuti resmi beserta TTE digital sudah dapat diunduh atau dicetak melalui aplikasi KlikCuti.'
+      : sBaruLower.includes('perubahan')
+      ? 'Terdapat PERUBAHAN pada permohonan cuti Anda. Silakan membuka aplikasi KlikCuti untuk memeriksa rincian perubahan yang diberikan.'
+      : sBaruLower.includes('tangguh')
+      ? 'Permohonan cuti Anda DITANGGUHKAN sementara. Silakan berkoordinasi lebih lanjut dengan Atasan Langsung atau Kepegawaian.'
+      : 'Mohon maaf, permohonan cuti Anda TIDAK DISETUJUI. Silakan cek catatan pertimbangan pada aplikasi KlikCuti.'
+
+  const jenisStr = cutiData.jenis_cuti || cutiData.jenis || 'Tahunan'
+  const lamaStr = cutiData.lama_cuti || cutiData.lama || 1
+  const tglMulaiStr = formatStrDate(cutiData.mulai)
+  const tglSampaiStr = formatStrDate(cutiData.sampai)
+
+  const pesanWa =
+    `🔔 *NOTIFIKASI KEPUTUSAN CUTI (KlikCuti)*\n` +
+    `_Pengadilan Agama Lumajang_\n\n` +
+    `Assalamu'alaikum Wr. Wb.\n` +
+    `Yth. *${namaPegawai}*\n` +
+    `NIP: ${cleanN}\n\n` +
+    `Diberitahukan bahwa permohonan cuti Anda telah diproses oleh Administrator Kepegawaian dengan keputusan sebagai berikut:\n\n` +
+    `📌 *Status Keputusan:* *${statusBaru.toUpperCase()}* ${statusIcon}\n` +
+    `📋 *Jenis Cuti:* Cuti ${jenisStr}\n` +
+    `⏳ *Lama Cuti:* ${lamaStr} Hari Kerja\n` +
+    `📅 *Pelaksanaan:* ${tglMulaiStr} s/d ${tglSampaiStr}\n` +
+    `📄 *Nomor Surat:* ${noSurat || '-'}\n` +
+    `💬 *Catatan / Pertimbangan:* ${catatan || '-'}\n\n` +
+    `ℹ️ *Keterangan:* ${statusExpl}\n\n` +
+    `Silakan akses portal *KlikCuti PA Lumajang* untuk mengecek riwayat lengkap atau mengunduh formulir cuti Anda.\n` +
+    `Terima kasih.`
+
+  let fonnteResult = { success: false, reason: 'Nomor WhatsApp belum terdaftar' }
+  if (targetPhone && targetPhone.trim() !== '') {
+    fonnteResult = await kirimPesanFonnte(targetPhone, pesanWa)
+  }
+
+  return {
+    success: true,
+    targetPhone,
+    namaPegawai,
+    pesanWa,
+    fonnteResult
+  }
+}
+
+export async function ubahStatusCutiPro(
+  idCuti,
+  statusBaru,
+  tglAksi,
+  catatan,
+  tglAtasan,
+  tglPejabat,
+  noSurat,
+  options = { kirimNotif: true, targetPhone: '' }
+) {
+  const sBaruLower = (statusBaru || '').toLowerCase()
+  let cur = null
 
   if (isSupabaseConfigured()) {
     try {
-      const { data: cur } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
-      if (!cur) return { success: false, message: 'Data pengajuan cuti tidak ditemukan.' }
+      const { data } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
+      if (!data) return { success: false, message: 'Data pengajuan cuti tidak ditemukan.' }
+      cur = data
 
       const sLamaLower = (cur.status_approval || '').toLowerCase()
 
@@ -1917,8 +2024,24 @@ export async function ubahStatusCutiPro(idCuti, statusBaru, tglAksi, catatan, tg
         no_surat: noSurat || ''
       }
 
+      if (options?.targetPhone && options.targetPhone.trim() !== '') {
+        updateData.no_hp = options.targetPhone.trim()
+        cur.no_hp = options.targetPhone.trim()
+      }
+
       await supabase.from('pengajuan_cuti').update(updateData).eq('id_cuti', idCuti)
-      return { success: true, message: 'Keputusan berhasil disimpan & kuota telah disesuaikan!' }
+
+      // Kirim Notifikasi WhatsApp ke Pegawai Pemohon
+      let notifInfo = null
+      if (options?.kirimNotif !== false) {
+        notifInfo = await kirimNotifikasiKeputusanCuti(cur, statusBaru, catatan, noSurat, options?.targetPhone)
+      }
+
+      return {
+        success: true,
+        message: 'Keputusan berhasil disimpan & kuota telah disesuaikan!',
+        notifInfo
+      }
     } catch (err) {
       return { success: false, message: err.message }
     }
@@ -1928,7 +2051,7 @@ export async function ubahStatusCutiPro(idCuti, statusBaru, tglAksi, catatan, tg
   const idx = list.findIndex(r => r.id_cuti === idCuti)
   if (idx === -1) return { success: false, message: 'ID Cuti tidak ditemukan.' }
 
-  const cur = list[idx]
+  cur = list[idx]
   const sLamaLower = (cur.status_approval || '').toLowerCase()
 
   if (sBaruLower === 'disetujui' && sLamaLower !== 'disetujui') {
@@ -1944,8 +2067,22 @@ export async function ubahStatusCutiPro(idCuti, statusBaru, tglAksi, catatan, tg
   cur.tanggal_disetujui_pemberi_cuti = tglPejabat
   cur.no_surat = noSurat
 
+  if (options?.targetPhone && options.targetPhone.trim() !== '') {
+    cur.no_hp = options.targetPhone.trim()
+  }
+
   setLocal('pengajuan_cuti', list)
-  return { success: true, message: 'Keputusan berhasil disimpan & kuota otomatis disesuaikan!' }
+
+  let notifInfo = null
+  if (options?.kirimNotif !== false) {
+    notifInfo = await kirimNotifikasiKeputusanCuti(cur, statusBaru, catatan, noSurat, options?.targetPhone)
+  }
+
+  return {
+    success: true,
+    message: 'Keputusan berhasil disimpan & kuota otomatis disesuaikan!',
+    notifInfo
+  }
 }
 
 export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru, alasanBaru) {

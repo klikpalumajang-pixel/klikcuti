@@ -404,6 +404,7 @@ Saat tombol hijau **Keputusan** ditekan, muncul jendela dialog penentu status cu
 3. **Tanggal Penetapan**: Tanggal persetujuan atasan langsung dan tanggal persetujuan pejabat pemberi cuti.
 4. **Catatan Pertimbangan**: Menuliskan catatan khusus (misal: *"Tugas pelayanan didelegasikan kepada Kasubbag Umum"*).
 5. **Pemotongan Kuota Otomatis**: Ketika status disimpan sebagai **Disetujui**, sistem otomatis mengurangi kuota pegawai pada tabel `master_cuti`.
+6. **Notifikasi WhatsApp Otomatis ke Pegawai Pemohon**: Saat admin menyimpan keputusan cuti (Disetujui, Ada Perubahan, Ditangguhkan, atau Ditolak), sistem KlikCuti otomatis mengirimkan pesan resmi ke nomor HP/WhatsApp pegawai yang mengajukan cuti via WhatsApp Gateway Fonnte (dengan cadangan link WhatsApp Direct). Pesan memuat status keputusan, jenis cuti, lama cuti, nomor surat resmi, serta catatan pertimbangan dari admin. Pegawai juga dapat langsung dihubungi melalui tombol "Kirim WA" pada tabel antrean.
 
 ---
 
