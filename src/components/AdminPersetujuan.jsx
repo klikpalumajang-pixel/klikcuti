@@ -14,7 +14,6 @@ import {
   X,
   FileCheck2,
   Phone,
-  MessageSquare,
   Send,
   ExternalLink,
   BellRing
@@ -25,8 +24,7 @@ import {
   ubahStatusCutiPro,
   editPengajuanCuti,
   hapusPengajuanCuti,
-  hitungLamaCuti,
-  kirimNotifikasiKeputusanCuti
+  hitungLamaCuti
 } from '../services/api'
 import { formatStrDate, toInputDate } from '../lib/utils'
 
@@ -206,70 +204,6 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
     } else {
       Swal.fire('Gagal!', res.message, 'error')
     }
-  }
-
-  // Kirim Notifikasi Manual ke Pemohon dari Tombol Baris
-  const handleKirimWaManual = async (row) => {
-    if (!row.hp) {
-      return Swal.fire({
-        title: 'Nomor WA Belum Terdaftar',
-        text: `Pegawai ${row.nama} belum memiliki nomor WhatsApp di sistem. Silakan klik tombol "Keputusan" untuk mengisi nomor HP.`,
-        icon: 'warning',
-        confirmButtonColor: '#B55A30'
-      })
-    }
-
-    Swal.fire({
-      title: 'Kirim Notifikasi WhatsApp?',
-      html: `
-        <div class="text-left text-xs space-y-2 mt-2">
-          <p>Kirimkan notifikasi status keputusan cuti ke pegawai pemohon:</p>
-          <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 font-medium">
-            <p class="font-extrabold text-emerald-950">${row.nama}</p>
-            <p class="text-emerald-800 font-mono text-[11px]">NIP: ${row.nip} • WA: ${row.hp}</p>
-            <p class="text-emerald-700 text-[11px] mt-1">
-              Cuti ${row.jenis} (${row.lama} hari) • Status: <strong>${row.statusApproval}</strong>
-            </p>
-          </div>
-        </div>
-      `,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Kirim Notifikasi',
-      confirmButtonColor: '#1A3B2B',
-      cancelButtonText: 'Batal'
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        setLoading(true)
-        const notifRes = await kirimNotifikasiKeputusanCuti(row, row.statusApproval, row.catatanApproval, row.noSurat)
-        setLoading(false)
-
-        if (notifRes.fonnteResult?.success) {
-          Swal.fire({
-            icon: 'success',
-            title: 'Notifikasi Terkirim!',
-            text: `Pesan keputusan berhasil dikirim ke ${row.nama} (${notifRes.targetPhone}).`,
-            confirmButtonColor: '#1A3B2B'
-          })
-        } else {
-          const cleanWa = (notifRes.targetPhone || '').replace(/\D/g, '').replace(/^0/, '62')
-          const directWaUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(notifRes.pesanWa)}`
-          Swal.fire({
-            icon: 'info',
-            title: 'Kirim via WhatsApp Direct',
-            text: `Gateway otomatis offline (${notifRes.fonnteResult?.reason || 'Offline'}). Anda dapat membuka chat WhatsApp secara langsung.`,
-            showCancelButton: true,
-            confirmButtonText: 'Buka WhatsApp',
-            confirmButtonColor: '#25D366',
-            cancelButtonText: 'Tutup'
-          }).then((r) => {
-            if (r.isConfirmed) {
-              window.open(directWaUrl, '_blank')
-            }
-          })
-        }
-      }
-    })
   }
 
   // Buka Modal Edit
@@ -470,7 +404,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
               </div>
 
               {/* Tombol Aksi Admin */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => handleOpenKeputusan(row)}
@@ -478,16 +412,6 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Keputusan</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleKirimWaManual(row)}
-                  className="bg-[#128C7E] hover:bg-[#0d6e63] active:scale-95 text-white py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer border border-[#0d6e63]"
-                  title="Kirim Notifikasi Keputusan via WhatsApp ke Pegawai"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 text-emerald-200" />
-                  <span>Kirim WA</span>
                 </button>
 
                 <button
