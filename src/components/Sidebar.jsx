@@ -19,7 +19,8 @@ import {
   X,
   User,
   BarChart3,
-  TrendingUp
+  TrendingUp,
+  BellRing
 } from 'lucide-react'
 
 export default function Sidebar({
@@ -208,12 +209,30 @@ export default function Sidebar({
                   <BarChart3 className="w-4 h-4 text-amber-300" />
                   <span>Rekapitulasi Cuti</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNav('notifikasi')}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                    activeTab === 'notifikasi'
+                      ? 'bg-[#B55A30] text-white shadow-md'
+                      : 'text-gray-200 hover:bg-[#2D5A46]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <BellRing className="w-4 h-4 text-orange-300" />
+                    <span>Pengaturan Notifikasi</span>
+                  </div>
+                  <span className="bg-emerald-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase">
+                    WA
+                  </span>
+                </button>
               </nav>
 
               {/* MASTER DATA */}
               <div className="mt-4 pt-3 border-t border-green-900/40">
                 <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-300/80 px-3 mb-1.5">
-                  Kelola 10 Master Data
+                  Kelola 11 Master Data
                 </div>
                 <div className="space-y-0.5">
                   {[
@@ -226,7 +245,8 @@ export default function Sidebar({
                     { id: 'Atasan_PNS', label: 'Atasan PNS', icon: UserCheck },
                     { id: 'Atasan_PPPK', label: 'Atasan PPPK', icon: UserPlus },
                     { id: 'Pemberi_Cuti', label: 'Pejabat Pemberi Cuti', icon: Building2 },
-                    { id: 'Master_KGB', label: 'Master Data KGB (PNS & PPPK)', icon: TrendingUp }
+                    { id: 'Master_KGB', label: 'Master Data KGB (PNS & PPPK)', icon: TrendingUp },
+                    { id: 'Penerima_Notif', label: 'Penerima Notifikasi Cuti', icon: BellRing }
                   ].map((m) => {
                     const Icon = m.icon
                     const isCurrent = activeTab === 'master' && activeCrudSheet === m.id

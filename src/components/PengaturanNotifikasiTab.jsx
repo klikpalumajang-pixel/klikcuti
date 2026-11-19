@@ -1,0 +1,1255 @@
+import React, { useState, useEffect, useMemo } from 'react'
+import {
+  BellRing,
+  Bell,
+  Smartphone,
+  Phone,
+  MessageSquare,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  X,
+  Search,
+  Plus,
+  Edit3,
+  Trash2,
+  RefreshCw,
+  ExternalLink,
+  Power,
+  ShieldCheck,
+  User,
+  Users,
+  Info,
+  Radio,
+  Clock,
+  Sparkles,
+  Zap,
+  Check
+} from 'lucide-react'
+import Swal from 'sweetalert2'
+import {
+  getPenerimaNotifikasi,
+  savePenerimaNotifikasi,
+  toggleStatusPenerimaNotifikasi,
+  deletePenerimaNotifikasi,
+  kirimUjiNotifikasi,
+  cekStatusFonnte,
+  getDaftarPegawai
+} from '../services/api'
+import { formatStrDate } from '../lib/utils'
+
+export default function PengaturanNotifikasiTab({ user, onNavigate }) {
+  const [penerimaList, setPenerimaList] = useState([])
+  const [pegawaiList, setPegawaiList] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [filterStatus, setFilterStatus] = useState('all') // 'all', 'active', 'inactive', 'semua_tipe', 'pns', 'pppk'
+
+  // State Status Fonnte Gateway
+  const [fonnteStatus, setFonnteStatus] = useState({
+    loading: true,
+    connected: false,
+    device: '-',
+    name: '-',
+    quota: '-',
+    expired: '-'
+  })
+
+  // State Modal Tambah / Edit
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalMode, setModalMode] = useState('pilih') // 'pilih' (dari pegawai) atau 'manual'
+  const [editingId, setEditingId] = useState(null)
+  const [formData, setFormData] = useState({
+    nip: '',
+    nama: '',
+    jabatan: '',
+    no_hp: '',
+    is_active: true,
+    tipe_notif: 'semua',
+    keterangan: ''
+  })
+  const [saving, setSaving] = useState(false)
+
+  // State Modal Uji Coba WA
+  const [isTestModalOpen, setIsTestModalOpen] = useState(false)
+  const [testTarget, setTestTarget] = useState(null)
+  const [testingWa, setTestingWa] = useState(false)
+  const [testResult, setTestResult] = useState(null)
+
+  // Muat data awal
+  const loadData = async () => {
+    setLoading(true)
+    try {
+      const [notifs, pegs] = await Promise.all([
+        getPenerimaNotifikasi(),
+        getDaftarPegawai()
+      ])
+      setPenerimaList(notifs)
+      setPegawaiList(pegs)
+    } catch (err) {
+      console.error('Error load data notifikasi:', err)
+      Swal.fire('Error', 'Gagal memuat data penerima notifikasi.', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Muat status Fonnte
+  const loadFonnteStatus = async () => {
+    setFonnteStatus(prev => ({ ...prev, loading: true }))
+    try {
+      const res = await cekStatusFonnte()
+      if (res && res.status === true) {
+        setFonnteStatus({
+          loading: false,
+          connected: res.device_status === 'connect',
+          device: res.device || '-',
+          name: res.name || '-',
+          quota: res.quota || '0',
+          expired: res.expired || '-'
+        })
+      } else {
+        setFonnteStatus({
+          loading: false,
+          connected: false,
+          device: res.device || '-',
+          name: res.name || '-',
+          quota: '-',
+          expired: '-'
+        })
+      }
+    } catch (err) {
+      setFonnteStatus({
+        loading: false,
+        connected: false,
+        device: '-',
+        name: '-',
+        quota: '-',
+        expired: '-'
+      })
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+    loadFonnteStatus()
+  }, [])
+
+  // Statistik KPI
+  const stats = useMemo(() => {
+    const total = penerimaList.length
+    const active = penerimaList.filter(p => p.is_active !== false).length
+    const inactive = total - active
+    const pnsCount = penerimaList.filter(p => p.tipe_notif === 'pns').length
+    const pppkCount = penerimaList.filter(p => p.tipe_notif === 'pppk').length
+    const allCount = penerimaList.filter(p => p.tipe_notif === 'semua').length
+    return { total, active, inactive, pnsCount, pppkCount, allCount }
+  }, [penerimaList])
+
+  // Data Terfilter
+  const filteredData = useMemo(() => {
+    return penerimaList.filter(item => {
+      const q = search.toLowerCase()
+      const matchSearch =
+        item.nama?.toLowerCase().includes(q) ||
+        item.jabatan?.toLowerCase().includes(q) ||
+        item.nip?.includes(q) ||
+        item.no_hp?.includes(q) ||
+        item.keterangan?.toLowerCase().includes(q)
+
+      if (!matchSearch) return false
+
+      if (filterStatus === 'all') return true
+      if (filterStatus === 'active') return item.is_active !== false
+      if (filterStatus === 'inactive') return item.is_active === false
+      if (filterStatus === 'pns') return item.tipe_notif === 'pns'
+      if (filterStatus === 'pppk') return item.tipe_notif === 'pppk'
+      if (filterStatus === 'semua_tipe') return item.tipe_notif === 'semua'
+
+      return true
+    })
+  }, [penerimaList, search, filterStatus])
+
+  // Handler Buka Modal Tambah
+  const handleOpenAdd = () => {
+    setEditingId(null)
+    setModalMode('pilih')
+    setFormData({
+      nip: '',
+      nama: '',
+      jabatan: '',
+      no_hp: '',
+      is_active: true,
+      tipe_notif: 'semua',
+      keterangan: ''
+    })
+    setIsModalOpen(true)
+  }
+
+  // Handler Buka Modal Edit
+  const handleOpenEdit = (item) => {
+    setEditingId(item.id)
+    setModalMode(item.nip ? 'pilih' : 'manual')
+    setFormData({
+      nip: item.nip || '',
+      nama: item.nama || '',
+      jabatan: item.jabatan || '',
+      no_hp: item.no_hp || '',
+      is_active: item.is_active !== false,
+      tipe_notif: item.tipe_notif || 'semua',
+      keterangan: item.keterangan === '-' ? '' : item.keterangan || ''
+    })
+    setIsModalOpen(true)
+  }
+
+  // Handler Pilih Pegawai dari Dropdown
+  const handleSelectPegawai = (e) => {
+    const selectedNip = e.target.value
+    if (!selectedNip) {
+      setFormData(prev => ({
+        ...prev,
+        nip: '',
+        nama: '',
+        jabatan: '',
+        no_hp: ''
+      }))
+      return
+    }
+
+    const peg = pegawaiList.find(p => p.nip === selectedNip)
+    if (peg) {
+      setFormData(prev => ({
+        ...prev,
+        nip: peg.nip,
+        nama: peg.nama_pegawai,
+        jabatan: peg.jabatan,
+        no_hp: peg.no_wa || prev.no_hp
+      }))
+    }
+  }
+
+  // Handler Simpan Penerima
+  const handleSave = async (e) => {
+    e.preventDefault()
+    if (!formData.nama.trim()) {
+      return Swal.fire('Perhatian', 'Nama penerima wajib diisi!', 'warning')
+    }
+    if (!formData.jabatan.trim()) {
+      return Swal.fire('Perhatian', 'Jabatan / peran wajib diisi!', 'warning')
+    }
+    if (!formData.no_hp.trim()) {
+      return Swal.fire('Perhatian', 'Nomor WhatsApp aktif wajib diisi!', 'warning')
+    }
+
+    setSaving(true)
+    try {
+      const payload = {
+        ...formData,
+        id: editingId || Date.now()
+      }
+      const res = await savePenerimaNotifikasi(payload)
+      if (res.success) {
+        setIsModalOpen(false)
+        Swal.fire({
+          title: 'Berhasil!',
+          text: res.message,
+          icon: 'success',
+          timer: 1600,
+          showConfirmButton: false
+        })
+        await loadData()
+      } else {
+        Swal.fire('Gagal', res.message || 'Terjadi kesalahan saat menyimpan.', 'error')
+      }
+    } catch (err) {
+      Swal.fire('Error', err.message, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Handler Toggle Status Aktif
+  const handleToggle = async (item) => {
+    const newStatus = !item.is_active
+    const res = await toggleStatusPenerimaNotifikasi(item.id, newStatus)
+    if (res.success) {
+      setPenerimaList(prev =>
+        prev.map(p => (p.id === item.id ? { ...p, is_active: newStatus } : p))
+      )
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: newStatus ? 'success' : 'info',
+        title: `${item.nama}: Notifikasi ${newStatus ? 'Diaktifkan' : 'Dinonaktifkan'}`,
+        showConfirmButton: false,
+        timer: 1800
+      })
+    } else {
+      Swal.fire('Gagal', res.message, 'error')
+    }
+  }
+
+  // Handler Hapus Penerima
+  const handleDelete = (item) => {
+    Swal.fire({
+      title: 'Hapus Penerima Notifikasi?',
+      text: `Apakah Anda yakin ingin menghapus ${item.nama} (${item.jabatan}) dari daftar penerima notifikasi pengajuan cuti?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#992B2B',
+      cancelButtonColor: '#6B7280',
+      confirmButtonText: 'Ya, Hapus!',
+      cancelButtonText: 'Batal'
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const res = await deletePenerimaNotifikasi(item.id)
+        if (res.success) {
+          Swal.fire({
+            title: 'Terhapus!',
+            text: res.message,
+            icon: 'success',
+            timer: 1500,
+            showConfirmButton: false
+          })
+          await loadData()
+        } else {
+          Swal.fire('Gagal', res.message, 'error')
+        }
+      }
+    })
+  }
+
+  // Handler Buka Modal Uji Coba WA
+  const handleOpenTest = (target = null) => {
+    const selected = target || penerimaList.find(p => p.is_active !== false) || penerimaList[0]
+    setTestTarget(selected || null)
+    setTestResult(null)
+    setIsTestModalOpen(true)
+  }
+
+  // Handler Eksekusi Uji Coba WA
+  const handleRunTest = async () => {
+    if (!testTarget || !testTarget.no_hp) {
+      return Swal.fire('Perhatian', 'Pilih penerima dengan nomor WhatsApp aktif terlebih dahulu.', 'warning')
+    }
+
+    setTestingWa(true)
+    setTestResult(null)
+    try {
+      const res = await kirimUjiNotifikasi(testTarget.no_hp, testTarget.nama)
+      setTestResult(res)
+      if (res.success) {
+        Swal.fire({
+          title: 'Notifikasi Terkirim!',
+          text: `Pesan uji coba berhasil dikirim via Fonnte Gateway ke ${testTarget.nama} (${res.noHp}).`,
+          icon: 'success'
+        })
+      } else {
+        Swal.fire({
+          title: 'Fonnte Gateway Offline / Terputus',
+          text: `Gagal mengirim via gateway otomatis. Anda dapat menggunakan tautan direct WhatsApp Web / App yang disediakan.`,
+          icon: 'warning'
+        })
+      }
+    } catch (err) {
+      Swal.fire('Error', err.message, 'error')
+    } finally {
+      setTestingWa(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto animate-fade-in pb-16">
+      {/* 1. HEADER BANNER PENGATURAN NOTIFIKASI */}
+      <div className="bg-gradient-to-r from-[#1A3B2B] via-[#244f3b] to-[#1A3B2B] text-white p-5 sm:p-6 md:p-8 rounded-3xl shadow-xl relative overflow-hidden border border-green-800/60">
+        <div className="absolute right-0 top-0 -mt-8 -mr-8 w-56 h-56 bg-orange-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute left-1/3 bottom-0 -mb-12 w-48 h-48 bg-emerald-400/10 rounded-full blur-2xl pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-orange-200 text-xs font-bold backdrop-blur-xs border border-white/15">
+              <BellRing className="w-3.5 h-3.5 text-orange-400" />
+              <span>Pengaturan Notifikasi Otomatis</span>
+              <span className="bg-emerald-500 text-stone-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+                WhatsApp Gateway
+              </span>
+            </div>
+
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white">
+              Penerima Notifikasi Pengajuan Cuti
+            </h1>
+
+            <p className="text-xs sm:text-sm text-green-100 max-w-2xl leading-relaxed">
+              Tentukan siapa saja pejabat, atasan, dan staf kepegawaian yang menerima notifikasi instan via{' '}
+              <strong>WhatsApp Gateway (Fonnte)</strong> dan <strong>WhatsApp Direct</strong> secara otomatis setiap kali ada pegawai mengajukan cuti.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="px-4 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#cf6a3b] text-white text-xs font-bold transition flex items-center gap-2 shadow-lg cursor-pointer active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Penerima</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleOpenTest()}
+              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition flex items-center gap-2 border border-white/15 cursor-pointer active:scale-95"
+            >
+              <Send className="w-3.5 h-3.5 text-emerald-300" />
+              <span className="hidden sm:inline">Uji Notifikasi</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                loadData()
+                loadFonnteStatus()
+              }}
+              disabled={loading}
+              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition border border-white/15 cursor-pointer active:scale-95"
+              title="Segarkan Data & Status Gateway"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. 4 KARTU STATISTIK & STATUS GATEWAY */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Card 1: Status Gateway Fonnte */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200 flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                Status Gateway WA
+              </span>
+              <div className="flex items-center gap-2 mt-1">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    fonnteStatus.connected ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+                  }`}
+                />
+                <span className="text-sm sm:text-base font-black text-gray-800">
+                  {fonnteStatus.loading ? (
+                    <span className="text-gray-400 text-xs">Memeriksa...</span>
+                  ) : fonnteStatus.connected ? (
+                    <span className="text-emerald-700">Terhubung</span>
+                  ) : (
+                    <span className="text-red-600">Terputus</span>
+                  )}
+                </span>
+              </div>
+            </div>
+            <div
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                fonnteStatus.connected
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-red-50 text-red-700'
+              }`}
+            >
+              <Smartphone className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-gray-500 flex items-center justify-between">
+            <span className="truncate">Perangkat: {fonnteStatus.device}</span>
+            <span className="font-bold text-[#B55A30] shrink-0">Sisa: {fonnteStatus.quota}</span>
+          </div>
+        </div>
+
+        {/* Card 2: Total Penerima */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200 flex flex-col justify-between">
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                Total Penerima
+              </span>
+              <span className="text-2xl sm:text-3xl font-black text-gray-800 mt-1 block">
+                {stats.total}
+              </span>
+            </div>
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-gray-500">
+            Pejabat & Pengelola Terdaftar
+          </div>
+        </div>
+
+        {/* Card 3: Penerima Aktif */}
+        <div
+          onClick={() => setFilterStatus(filterStatus === 'active' ? 'all' : 'active')}
+          className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs border cursor-pointer transition hover:border-emerald-300 flex flex-col justify-between ${
+            filterStatus === 'active' ? 'ring-2 ring-emerald-500 bg-emerald-50/20' : 'border-gray-200'
+          }`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider block">
+                Penerima Aktif
+              </span>
+              <span className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 block">
+                {stats.active}
+              </span>
+            </div>
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-emerald-600 font-medium">
+            Siap Menerima WA Otomatis
+          </div>
+        </div>
+
+        {/* Card 4: Penerima Nonaktif / Jeda */}
+        <div
+          onClick={() => setFilterStatus(filterStatus === 'inactive' ? 'all' : 'inactive')}
+          className={`bg-white p-4 sm:p-5 rounded-2xl shadow-xs border cursor-pointer transition hover:border-gray-400 flex flex-col justify-between ${
+            filterStatus === 'inactive' ? 'ring-2 ring-gray-400 bg-gray-50/50' : 'border-gray-200'
+          }`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                Dijeda / Nonaktif
+              </span>
+              <span className="text-2xl sm:text-3xl font-black text-gray-500 mt-1 block">
+                {stats.inactive}
+              </span>
+            </div>
+            <div className="w-10 h-10 rounded-2xl bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
+              <Power className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-gray-400">
+            Sementara Tidak Dikirim WA
+          </div>
+        </div>
+      </div>
+
+      {/* 3. TOOLBAR FILTER & PENCARIAN */}
+      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* Tab Filter */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFilterStatus('all')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                filterStatus === 'all'
+                  ? 'bg-[#1A3B2B] text-white shadow-xs'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              Semua ({stats.total})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterStatus('active')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                filterStatus === 'active'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Aktif ({stats.active})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterStatus('inactive')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                filterStatus === 'inactive'
+                  ? 'bg-gray-700 text-white shadow-xs'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>Nonaktif ({stats.inactive})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterStatus('pns')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                filterStatus === 'pns'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
+              }`}
+            >
+              <span>Khusus PNS ({stats.pnsCount})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFilterStatus('pppk')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                filterStatus === 'pppk'
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+              }`}
+            >
+              <span>Khusus PPPK ({stats.pppkCount})</span>
+            </button>
+          </div>
+
+          {/* Search Box */}
+          <div className="relative w-full md:w-72">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Cari nama, jabatan, WA, NIP..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-[#1A3B2B] focus:border-transparent"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. TABEL DAFTAR PENERIMA NOTIFIKASI */}
+      <div className="bg-white rounded-2xl shadow-xs border border-gray-200 overflow-hidden">
+        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <BellRing className="w-4 h-4 text-[#B55A30]" />
+            <h3 className="font-extrabold text-sm text-gray-800">
+              Daftar Penerima Notifikasi WhatsApp ({filteredData.length} Orang)
+            </h3>
+          </div>
+          <span className="text-[11px] text-gray-500">
+            Notifikasi dikirim saat ada pengajuan cuti baru
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="bg-gray-50/80 border-b border-gray-200 text-gray-600 font-extrabold uppercase tracking-wider text-[10px]">
+                <th className="py-3 px-3 text-center w-10">No</th>
+                <th className="py-3 px-3">Nama Penerima & NIP</th>
+                <th className="py-3 px-3">Jabatan / Peran</th>
+                <th className="py-3 px-3">Nomor WhatsApp</th>
+                <th className="py-3 px-3 text-center">Cakupan Pengajuan</th>
+                <th className="py-3 px-3 text-center">Status Notif</th>
+                <th className="py-3 px-3">Catatan / Keterangan</th>
+                <th className="py-3 px-3 text-center w-36">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-gray-700">
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="py-12 text-center text-gray-400">
+                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-gray-400" />
+                    <span>Memuat daftar penerima notifikasi...</span>
+                  </td>
+                </tr>
+              ) : filteredData.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="py-12 text-center text-gray-400">
+                    <div className="max-w-sm mx-auto space-y-2">
+                      <Bell className="w-8 h-8 text-gray-300 mx-auto" />
+                      <div className="font-bold text-gray-600">Tidak ada penerima ditemukan</div>
+                      <p className="text-[11px] text-gray-400">
+                        Tidak ada data yang cocok dengan kriteria pencarian atau filter yang dipilih.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredData.map((item, idx) => {
+                  const rawWa = (item.no_hp || '').replace(/\D/g, '')
+                  const waNumber = rawWa.startsWith('0') ? '62' + rawWa.slice(1) : (rawWa.startsWith('8') ? '62' + rawWa : rawWa)
+                  const waDirectLink = `https://api.whatsapp.com/send?phone=${waNumber}`
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className={`hover:bg-orange-50/30 transition ${
+                        item.is_active === false ? 'opacity-65 bg-gray-50/50' : ''
+                      }`}
+                    >
+                      <td className="py-3 px-3 text-center font-bold text-gray-400">{idx + 1}</td>
+
+                      {/* Nama & NIP */}
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${
+                              item.is_active !== false
+                                ? 'bg-[#1A3B2B] text-white'
+                                : 'bg-gray-300 text-gray-600'
+                            }`}
+                          >
+                            {(item.nama || 'P').charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="font-extrabold text-gray-800 flex items-center gap-1.5">
+                              <span>{item.nama}</span>
+                              {item.is_active !== false && (
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              )}
+                            </div>
+                            <div className="font-mono text-[10px] text-gray-400">
+                              {item.nip ? `NIP. ${item.nip}` : 'Penerima Kustom'}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Jabatan */}
+                      <td className="py-3 px-3 font-medium text-gray-700">
+                        {item.jabatan}
+                      </td>
+
+                      {/* Nomor WhatsApp */}
+                      <td className="py-3 px-3 font-mono font-bold text-xs">
+                        <a
+                          href={waDirectLink}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-700 hover:text-emerald-900 flex items-center gap-1.5 hover:underline"
+                          title="Buka Chat WhatsApp"
+                        >
+                          <Smartphone className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>{item.no_hp}</span>
+                          <ExternalLink className="w-3 h-3 text-gray-400 shrink-0" />
+                        </a>
+                      </td>
+
+                      {/* Cakupan Pengajuan */}
+                      <td className="py-3 px-3 text-center">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                            item.tipe_notif === 'pns'
+                              ? 'bg-blue-100 text-blue-800 border-blue-300'
+                              : item.tipe_notif === 'pppk'
+                              ? 'bg-amber-100 text-amber-800 border-amber-300'
+                              : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                          }`}
+                        >
+                          {item.tipe_notif === 'pns'
+                            ? 'Khusus PNS'
+                            : item.tipe_notif === 'pppk'
+                            ? 'Khusus PPPK'
+                            : 'Semua (PNS & PPPK)'}
+                        </span>
+                      </td>
+
+                      {/* Switch Status Aktif */}
+                      <td className="py-3 px-3 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(item)}
+                          className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+                            item.is_active !== false ? 'bg-emerald-600' : 'bg-gray-300'
+                          }`}
+                          title={`Klik untuk ${item.is_active !== false ? 'menonaktifkan' : 'mengaktifkan'}`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                              item.is_active !== false ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                        <div className="text-[9px] font-bold text-gray-400 mt-0.5">
+                          {item.is_active !== false ? 'Aktif' : 'Jeda'}
+                        </div>
+                      </td>
+
+                      {/* Keterangan */}
+                      <td className="py-3 px-3 text-gray-500 text-[11px] max-w-xs truncate">
+                        {item.keterangan || '-'}
+                      </td>
+
+                      {/* Aksi */}
+                      <td className="py-3 px-3 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTest(item)}
+                            className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition cursor-pointer active:scale-95"
+                            title="Kirim Pesan Uji Coba WA"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(item)}
+                            className="p-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#B55A30] transition cursor-pointer active:scale-95"
+                            title="Edit Data Penerima"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer active:scale-95"
+                            title="Hapus Penerima"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 5. PRATINJAU FORMAT PESAN NOTIFIKASI & ALUR KERJA */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Pratinjau WhatsApp Chat Bubble */}
+        <div className="bg-[#EFEAE2] rounded-3xl p-5 border border-amber-200/60 shadow-sm space-y-3">
+          <div className="flex items-center justify-between border-b border-black/10 pb-2.5">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-emerald-800" />
+              <span className="text-xs font-black text-gray-800">
+                Pratinjau Format Pesan Notifikasi WA
+              </span>
+            </div>
+            <span className="text-[10px] bg-emerald-700 text-white font-bold px-2 py-0.5 rounded-full">
+              Template Fonnte
+            </span>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-black/5 relative max-w-sm">
+            <div className="font-bold text-emerald-950 flex items-center gap-1">
+              <span>🔔</span>
+              <span>*NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*</span>
+            </div>
+            <div className="text-[11px] text-gray-500 italic">_Pengadilan Agama Lumajang_</div>
+
+            <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
+              <p>Assalamu'alaikum Wr. Wb.</p>
+              <p>Diberitahukan bahwa terdapat pengajuan permohonan cuti baru:</p>
+              <div className="bg-gray-50 p-2.5 rounded-xl border border-gray-100 font-mono text-[11px] space-y-0.5 text-gray-800">
+                <div>👤 <strong>*Atas Nama:*</strong> Budi Santoso, S.Kom.</div>
+                <div>🆔 <strong>*NIP:*</strong> 199001012022031005</div>
+                <div>📋 <strong>*Jenis Cuti:*</strong> Cuti Tahunan</div>
+                <div>⏳ <strong>*Lama Cuti:*</strong> 2 Hari Kerja</div>
+                <div>📅 <strong>*Pelaksanaan:*</strong> 20-11-2026 s/d 21-11-2026</div>
+              </div>
+              <p className="text-[11px] text-gray-600 pt-1">
+                Mohon berkenan untuk melakukan verifikasi pada aplikasi KlikCuti. Terima kasih.
+              </p>
+            </div>
+
+            <div className="text-right text-[9px] text-gray-400 pt-1">
+              {new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} ✓✓
+            </div>
+          </div>
+        </div>
+
+        {/* Alur Kerja Pengiriman Notifikasi */}
+        <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 border-b border-gray-100 pb-2.5">
+              <Zap className="w-4 h-4 text-[#B55A30]" />
+              <span className="text-xs font-black text-gray-800">
+                Cara Kerja Pengiriman Notifikasi KlikCuti
+              </span>
+            </div>
+
+            <div className="mt-3 space-y-2.5 text-xs text-gray-600">
+              <div className="flex items-start gap-2.5">
+                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                  1
+                </div>
+                <div>
+                  <strong className="text-gray-800">Pegawai Mengajukan Cuti:</strong> Pegawai atau admin mengisi formulir cuti lalu klik "Kirim Permohonan Cuti".
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                  2
+                </div>
+                <div>
+                  <strong className="text-gray-800">Penyaringan Penerima Aktif:</strong> Sistem mengambil daftar penerima dengan status <strong>Aktif</strong> sesuai jenis formulir pemohon (PNS atau PPPK).
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                  3
+                </div>
+                <div>
+                  <strong className="text-gray-800">Pengiriman Otomatis via Gateway:</strong> Sistem menembak Fonnte API untuk mengirim pesan ke seluruh WhatsApp penerima dalam hitungan detik.
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                  4
+                </div>
+                <div>
+                  <strong className="text-gray-800">Fallback Langsung (Anti Gagal):</strong> Jika gateway Fonnte terputus/habis kuota, sistem otomatis memunculkan tombol <strong>Direct WhatsApp</strong> agar notifikasi tetap terkirim langsung.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-orange-50 border border-orange-200 text-[11px] text-[#B55A30] flex items-center justify-between">
+            <span>Butuh mengubah akun Fonnte atau token API?</span>
+            <span className="font-bold font-mono">.env (VITE_FONNTE_TOKEN)</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 6. MODAL TAMBAH / EDIT PENERIMA NOTIFIKASI */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] flex flex-col">
+            <div className="flex justify-between items-center border-b pb-3 shrink-0">
+              <div className="flex items-center gap-2">
+                <BellRing className="w-5 h-5 text-[#B55A30]" />
+                <h3 className="text-base font-black text-gray-800">
+                  {editingId ? 'Edit Penerima Notifikasi' : 'Tambah Penerima Notifikasi Baru'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Pilihan Mode Input */}
+            <div className="flex rounded-xl bg-gray-100 p-1 shrink-0 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setModalMode('pilih')}
+                className={`flex-1 py-1.5 rounded-lg transition cursor-pointer ${
+                  modalMode === 'pilih'
+                    ? 'bg-white text-gray-800 shadow-xs'
+                    : 'text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                Pilih dari Pegawai PA Lumajang
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalMode('manual')}
+                className={`flex-1 py-1.5 rounded-lg transition cursor-pointer ${
+                  modalMode === 'manual'
+                    ? 'bg-white text-gray-800 shadow-xs'
+                    : 'text-gray-500 hover:text-gray-800'
+                }`}
+              >
+                Input Manual / Kustom
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="flex-1 overflow-y-auto custom-scrollbar space-y-3.5 pr-1 text-xs">
+              {/* Dropdown Pegawai jika Mode Pilih */}
+              {modalMode === 'pilih' && (
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    Pilih Pegawai dari Master Data *
+                  </label>
+                  <select
+                    value={formData.nip}
+                    onChange={handleSelectPegawai}
+                    className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs"
+                  >
+                    <option value="">-- Pilih Pegawai PA Lumajang --</option>
+                    {pegawaiList.map(p => (
+                      <option key={p.nip} value={p.nip}>
+                        {p.nama_pegawai} ({p.jabatan}) - {p.jenis_kepegawaian}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Nama Lengkap */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Nama Lengkap Penerima *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Abdul Kodir, S.Ag., M.M."
+                  value={formData.nama}
+                  onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs"
+                />
+              </div>
+
+              {/* Jabatan / Peran */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Jabatan / Peran Kepegawaian *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Sekretaris / Analis SDMA Ahli Muda"
+                  value={formData.jabatan}
+                  onChange={(e) => setFormData({ ...formData, jabatan: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs"
+                />
+              </div>
+
+              {/* NIP Pegawai (Opsional) */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  NIP Pegawai <span className="text-gray-400 font-normal">(Opsional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: 197303221998031004"
+                  value={formData.nip}
+                  onChange={(e) => setFormData({ ...formData, nip: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-mono"
+                />
+              </div>
+
+              {/* Nomor WhatsApp */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Nomor WhatsApp Aktif *
+                </label>
+                <div className="relative">
+                  <Smartphone className="w-4 h-4 text-emerald-600 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: 085232575331 atau 6285232575331"
+                    value={formData.no_hp}
+                    onChange={(e) => setFormData({ ...formData, no_hp: e.target.value })}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-mono font-bold text-gray-800"
+                  />
+                </div>
+                <span className="text-[10px] text-gray-400 mt-0.5 block">
+                  Format Indonesia: diawali 08... atau 628...
+                </span>
+              </div>
+
+              {/* Cakupan Notifikasi */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Cakupan Notifikasi Pengajuan Cuti *
+                </label>
+                <select
+                  value={formData.tipe_notif}
+                  onChange={(e) => setFormData({ ...formData, tipe_notif: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
+                >
+                  <option value="semua">Semua Pengajuan Cuti (PNS & PPPK)</option>
+                  <option value="pns">Khusus Pengajuan Cuti PNS Saja</option>
+                  <option value="pppk">Khusus Pengajuan Cuti PPPK Saja</option>
+                </select>
+              </div>
+
+              {/* Keterangan / Catatan */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Keterangan / Catatan Internal
+                </label>
+                <input
+                  type="text"
+                  placeholder="Contoh: Pejabat Verifikator Utama / Kasubag Kepegawaian"
+                  value={formData.keterangan}
+                  onChange={(e) => setFormData({ ...formData, keterangan: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs"
+                />
+              </div>
+
+              {/* Checkbox Status Aktif */}
+              <div className="bg-gray-50 p-3 rounded-2xl border border-gray-200 flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-gray-800 text-xs">Aktifkan Notifikasi WhatsApp</div>
+                  <div className="text-[10px] text-gray-500">
+                    Kirimkan notifikasi pesan WA otomatis saat permohonan cuti baru masuk
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={formData.is_active}
+                  onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                  className="w-5 h-5 rounded-md text-[#1A3B2B] focus:ring-[#B55A30] cursor-pointer"
+                />
+              </div>
+
+              {/* Tombol Simpan & Batal */}
+              <div className="flex gap-2 pt-3 shrink-0">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  <span>{editingId ? 'Simpan Perubahan' : 'Tambahkan Penerima'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-3 rounded-xl border border-gray-300 text-gray-600 font-bold text-xs hover:bg-gray-100 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 7. MODAL UJI COBA PENGIRIMAN NOTIFIKASI WA */}
+      {isTestModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-gray-100">
+            <div className="flex justify-between items-center border-b pb-3">
+              <div className="flex items-center gap-2">
+                <Send className="w-5 h-5 text-emerald-700" />
+                <h3 className="text-base font-black text-gray-800">
+                  Uji Coba Pengiriman Notifikasi WA
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTestModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Pilih Target Penerima Uji Coba:
+                </label>
+                <select
+                  value={testTarget?.id || ''}
+                  onChange={(e) => {
+                    const sel = penerimaList.find(p => String(p.id) === e.target.value)
+                    setTestTarget(sel || null)
+                    setTestResult(null)
+                  }}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
+                >
+                  {penerimaList.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama} ({p.jabatan}) - {p.no_hp} {p.is_active === false ? '(Nonaktif)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {testTarget && (
+                <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 space-y-1.5">
+                  <div className="font-bold text-gray-800 flex items-center justify-between">
+                    <span>{testTarget.nama}</span>
+                    <span className="text-[10px] font-mono text-emerald-700 font-black">
+                      {testTarget.no_hp}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-gray-500">{testTarget.jabatan}</div>
+                </div>
+              )}
+
+              {/* Status Hasil Tes */}
+              {testResult && (
+                <div
+                  className={`p-3.5 rounded-2xl border text-xs space-y-1.5 ${
+                    testResult.success
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                      : 'bg-amber-50 border-amber-300 text-amber-900'
+                  }`}
+                >
+                  <div className="font-extrabold flex items-center gap-1.5">
+                    {testResult.success ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                        <span>Fonnte Gateway Berhasil Mengirim Pesan!</span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="w-4 h-4 text-amber-700" />
+                        <span>Fonnte Gateway Belum Tersambung</span>
+                      </>
+                    )}
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    {testResult.success
+                      ? `Pesan uji telah dikirim ke WhatsApp ${testResult.noHp}. Silakan periksa ponsel penerima.`
+                      : `Gateway otomatis tidak tersambung. Anda dapat menggunakan tautan langsung di bawah untuk membuka WhatsApp Web/Direct.`}
+                  </p>
+
+                  <a
+                    href={testResult.waUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition shadow-xs mt-1"
+                  >
+                    <span>📲 Buka via WhatsApp Direct</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+
+              <div className="pt-2 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleRunTest}
+                  disabled={testingWa}
+                  className="w-full bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  {testingWa ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin text-emerald-300" />
+                      <span>Mengirim Notifikasi Uji Coba...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Kirim Uji Coba via Fonnte Gateway</span>
+                    </>
+                  )}
+                </button>
+
+                {testTarget && (
+                  <a
+                    href={`https://api.whatsapp.com/send?phone=${(testTarget.no_hp || '').replace(/\D/g, '')}&text=${encodeURIComponent(
+                      `🔔 *UJI COBA NOTIFIKASI WHATSAPP (KlikCuti)*\n` +
+                      `_Pengadilan Agama Lumajang_\n\n` +
+                      `Halo *${testTarget.nama}*,\n` +
+                      `Ini adalah pesan uji coba dari sistem *KlikCuti Pengadilan Agama Lumajang*.\n` +
+                      `Nomor Anda terdaftar sebagai *Penerima Notifikasi Cuti*.\n\n` +
+                      `📅 Waktu: ${new Date().toLocaleString('id-ID')}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs transition text-center flex items-center justify-center gap-1.5 shadow-xs"
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span>Tes via WhatsApp Langsung (Direct Link)</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

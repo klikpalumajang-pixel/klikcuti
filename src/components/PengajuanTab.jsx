@@ -20,7 +20,8 @@ import {
   hitungLamaCuti,
   getOptionsPersetujuan,
   submitPengajuanCuti,
-  getInfoCuti
+  getInfoCuti,
+  getPenerimaNotifikasi
 } from '../services/api'
 import { cleanNip, toInputDate, formatStrDate } from '../lib/utils'
 
@@ -56,6 +57,7 @@ export default function PengajuanTab({ user, onNavigate }) {
   const [listAtasanPNS, setListAtasanPNS] = useState([])
   const [listAtasanPPPK, setListAtasanPPPK] = useState([])
   const [listPejabat, setListPejabat] = useState([])
+  const [daftarPenerimaNotif, setDaftarPenerimaNotif] = useState([])
 
   const [namaAtasan, setNamaAtasan] = useState('')
   const [nipAtasan, setNipAtasan] = useState('')
@@ -66,15 +68,19 @@ export default function PengajuanTab({ user, onNavigate }) {
   const [isLoadingPegawai, setIsLoadingPegawai] = useState(false)
   const [suksesDialog, setSuksesDialog] = useState(null)
 
-  // 1. Muat opsi Atasan & Pejabat saat mount
+  // 1. Muat opsi Atasan, Pejabat & Penerima Notifikasi saat mount
   useEffect(() => {
     let isMounted = true
     const loadOptions = async () => {
-      const opts = await getOptionsPersetujuan()
+      const [opts, notifs] = await Promise.all([
+        getOptionsPersetujuan(),
+        getPenerimaNotifikasi()
+      ])
       if (isMounted) {
         setListAtasanPNS(opts.atasanPNS || [])
         setListAtasanPPPK(opts.atasanPPPK || [])
         setListPejabat(opts.pejabat || [])
+        setDaftarPenerimaNotif((notifs || []).filter(p => p.is_active !== false))
       }
     }
     loadOptions()
@@ -657,7 +663,16 @@ export default function PengajuanTab({ user, onNavigate }) {
                 <span>Kirim Permohonan Cuti & Notifikasi WA</span>
               </div>
               <span className="text-[11px] font-normal text-green-200 text-center">
-                Notifikasi otomatis ke Sekretaris (085232575331) & Analis SDMA (085755866177)
+                {daftarPenerimaNotif.length > 0 ? (
+                  <span>
+                    Notifikasi otomatis ke:{' '}
+                    {daftarPenerimaNotif
+                      .map(p => `${p.jabatan} (${p.no_hp || p.noHp})`)
+                      .join(' & ')}
+                  </span>
+                ) : (
+                  <span>Notifikasi otomatis ke Pejabat Verifikator SDM PA Lumajang</span>
+                )}
               </span>
             </>
           )}

@@ -12,6 +12,7 @@ import AdminPersetujuan from './components/AdminPersetujuan'
 import AdminCetak from './components/AdminCetak'
 import AdminMasterCrud from './components/AdminMasterCrud'
 import AdminRekapitulasi from './components/AdminRekapitulasi'
+import PengaturanNotifikasiTab from './components/PengaturanNotifikasiTab'
 import ProfilTab from './components/ProfilTab'
 import KgbTab from './components/KgbTab'
 import LoginView from './components/LoginView'
@@ -259,8 +260,12 @@ export default function App() {
               <AdminMasterCrud user={user} initialSheet={activeCrudSheet} onDataChange={refreshKuota} />
             )}
 
+            {user?.role === 'admin' && activeTab === 'notifikasi' && (
+              <PengaturanNotifikasiTab user={user} onNavigate={handleSelectTab} />
+            )}
+
             {/* JIKA PEGAWAI MENCOBA MEMBUKA TAB ADMIN */}
-            {user?.role !== 'admin' && ['persetujuan', 'cetak', 'master', 'rekapitulasi'].includes(activeTab) && (
+            {user?.role !== 'admin' && ['persetujuan', 'cetak', 'master', 'rekapitulasi', 'notifikasi'].includes(activeTab) && (
               <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-red-200 text-center max-w-md mx-auto my-12 animate-fade-in">
                 <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                   <ShieldAlert className="w-8 h-8" />

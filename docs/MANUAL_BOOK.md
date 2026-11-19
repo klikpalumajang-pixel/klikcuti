@@ -558,6 +558,13 @@ Tabel basis data penyimpanan riwayat dan jadwal Kenaikan Gaji Berkala (KGB) apar
 
 ---
 
+### 11.11 Master Penerima Notifikasi Pengajuan Cuti (WhatsApp Gateway)
+Tabel basis data pengaturan kontak pejabat dan staf yang berhak menerima notifikasi pesan otomatis (Fonnte API & WhatsApp Direct) saat permohonan cuti baru masuk.
+- **Data Utama**: ID, NIP, Nama Penerima, Jabatan/Peran, Nomor WhatsApp Aktif, Status Aktif, Cakupan Pengajuan (Semua, Khusus PNS, Khusus PPPK), dan Catatan Keterangan.
+- **Pengaturan Cepat**: Administrator dapat mengaktifkan/menonaktifkan (jeda) penerima, menambah penerima dari master pegawai PA Lumajang atau kustom, serta melakukan pengujian kirim pesan (*Test WA*).
+
+---
+
 ## BAB XII: PANEL ADMINISTRATOR — REKAPITULASI CUTI BULANAN, TAHUNAN, & SISA CUTI AKHIR DESEMBER
 
 Modul **Rekapitulasi Cuti** merupakan fitur eksekutif yang didesain khusus bagi pimpinan, Kepala Sub Bagian Kepegawaian & Ortala, serta Analis SDM Aparatur Pengadilan Agama Lumajang untuk memantau tren permohonan cuti, memastikan akuntabilitas jam kerja aparatur, serta menetapkan posisi sisa hak cuti tahunan pada penutupan tahun anggaran (Desember) sesuai ketentuan **Peraturan Badan Kepegawaian Negara (BKN) Nomor 24 Tahun 2017**.
@@ -714,6 +721,9 @@ Pengisian formulir di smartphone sangat ringkas, dilengkapi pemilih tanggal rama
 
 **T: Apakah formulir cuti yang dicetak dari KlikCuti sudah sah tanpa tanda tangan basah?**  
 *J: Ya. Formulir cetak KlikCuti telah mengadopsi 4 QR Code Tanda Tangan Elektronik (TTE) resmi standar BKN dan Mahkamah Agung RI yang memuat identitas digital otentik pemohon, atasan, petugas, dan pimpinan instansi.*
+
+**T: Bagaimana cara mengatur siapa saja pejabat atau staf yang menerima notifikasi pengajuan cuti pegawai?**  
+*J: Administrator dapat membuka menu "Pengaturan Notifikasi" pada bilah navigasi Panel Admin (ikon lonceng berlabel "WA"). Di menu ini, admin dapat melihat status gateway Fonnte (koneksi & sisa kuota), mengaktifkan/menonaktifkan (toggle switch) penerima secara langsung, menambah penerima baru dari master pegawai maupun kontak kustom, serta melakukan uji coba pengiriman pesan WhatsApp (Test WA).*
 
 **T: Siapa yang dapat saya hubungi bila mengalami kendala teknis sistem?**  
 *J: Silakan menghubungi Sub Bagian Kepegawaian, Organisasi dan Tata Laksana Pengadilan Agama Lumajang atau Tim Pengembang IT bangQo-2026.*

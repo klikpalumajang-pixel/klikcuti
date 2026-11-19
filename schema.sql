@@ -128,8 +128,8 @@ CREATE TABLE IF NOT EXISTS public.pemberi_cuti (
     nip VARCHAR(30) NOT NULL
 );
 
--- 11. TABEL MASTER KGB (Kenaikan Gaji Berkala PNS - Format Tanggal Indonesia: DD-MM-YYYY)
--- Dasar Hukum: PP No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024
+-- 11. TABEL MASTER KGB (Kenaikan Gaji Berkala PNS & PPPK - Format Tanggal Indonesia: DD-MM-YYYY)
+-- Dasar Hukum: PP No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024 (PNS) & PermenPAN-RB No. 7 Tahun 2023 (PPPK)
 CREATE TABLE IF NOT EXISTS public.master_kgb (
     nip VARCHAR(30) PRIMARY KEY REFERENCES public.pegawai(nip) ON UPDATE CASCADE ON DELETE CASCADE,
     nama_pegawai VARCHAR(255) NOT NULL,
@@ -138,7 +138,21 @@ CREATE TABLE IF NOT EXISTS public.master_kgb (
     tgl_kgb_terakhir VARCHAR(20) NOT NULL,      -- Format Indonesia: DD-MM-YYYY (contoh: 03-01-2025)
     tgl_kgb_berikutnya VARCHAR(20) NOT NULL,    -- Format Indonesia: DD-MM-YYYY (contoh: 03-01-2027)
     no_sk_terakhir VARCHAR(100) DEFAULT '-',
-    keterangan TEXT DEFAULT 'KGB PNS berkala 2 tahun sekali',
+    keterangan TEXT DEFAULT 'KGB berkala 2 tahun sekali',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 12. TABEL PENERIMA NOTIFIKASI PENGAJUAN CUTI (WhatsApp Gateway & Direct)
+CREATE TABLE IF NOT EXISTS public.penerima_notifikasi (
+    id BIGSERIAL PRIMARY KEY,
+    nip VARCHAR(30),
+    nama VARCHAR(255) NOT NULL,
+    jabatan VARCHAR(255) NOT NULL,
+    no_hp VARCHAR(30) NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    tipe_notif VARCHAR(50) DEFAULT 'semua', -- 'semua', 'pns', 'pppk'
+    keterangan TEXT DEFAULT '-',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

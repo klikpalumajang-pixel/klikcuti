@@ -106,6 +106,40 @@ const INITIAL_PEMBERI_CUTI = [
   { id: 2, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
 ]
 
+// Penerima Notifikasi Pengajuan Cuti (WhatsApp Fonnte & Direct)
+const INITIAL_PENERIMA_NOTIFIKASI = [
+  {
+    id: 1,
+    nip: '197303221998031004',
+    nama: 'Abdul Kodir, S.Ag., M.M.',
+    jabatan: 'Sekretaris',
+    no_hp: '085232575331',
+    is_active: true,
+    tipe_notif: 'semua',
+    keterangan: 'Pejabat Verifikator / Sekretaris PA Lumajang'
+  },
+  {
+    id: 2,
+    nip: '199411262019032008',
+    nama: 'Nindyra Ayu Sagita, S.Sos.',
+    jabatan: 'Analis SDM Aparatur Ahli Muda',
+    no_hp: '085755866177',
+    is_active: true,
+    tipe_notif: 'semua',
+    keterangan: 'Pengelola Kepegawaian & Verifikator Cuti'
+  },
+  {
+    id: 3,
+    nip: '197011061994032004',
+    nama: 'Mas Khabibah Nur, S.H.',
+    jabatan: 'Kasubag Kepegawaian, Organisasi & Tata Laksana',
+    no_hp: '081233205097',
+    is_active: true,
+    tipe_notif: 'semua',
+    keterangan: 'Kasubag Kepegawaian & Ortala PA Lumajang'
+  }
+]
+
 // Master Data Kenaikan Gaji Berkala (KGB) PNS & PPPK (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
 const INITIAL_MASTER_KGB = [
   {
@@ -707,6 +741,7 @@ function initLocalDb() {
     } catch {}
   }
   if (!localStorage.getItem('klikcuti_pengajuan_cuti')) setLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  if (!localStorage.getItem('klikcuti_penerima_notifikasi')) setLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
 }
 
 initLocalDb()
@@ -1068,7 +1103,7 @@ export async function getDaftarPegawai() {
     try {
       const { data, error } = await supabase
         .from('pegawai')
-        .select('nip, nama_pegawai, jenis_kepegawaian, jabatan')
+        .select('nip, nama_pegawai, jenis_kepegawaian, jabatan, no_wa')
         .order('nama_pegawai', { ascending: true })
       if (!error && data && data.length > 0) return data
     } catch (e) {
@@ -1080,7 +1115,8 @@ export async function getDaftarPegawai() {
     nip: p.nip,
     nama_pegawai: p.nama_pegawai,
     jenis_kepegawaian: p.jenis_kepegawaian,
-    jabatan: p.jabatan
+    jabatan: p.jabatan,
+    no_wa: p.no_wa || ''
   }))
 }
 
@@ -1201,48 +1237,207 @@ export async function getOptionsPersetujuan() {
 }
 
 // ============================================================================
-// NOTIFIKASI WA UNTUK PEJABAT SDM
+// PENGATURAN PENERIMA NOTIFIKASI PENGAJUAN CUTI (WHATSAPP GATEWAY)
 // ============================================================================
-export async function getKontakPejabatSDM() {
-  let pegList = []
+
+/**
+ * Mengambil seluruh daftar penerima notifikasi pengajuan cuti.
+ * Mengutamakan data dari Supabase table 'penerima_notifikasi' jika ada,
+ * dengan fallback otomatis ke localStorage (INITIAL_PENERIMA_NOTIFIKASI).
+ */
+export async function getPenerimaNotifikasi() {
+  let list = []
   if (isSupabaseConfigured()) {
     try {
-      const { data } = await supabase.from('pegawai').select('*').neq('status', 'Non Aktif')
-      if (data && data.length > 0) pegList = data
-    } catch (e) {
-      console.error(e)
+      const { data, error } = await supabase
+        .from('penerima_notifikasi')
+        .select('*')
+        .order('id', { ascending: true })
+
+      if (!error && data && data.length > 0) {
+        list = data
+      } else {
+        list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
+      }
+    } catch {
+      list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
     }
   } else {
-    pegList = getLocal('pegawai', [])
+    list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
   }
 
-  const penerima = []
-  for (const peg of pegList) {
-    const jab = (peg.jabatan || '').toLowerCase()
-    const rawWa = (peg.no_wa || peg.hp || peg.telepon || '').toString().trim()
-    const cleanWa = rawWa.replace(/\D/g, '')
-    const formatWa = cleanWa.startsWith('0') ? '62' + cleanWa.slice(1) : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
+  // Normalisasi data
+  return list.map(item => ({
+    id: item.id || Date.now(),
+    nip: item.nip || '',
+    nama: item.nama || item.nama_pegawai || '',
+    jabatan: item.jabatan || '',
+    no_hp: item.no_hp || item.noHp || '',
+    is_active: item.is_active !== false,
+    tipe_notif: item.tipe_notif || 'semua',
+    keterangan: item.keterangan || '-'
+  }))
+}
 
-    if (!formatWa || formatWa.length < 9) continue
+/**
+ * Menyimpan / memperbarui data penerima notifikasi pengajuan cuti.
+ */
+export async function savePenerimaNotifikasi(data) {
+  const currentList = await getPenerimaNotifikasi()
+  const item = {
+    id: data.id ? Number(data.id) : Date.now(),
+    nip: cleanNip(data.nip || ''),
+    nama: (data.nama || data.nama_pegawai || '').trim(),
+    jabatan: (data.jabatan || '').trim(),
+    no_hp: (data.no_hp || data.noHp || '').toString().trim(),
+    is_active: data.is_active !== false,
+    tipe_notif: data.tipe_notif || 'semua',
+    keterangan: data.keterangan || '-',
+    updated_at: new Date().toISOString()
+  }
 
-    if (jab === 'sekretaris' || (jab.startsWith('sekretaris') && !jab.includes('sub bagian'))) {
-      penerima.push({ jabatan: 'Sekretaris', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
-    } else if (jab.includes('analis sumber daya manusia') || jab.includes('analis sdm')) {
-      penerima.push({ jabatan: 'Analis SDMA Ahli Muda', nama: peg.nama_pegawai || peg.nama, noHp: formatWa })
+  // Simpan ke local storage
+  const idx = currentList.findIndex(p => String(p.id) === String(item.id))
+  let newList
+  if (idx >= 0) {
+    newList = [...currentList]
+    newList[idx] = { ...newList[idx], ...item }
+  } else {
+    newList = [...currentList, item]
+  }
+  setLocal('penerima_notifikasi', newList)
+
+  // Simpan ke Supabase jika tabel tersedia
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('penerima_notifikasi').upsert(item, { onConflict: 'id' })
+    } catch (e) {
+      console.warn('Supabase penerima_notifikasi upsert exception:', e)
     }
   }
 
-  // Pejabat default resmi PA Lumajang (Sekretaris & Analis SDMA)
-  const defaultSekretaris = { jabatan: 'Sekretaris', nama: 'Abdul Kodir, S.Ag., M.M.', noHp: '6285232575331' }
-  const defaultAnalis = { jabatan: 'Analis SDMA Ahli Muda', nama: 'Nindyra Ayu Sagita, S.Sos.', noHp: '6285755866177' }
+  return { success: true, message: 'Data penerima notifikasi berhasil disimpan!', data: item }
+}
 
-  const hasSekretaris = penerima.some(p => p.jabatan === 'Sekretaris')
-  const hasAnalis = penerima.some(p => p.jabatan === 'Analis SDMA Ahli Muda')
+/**
+ * Mengubah status aktif/nonaktif penerima notifikasi pengajuan cuti secara instan.
+ */
+export async function toggleStatusPenerimaNotifikasi(id, isActive) {
+  const currentList = await getPenerimaNotifikasi()
+  const idx = currentList.findIndex(p => String(p.id) === String(id))
+  if (idx >= 0) {
+    currentList[idx].is_active = isActive
+    setLocal('penerima_notifikasi', currentList)
 
-  if (!hasSekretaris) penerima.unshift(defaultSekretaris)
-  if (!hasAnalis) penerima.push(defaultAnalis)
+    if (isSupabaseConfigured()) {
+      try {
+        await supabase.from('penerima_notifikasi').update({ is_active: isActive }).eq('id', id)
+      } catch (e) {
+        console.warn('Supabase toggle error:', e)
+      }
+    }
+    return { success: true, message: `Penerima notifikasi berhasil ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.` }
+  }
+  return { success: false, message: 'Penerima notifikasi tidak ditemukan.' }
+}
 
-  return penerima
+/**
+ * Menghapus penerima notifikasi pengajuan cuti.
+ */
+export async function deletePenerimaNotifikasi(id) {
+  const currentList = await getPenerimaNotifikasi()
+  const newList = currentList.filter(p => String(p.id) !== String(id))
+  setLocal('penerima_notifikasi', newList)
+
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('penerima_notifikasi').delete().eq('id', id)
+    } catch (e) {
+      console.warn('Supabase delete error:', e)
+    }
+  }
+
+  return { success: true, message: 'Penerima notifikasi berhasil dihapus!' }
+}
+
+/**
+ * Melakukan uji coba pengiriman pesan notifikasi WhatsApp (Fonnte & Direct).
+ */
+export async function kirimUjiNotifikasi(noHp, namaPenerima) {
+  if (!noHp) return { success: false, message: 'Nomor WhatsApp belum valid' }
+
+  const cleanWa = noHp.replace(/\D/g, '')
+  const formatWa = cleanWa.startsWith('0')
+    ? '62' + cleanWa.slice(1)
+    : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
+
+  const pesanUji =
+    `🔔 *UJI COBA NOTIFIKASI WHATSAPP (KlikCuti)*\n` +
+    `_Pengadilan Agama Lumajang_\n\n` +
+    `Assalamu'alaikum Wr. Wb.\n` +
+    `Halo *${namaPenerima || 'Bapak/Ibu'}*,\n\n` +
+    `Ini adalah pesan uji coba dari sistem *KlikCuti Pengadilan Agama Lumajang*.\n` +
+    `Nomor WhatsApp Anda terdaftar sebagai *Penerima Notifikasi Pengajuan Cuti Pegawai*.\n\n` +
+    `📅 *Waktu Uji:* ${new Date().toLocaleString('id-ID')}\n` +
+    `✅ *Status Sistem:* Notifikasi Otomatis Terhubung & Aktif\n\n` +
+    `Terima kasih.`
+
+  // Coba kirim via Fonnte
+  const resFonnte = await kirimPesanFonnte(formatWa, pesanUji)
+  const waUrl = `https://api.whatsapp.com/send?phone=${formatWa}&text=${encodeURIComponent(pesanUji)}`
+
+  return {
+    success: resFonnte.success,
+    fonnteResult: resFonnte,
+    waUrl,
+    pesanUji,
+    noHp: formatWa
+  }
+}
+
+/**
+ * Mengambil daftar kontak pejabat & staf yang berhak menerima notifikasi WA.
+ * Disaring dari konfigurasi penerima_notifikasi (hanya yang statusnya is_active === true).
+ * Mendukung filter tipe_notif: 'semua', 'pns', atau 'pppk'.
+ */
+export async function getKontakPejabatSDM(formulir = 'PNS') {
+  const allPenerima = await getPenerimaNotifikasi()
+  const fUpper = (formulir || 'PNS').toUpperCase()
+
+  const activeList = allPenerima.filter(p => {
+    if (p.is_active === false) return false
+    const tipe = (p.tipe_notif || 'semua').toLowerCase()
+    if (tipe === 'semua') return true
+    if (tipe === 'pns' && fUpper === 'PNS') return true
+    if (tipe === 'pppk' && fUpper === 'PPPK') return true
+    return false
+  })
+
+  const hasil = activeList.map(p => {
+    const rawWa = (p.no_hp || p.noHp || '').toString().trim()
+    const cleanWa = rawWa.replace(/\D/g, '')
+    const formatWa = cleanWa.startsWith('0')
+      ? '62' + cleanWa.slice(1)
+      : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
+
+    return {
+      id: p.id,
+      jabatan: p.jabatan || 'Pejabat Verifikator',
+      nama: p.nama || p.nama_pegawai || 'Pejabat',
+      noHp: formatWa,
+      nip: p.nip || ''
+    }
+  }).filter(p => p.noHp && p.noHp.length >= 9)
+
+  // Fallback pengaman jika seluruh penerima dinonaktifkan / kosong
+  if (hasil.length === 0) {
+    return [
+      { jabatan: 'Sekretaris', nama: 'Abdul Kodir, S.Ag., M.M.', noHp: '6285232575331' },
+      { jabatan: 'Analis SDMA Ahli Muda', nama: 'Nindyra Ayu Sagita, S.Sos.', noHp: '6285755866177' }
+    ]
+  }
+
+  return hasil
 }
 
 // ============================================================================
@@ -1382,7 +1577,7 @@ export async function submitPengajuanCuti(payload) {
   }
 
   // Siapkan data pesan WhatsApp
-  const penerimaWa = await getKontakPejabatSDM()
+  const penerimaWa = await getKontakPejabatSDM(payload.form)
   const pesanWa =
     `🔔 *NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*\n` +
     `_Pengadilan Agama Lumajang_\n\n` +
@@ -1869,7 +2064,8 @@ const SHEET_TO_TABLE_MAP = {
   Atasan_PNS: 'atasan_pns',
   Atasan_PPPK: 'atasan_pppk',
   Pemberi_Cuti: 'pemberi_cuti',
-  Master_KGB: 'master_kgb'
+  Master_KGB: 'master_kgb',
+  Penerima_Notif: 'penerima_notifikasi'
 }
 
 export async function getCrudData(sheetName) {
@@ -1947,6 +2143,20 @@ export async function getCrudData(sheetName) {
         r.keterangan || '-'
       ]
     })
+  } else if (sheetName === 'Penerima_Notif') {
+    headers = ['ID', 'NIP', 'Nama', 'Jabatan', 'No_WhatsApp', 'Status_Aktif', 'Tipe_Notifikasi', 'Keterangan']
+    const notifs = await getPenerimaNotifikasi()
+    formattedData = notifs.map(r => [
+      r.id,
+      r.nip || '-',
+      r.nama,
+      r.jabatan,
+      r.no_hp,
+      r.is_active ? 'Aktif' : 'Nonaktif',
+      r.tipe_notif || 'semua',
+      r.keterangan || '-'
+    ])
+    return { headers, data: formattedData, raw: notifs }
   } else {
     headers = Object.keys(rawData[0] || {})
     formattedData = rawData.map(r => Object.values(r))
@@ -2028,6 +2238,16 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
     item.no_sk_terakhir = rowArray[7] || rowArray[5] || '-'
     item.keterangan = rowArray[8] || rowArray[6] || '-'
     item.updated_at = new Date().toISOString()
+  } else if (sheetName === 'Penerima_Notif') {
+    item.id = rowArray[0] ? Number(rowArray[0]) : Date.now()
+    item.nip = cleanNip(rowArray[1] || '')
+    item.nama = rowArray[2] || 'Pejabat'
+    item.jabatan = rowArray[3] || 'Verifikator'
+    item.no_hp = (rowArray[4] || '').toString()
+    item.is_active = String(rowArray[5]).toLowerCase() !== 'nonaktif'
+    item.tipe_notif = rowArray[6] || 'semua'
+    item.keterangan = rowArray[7] || '-'
+    return await savePenerimaNotifikasi(item)
   }
 
   if (isSupabaseConfigured()) {
