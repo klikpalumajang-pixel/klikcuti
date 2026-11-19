@@ -1,5 +1,5 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase'
-import { cleanNip, hashPassword, formatStrDate, parseDate, hitungMasaKerja } from '../lib/utils'
+import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
+import { cleanNip, hashPassword, formatStrDate, parseDate, hitungMasaKerja } from '../lib/utils.js'
 
 // ============================================================================
 // INITIAL SEED DATA UNTUK LOCAL STORAGE FALLBACK (JIKA SUPABASE BELUM DIISI)
@@ -1254,8 +1254,13 @@ export async function getPenerimaNotifikasi() {
         .select('*')
         .order('id', { ascending: true })
 
-      if (!error && data && data.length > 0) {
-        list = data
+      if (!error && Array.isArray(data)) {
+        if (data.length > 0) {
+          list = data
+        } else {
+          const localData = getLocal('penerima_notifikasi', null)
+          list = localData !== null ? localData : INITIAL_PENERIMA_NOTIFIKASI
+        }
       } else {
         list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
       }
@@ -1443,7 +1448,7 @@ export async function getKontakPejabatSDM(formulir = 'PNS') {
 // ============================================================================
 // WHATSAPP GATEWAY (FONNTE API)
 // ============================================================================
-const FONNTE_TOKEN = import.meta.env.VITE_FONNTE_TOKEN || '18Tk5JjYXQxCpeGBuDZT'
+const FONNTE_TOKEN = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FONNTE_TOKEN) || (typeof process !== 'undefined' && process.env?.VITE_FONNTE_TOKEN) || '18Tk5JjYXQxCpeGBuDZT'
 
 export async function cekStatusFonnte() {
   if (!FONNTE_TOKEN) return { status: false, reason: 'Token Fonnte belum disetel' }
@@ -2239,14 +2244,26 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
     item.keterangan = rowArray[8] || rowArray[6] || '-'
     item.updated_at = new Date().toISOString()
   } else if (sheetName === 'Penerima_Notif') {
-    item.id = rowArray[0] ? Number(rowArray[0]) : Date.now()
+    const notifs = await getPenerimaNotifikasi()
+    const existing = (isEdit && rowIndex >= 0 && notifs[rowIndex]) ? notifs[rowIndex] : null
+
+    let idVal = Date.now()
+    if (rowArray[0] && !isNaN(Number(rowArray[0])) && Number(rowArray[0]) > 0) {
+      idVal = Number(rowArray[0])
+    } else if (existing?.id) {
+      idVal = existing.id
+    }
+
+    item.id = idVal
     item.nip = cleanNip(rowArray[1] || '')
-    item.nama = rowArray[2] || 'Pejabat'
-    item.jabatan = rowArray[3] || 'Verifikator'
-    item.no_hp = (rowArray[4] || '').toString()
-    item.is_active = String(rowArray[5]).toLowerCase() !== 'nonaktif'
-    item.tipe_notif = rowArray[6] || 'semua'
-    item.keterangan = rowArray[7] || '-'
+    item.nama = (rowArray[2] || '').trim() || (existing?.nama || 'Pejabat')
+    item.jabatan = (rowArray[3] || '').trim() || (existing?.jabatan || 'Verifikator')
+    item.no_hp = (rowArray[4] || '').toString().trim()
+    const rawStatus = String(rowArray[5] || '').toLowerCase().trim()
+    item.is_active = rawStatus !== 'nonaktif' && rawStatus !== 'false' && rawStatus !== '0'
+    const rawTipe = (rowArray[6] || 'semua').toLowerCase().trim()
+    item.tipe_notif = ['pns', 'pppk'].includes(rawTipe) ? rawTipe : 'semua'
+    item.keterangan = (rowArray[7] || '').trim() || '-'
     return await savePenerimaNotifikasi(item)
   }
 
@@ -2293,12 +2310,28 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
   return { success: true, message: 'Data berhasil disimpan!' }
 }
 
-export async function deleteCrudData(sheetName, rowIndex) {
+export async function deleteCrudData(sheetName, rowIndex, targetIdentifier = null) {
+  if (sheetName === 'Penerima_Notif') {
+    const notifs = await getPenerimaNotifikasi()
+    let found = null
+    if (targetIdentifier !== null && targetIdentifier !== undefined && String(targetIdentifier).trim() !== '') {
+      found = notifs.find(n => String(n.id) === String(targetIdentifier) || String(n.nip) === String(targetIdentifier))
+    }
+    if (!found && rowIndex !== undefined && rowIndex !== null && rowIndex >= 0 && rowIndex < notifs.length) {
+      found = notifs[rowIndex]
+    }
+    if (found) {
+      return await deletePenerimaNotifikasi(found.id)
+    }
+    return { success: false, message: 'Data penerima notifikasi tidak ditemukan.' }
+  }
+
   const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
 
   if (isSupabaseConfigured()) {
     try {
-      const { data } = await supabase.from(tableName).select('*')
+      const { data, error } = await supabase.from(tableName).select('*')
+      if (error) throw error
       if (data && rowIndex < data.length) {
         const row = data[rowIndex]
         if (row.id) {
@@ -2310,10 +2343,16 @@ export async function deleteCrudData(sheetName, rowIndex) {
         } else if (row.tanggal_libur) {
           await supabase.from(tableName).delete().eq('tanggal_libur', row.tanggal_libur)
         }
+        // Update local storage cache juga agar sinkron
+        const localList = getLocal(tableName, [])
+        if (rowIndex >= 0 && rowIndex < localList.length) {
+          localList.splice(rowIndex, 1)
+          setLocal(tableName, localList)
+        }
         return { success: true, message: 'Data berhasil dihapus dari Supabase!' }
       }
     } catch (err) {
-      return { success: false, message: err.message }
+      console.warn(`Supabase delete error on ${tableName}, trying local fallback:`, err.message)
     }
   }
 

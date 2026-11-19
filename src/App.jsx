@@ -257,7 +257,12 @@ export default function App() {
             )}
 
             {user?.role === 'admin' && activeTab === 'master' && (
-              <AdminMasterCrud user={user} initialSheet={activeCrudSheet} onDataChange={refreshKuota} />
+              <AdminMasterCrud
+                user={user}
+                initialSheet={activeCrudSheet}
+                onDataChange={refreshKuota}
+                onNavigate={handleSelectTab}
+              />
             )}
 
             {user?.role === 'admin' && activeTab === 'notifikasi' && (

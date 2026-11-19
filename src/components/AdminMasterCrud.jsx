@@ -8,19 +8,30 @@ import {
   Search,
   X,
   ExternalLink,
-  Table as TableIcon
+  Table as TableIcon,
+  BellRing,
+  UserCheck,
+  Phone,
+  Power
 } from 'lucide-react'
 import Swal from 'sweetalert2'
-import { getCrudData, saveCrudData, deleteCrudData, hitungKGBBerikutnya } from '../services/api'
+import {
+  getCrudData,
+  saveCrudData,
+  deleteCrudData,
+  hitungKGBBerikutnya,
+  getDaftarPegawai,
+  toggleStatusPenerimaNotifikasi
+} from '../services/api'
 import { formatStrDate } from '../lib/utils'
 
-export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataChange }) {
+export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataChange, onNavigate }) {
   if (user && user.role !== 'admin') {
     return (
       <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
         <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
         <p className="text-sm text-gray-600">
-          Kelola 9 Master Data hanya dapat diakses oleh Administrator Sistem.
+          Kelola 11 Master Data hanya dapat diakses oleh Administrator Sistem.
         </p>
       </div>
     )
@@ -31,6 +42,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
   const [dataList, setDataList] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [pegawaiList, setPegawaiList] = useState([])
 
   // State Modal Form
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -51,6 +63,19 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
     { id: 'Penerima_Notif', label: '🔔 Penerima Notifikasi Cuti' }
   ]
 
+  // Sinkronisasi jika initialSheet berubah dari menu luar
+  useEffect(() => {
+    if (initialSheet) {
+      setCurrentSheet(initialSheet)
+      setSearch('')
+    }
+  }, [initialSheet])
+
+  // Muat daftar pegawai untuk kemudahan auto-fill
+  useEffect(() => {
+    getDaftarPegawai().then((data) => setPegawaiList(data || []))
+  }, [])
+
   const loadTableData = async (sheetName) => {
     setLoading(true)
     const res = await getCrudData(sheetName)
@@ -70,7 +95,18 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
       const origIndex = dataList.findIndex((r) => String(r[0]) === String(targetRow[0]))
       setEditIndex(origIndex >= 0 ? origIndex : 0)
     } else {
-      setFormData(new Array(headers.length).fill(''))
+      const initialForm = new Array(headers.length).fill('')
+      if (currentSheet === 'Penerima_Notif') {
+        const idIdx = headers.indexOf('ID')
+        const statusIdx = headers.indexOf('Status_Aktif')
+        const tipeIdx = headers.indexOf('Tipe_Notifikasi')
+        const ketIdx = headers.indexOf('Keterangan')
+        if (idIdx >= 0) initialForm[idIdx] = ''
+        if (statusIdx >= 0) initialForm[statusIdx] = 'Aktif'
+        if (tipeIdx >= 0) initialForm[tipeIdx] = 'semua'
+        if (ketIdx >= 0) initialForm[ketIdx] = '-'
+      }
+      setFormData(initialForm)
       setEditIndex(-1)
     }
     setIsModalOpen(true)
@@ -96,9 +132,11 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
     const origIndex = dataList.findIndex((r) => String(r[0]) === String(targetRow[0]))
     if (origIndex < 0) return
 
+    const labelName = currentSheet === 'Penerima_Notif' ? targetRow[2] : (targetRow[1] || targetRow[0])
+
     Swal.fire({
       title: 'Hapus Baris Data?',
-      text: 'Data yang dihapus tidak dapat dikembalikan.',
+      text: `Data "${labelName}" akan dihapus secara permanen.`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#dc2626',
@@ -107,7 +145,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
     }).then(async (result) => {
       if (result.isConfirmed) {
         setLoading(true)
-        const res = await deleteCrudData(currentSheet, origIndex)
+        const res = await deleteCrudData(currentSheet, origIndex, targetRow[0])
         setLoading(false)
         if (res.success) {
           Swal.fire('Terhapus!', res.message, 'success')
@@ -118,6 +156,30 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
         }
       }
     })
+  }
+
+  // Toggle instan status aktif/nonaktif penerima notifikasi
+  const handleTogglePenerima = async (row) => {
+    const id = row[0]
+    const currentStatus = row[5] === 'Aktif'
+    const newStatus = !currentStatus
+    setLoading(true)
+    const res = await toggleStatusPenerimaNotifikasi(id, newStatus)
+    setLoading(false)
+    if (res.success) {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: newStatus ? 'success' : 'info',
+        title: `${row[2] || 'Penerima'}: Notifikasi ${newStatus ? 'Diaktifkan' : 'Dinonaktifkan'}`,
+        showConfirmButton: false,
+        timer: 1600
+      })
+      await loadTableData(currentSheet)
+      if (onDataChange) onDataChange()
+    } else {
+      Swal.fire('Gagal!', res.message, 'error')
+    }
   }
 
   // Filter Data
@@ -134,6 +196,35 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
 
   return (
     <div className="space-y-4 max-w-6xl mx-auto animate-fade-in">
+      {/* Banner Khusus untuk Penerima_Notif */}
+      {currentSheet === 'Penerima_Notif' && (
+        <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 p-4 rounded-2xl border border-orange-200/90 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#B55A30] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <BellRing className="w-5 h-5 text-orange-200 animate-pulse" />
+            </div>
+            <div>
+              <h4 className="font-bold text-xs text-gray-900">
+                Kelola Penerima Notifikasi WhatsApp Cuti
+              </h4>
+              <p className="text-[11px] text-gray-600">
+                Pejabat atau staf di daftar ini akan menerima pesan notifikasi WhatsApp otomatis saat pegawai mengajukan cuti.
+              </p>
+            </div>
+          </div>
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('notifikasi')}
+              className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] active:scale-95 text-white font-bold text-xs shadow-xs transition cursor-pointer"
+            >
+              <span>Buka Panel Khusus (WA)</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Selector Tabel Master */}
       <div className="bg-white p-4 md:p-5 rounded-2xl shadow-xs border border-gray-100 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
         <div className="flex-1">
@@ -160,7 +251,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
           <button
             type="button"
             onClick={() => loadTableData(currentSheet)}
-            className="p-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 active:scale-95 transition"
+            className="p-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 active:scale-95 transition cursor-pointer"
             title="Segarkan Data"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -255,6 +346,88 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                       const strCell = cell !== undefined && cell !== null ? String(cell) : ''
                       const isBarcodeLink = headers[cIdx] === 'Link_Barcode_TTD' && strCell.startsWith('http')
 
+                      // Render khusus untuk Penerima Notifikasi
+                      if (currentSheet === 'Penerima_Notif') {
+                        if (headers[cIdx] === 'Status_Aktif') {
+                          const isAktif = strCell === 'Aktif'
+                          return (
+                            <td key={cIdx} className="px-3 py-2 border-r border-gray-100 font-medium">
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePenerima(row)}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black transition cursor-pointer active:scale-95 shadow-2xs ${
+                                  isAktif
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                                    : 'bg-gray-100 text-gray-600 border border-gray-300 hover:bg-gray-200'
+                                }`}
+                                title="Klik untuk mengubah status aktif / nonaktif secara instan"
+                              >
+                                <span
+                                  className={`w-2 h-2 rounded-full ${
+                                    isAktif ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'
+                                  }`}
+                                />
+                                <span>{strCell}</span>
+                              </button>
+                            </td>
+                          )
+                        }
+
+                        if (headers[cIdx] === 'Tipe_Notifikasi') {
+                          return (
+                            <td key={cIdx} className="px-3 py-2 border-r border-gray-100 font-medium">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                  strCell === 'semua'
+                                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                                    : strCell === 'pns'
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                    : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                }`}
+                              >
+                                {strCell === 'semua'
+                                  ? 'Semua (PNS & PPPK)'
+                                  : strCell === 'pns'
+                                  ? 'Khusus PNS'
+                                  : 'Khusus PPPK'}
+                              </span>
+                            </td>
+                          )
+                        }
+
+                        if (headers[cIdx] === 'No_WhatsApp') {
+                          const cleanWa = strCell.replace(/\D/g, '').replace(/^0/, '62')
+                          return (
+                            <td key={cIdx} className="px-3 py-2 border-r border-gray-100 font-medium">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono text-xs">{strCell}</span>
+                                {strCell && strCell !== '-' && (
+                                  <a
+                                    href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+                                      'Halo Bapak/Ibu, ini adalah pesan uji verifikasi penerima notifikasi KlikCuti PA Lumajang.'
+                                    )}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="p-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                                    title="Uji Kirim Chat WA"
+                                  >
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+                          )
+                        }
+
+                        if (headers[cIdx] === 'ID') {
+                          return (
+                            <td key={cIdx} className="px-3 py-2 border-r border-gray-100 font-mono text-gray-400 text-[10px]">
+                              {strCell}
+                            </td>
+                          )
+                        }
+                      }
+
                       return (
                         <td key={cIdx} className="px-3 py-2 border-r border-gray-100 font-medium">
                           {isBarcodeLink ? (
@@ -294,16 +467,135 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400"
+                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-1 text-xs">
+              {/* Selector Cepat dari Pegawai jika sheet Penerima_Notif */}
+              {currentSheet === 'Penerima_Notif' && (
+                <div className="bg-orange-50/70 p-3 rounded-2xl border border-orange-200 mb-3 space-y-1.5">
+                  <label className="block text-[11px] font-black text-gray-700">
+                    ⚡ Pilih Pegawai PA Lumajang (Otomatis Mengisi Form):
+                  </label>
+                  <select
+                    onChange={(e) => {
+                      const selectedNip = e.target.value
+                      if (!selectedNip) return
+                      const peg = pegawaiList.find((p) => p.nip === selectedNip)
+                      if (peg) {
+                        const next = [...formData]
+                        const nipIdx = headers.indexOf('NIP')
+                        const namaIdx = headers.indexOf('Nama')
+                        const jabIdx = headers.indexOf('Jabatan')
+                        const waIdx = headers.indexOf('No_WhatsApp')
+                        if (nipIdx >= 0) next[nipIdx] = peg.nip
+                        if (namaIdx >= 0) next[namaIdx] = peg.nama_pegawai
+                        if (jabIdx >= 0) next[jabIdx] = peg.jabatan
+                        if (waIdx >= 0) next[waIdx] = peg.no_wa || ''
+                        setFormData(next)
+                      }
+                    }}
+                    defaultValue=""
+                    className="w-full p-2.5 rounded-xl border border-orange-300 bg-white font-bold text-xs text-gray-800 focus:ring-2 focus:ring-[#B55A30]"
+                  >
+                    <option value="">-- Pilih dari Daftar Pegawai --</option>
+                    {pegawaiList.map((p) => (
+                      <option key={p.nip} value={p.nip}>
+                        {p.nama_pegawai} ({p.jabatan}) - {p.jenis_kepegawaian || 'Pegawai'}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[10px] text-gray-500">
+                    Pilih nama pegawai untuk otomatis mengisi NIP, Nama, Jabatan, dan No WA, atau ketik langsung di bawah.
+                  </p>
+                </div>
+              )}
+
               {headers.slice(0, editableColCount).map((h, i) => {
                 // Sembunyikan kolom status terhitung pada Master_KGB
                 if (currentSheet === 'Master_KGB' && h === 'Status_KGB') return null
+
+                // ID Penerima Notifikasi otomatis
+                if (currentSheet === 'Penerima_Notif' && h === 'ID') {
+                  return (
+                    <div key={i} className="bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+                      <label className="block text-[10px] font-black text-gray-500 uppercase">ID Sistem</label>
+                      <p className="font-mono text-xs text-gray-600 font-bold">
+                        {formData[i] || '(Otomatis di-generate sistem)'}
+                      </p>
+                    </div>
+                  )
+                }
+
+                // Dropdown Status Aktif untuk Penerima Notifikasi
+                if (currentSheet === 'Penerima_Notif' && h === 'Status_Aktif') {
+                  return (
+                    <div key={i}>
+                      <label className="block font-bold text-gray-700 mb-1">Status Penerimaan Notifikasi</label>
+                      <select
+                        value={formData[i] || 'Aktif'}
+                        onChange={(e) => {
+                          const next = [...formData]
+                          next[i] = e.target.value
+                          setFormData(next)
+                        }}
+                        className="w-full p-2.5 rounded-xl border border-gray-300 bg-white font-bold text-xs text-gray-800 focus:ring-2 focus:ring-[#B55A30]"
+                      >
+                        <option value="Aktif">🟢 Aktif (Menerima Pesan Notifikasi)</option>
+                        <option value="Nonaktif">⚪ Nonaktif (Tidak Menerima Notifikasi)</option>
+                      </select>
+                    </div>
+                  )
+                }
+
+                // Dropdown Tipe Notifikasi
+                if (currentSheet === 'Penerima_Notif' && h === 'Tipe_Notifikasi') {
+                  return (
+                    <div key={i}>
+                      <label className="block font-bold text-gray-700 mb-1">Tipe Pengajuan yang Diterima</label>
+                      <select
+                        value={(formData[i] || 'semua').toLowerCase()}
+                        onChange={(e) => {
+                          const next = [...formData]
+                          next[i] = e.target.value
+                          setFormData(next)
+                        }}
+                        className="w-full p-2.5 rounded-xl border border-gray-300 bg-white font-bold text-xs text-gray-800 focus:ring-2 focus:ring-[#B55A30]"
+                      >
+                        <option value="semua">🌐 Semua Pengajuan (PNS & PPPK)</option>
+                        <option value="pns">🧑‍💼 Khusus Pengajuan Pegawai PNS</option>
+                        <option value="pppk">🤝 Khusus Pengajuan Pegawai PPPK</option>
+                      </select>
+                    </div>
+                  )
+                }
+
+                // Input Nomor WhatsApp
+                if (currentSheet === 'Penerima_Notif' && h === 'No_WhatsApp') {
+                  return (
+                    <div key={i}>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block font-bold text-gray-700">{h}</label>
+                        <span className="text-[10px] text-gray-400">Format: 08xx atau 628xx</span>
+                      </div>
+                      <input
+                        type="tel"
+                        value={formData[i] !== undefined && formData[i] !== null ? formData[i] : ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          const next = [...formData]
+                          next[i] = val
+                          setFormData(next)
+                        }}
+                        placeholder="Contoh: 081234567890"
+                        className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-mono focus:ring-2 focus:ring-[#B55A30]"
+                      />
+                    </div>
+                  )
+                }
 
                 // Kolom Tgl_KGB_Berikutnya otomatis dihitung
                 const isAutoKgb = currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Berikutnya'
