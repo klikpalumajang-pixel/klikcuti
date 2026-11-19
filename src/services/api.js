@@ -1944,12 +1944,17 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
 
   const statusExpl =
     sBaruLower === 'disetujui'
-      ? 'Permohonan cuti Anda telah DISETUJUI oleh Pejabat Berwenang. Formulir cuti resmi beserta TTE digital sudah dapat diunduh atau dicetak melalui aplikasi KlikCuti.'
+      ? 'Permohonan cuti Anda telah DISETUJUI oleh Pejabat Berwenang dan formulir cuti telah ditandatangani secara digital.'
       : sBaruLower.includes('perubahan')
       ? 'Terdapat PERUBAHAN pada permohonan cuti Anda. Silakan membuka aplikasi KlikCuti untuk memeriksa rincian perubahan yang diberikan.'
       : sBaruLower.includes('tangguh')
       ? 'Permohonan cuti Anda DITANGGUHKAN sementara. Silakan berkoordinasi lebih lanjut dengan Atasan Langsung atau Kepegawaian.'
       : 'Mohon maaf, permohonan cuti Anda TIDAK DISETUJUI. Silakan cek catatan pertimbangan pada aplikasi KlikCuti.'
+
+  const penutupInstruksi =
+    sBaruLower === 'disetujui'
+      ? 'Silakan cek surat cuti anda pada Aplikasi SIKEP menu Cuti & Izin.\nTerima kasih.'
+      : 'Silakan akses portal *KlikCuti PA Lumajang* untuk mengecek riwayat lengkap atau berkoordinasi dengan Kepegawaian.\nTerima kasih.'
 
   const jenisStr = cutiData.jenis_cuti || cutiData.jenis || 'Tahunan'
   const lamaStr = cutiData.lama_cuti || cutiData.lama || 1
@@ -1970,8 +1975,7 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
     `📄 *Nomor Surat:* ${noSurat || '-'}\n` +
     `💬 *Catatan / Pertimbangan:* ${catatan || '-'}\n\n` +
     `ℹ️ *Keterangan:* ${statusExpl}\n\n` +
-    `Silakan akses portal *KlikCuti PA Lumajang* untuk mengecek riwayat lengkap atau mengunduh formulir cuti Anda.\n` +
-    `Terima kasih.`
+    `${penutupInstruksi}`
 
   let fonnteResult = { success: false, reason: 'Nomor WhatsApp belum terdaftar' }
   if (targetPhone && targetPhone.trim() !== '') {
