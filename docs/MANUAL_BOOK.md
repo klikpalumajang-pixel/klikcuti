@@ -549,17 +549,7 @@ Daftar pimpinan tertinggi instansi yang berwenang menetapkan dan menandatangani 
 
 ---
 
-### 11.10 Master Arsip Data KGB Pegawai (PNS & PPPK)
-Tabel basis data penyimpanan riwayat dan jadwal Kenaikan Gaji Berkala (KGB) aparatur Pengadilan Agama Lumajang untuk keperluan rekonsiliasi berkas internal kepegawaian.
-- **Cakupan Pegawai**: Mencakup seluruh aparatur sipil negara di lingkungan Pengadilan Agama Lumajang, terdiri dari **23 Pegawai Negeri Sipil (PNS)** dan **12 Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)** (Total 35 data aparatur).
-- **Dasar Regulasi**:
-  - **PNS**: Peraturan Pemerintah (PP) No. 7 Tahun 1977 jo. PP No. 5 Tahun 2024 (Siklus 2 tahun sekali).
-  - **PPPK**: Peraturan Menteri PAN-RB No. 7 Tahun 2023 tentang Kenaikan Gaji Berkala dan Kenaikan Gaji Istimewa bagi Pegawai Pemerintah dengan Perjanjian Kerja (Siklus 2 tahun sekali berdasarkan TMT pengangkatan dan evaluasi kinerja).
-- **Fitur Otomatis**: Kolom *Tgl_KGB_Berikutnya* dihitung otomatis +2 tahun dari *Tgl_KGB_Terakhir* dengan status jatuh tempo dinamis.
-
----
-
-### 11.11 Master Penerima Notifikasi Pengajuan Cuti (WhatsApp Gateway)
+### 11.10 Master Penerima Notifikasi Pengajuan Cuti (WhatsApp Gateway)
 Tabel basis data pengaturan kontak pejabat dan staf yang berhak menerima notifikasi pesan otomatis (Fonnte API & WhatsApp Direct) saat permohonan cuti baru masuk.
 - **Data Utama**: ID, NIP, Nama Penerima, Jabatan/Peran, Nomor WhatsApp Aktif, Status Aktif, Cakupan Pengajuan (Semua, Khusus PNS, Khusus PPPK), dan Catatan Keterangan.
 - **Pengaturan Cepat**: Administrator dapat mengaktifkan/menonaktifkan (jeda) penerima, menambah penerima dari master pegawai PA Lumajang atau kustom, serta melakukan pengujian kirim pesan (*Test WA*).
@@ -717,8 +707,8 @@ Pengisian formulir di smartphone sangat ringkas, dilengkapi pemilih tanggal rama
 **T: Mengapa antarmuka login dan header aplikasi kini bernuansa Terracotta dan Forest Green dengan logo baru?**  
 *J: KlikCuti Versi 2.0 menerapkan harmonisasi warna resmi peradilan: warna Terracotta (#B55A30) yang hangat dan modern pada banner utama dan tombol aksi, dipadukan dengan Forest Green (#1A3B2B) yang mencerminkan keteguhan dan wibawa aparatur Mahkamah Agung RI, disempurnakan dengan logo 3D resmi KlikCuti.*
 
-**T: Di mana letak menu Kenaikan Gaji Berkala (KGB)?**  
-*J: Menu Kenaikan Gaji Berkala pada navigasi pegawai telah ditiadakan agar aplikasi fokus 100% pada efisiensi layanan permohonan dan tata kelola cuti kepegawaian. Data arsip KGB tetap tersimpan aman di basis data administrator (Master KGB) untuk keperluan rekonsiliasi kepegawaian internal.*
+**T: Di mana letak menu Kenaikan Gaji Berkala (KGB) dan Master Data KGB?**  
+*J: Menu Kenaikan Gaji Berkala dan Master Data KGB telah dipindahkan/ditiadakan dari KlikCuti agar aplikasi fokus 100% pada efisiensi layanan permohonan dan tata kelola cuti kepegawaian.*
 
 **T: Apakah formulir cuti yang dicetak dari KlikCuti sudah sah tanpa tanda tangan basah?**  
 *J: Ya. Formulir cetak KlikCuti telah mengadopsi 4 QR Code Tanda Tangan Elektronik (TTE) resmi standar BKN dan Mahkamah Agung RI yang memuat identitas digital otentik pemohon, atasan, petugas, dan pimpinan instansi.*

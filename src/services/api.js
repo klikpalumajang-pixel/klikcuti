@@ -2210,7 +2210,6 @@ const SHEET_TO_TABLE_MAP = {
   Atasan_PNS: 'atasan_pns',
   Atasan_PPPK: 'atasan_pppk',
   Pemberi_Cuti: 'pemberi_cuti',
-  Master_KGB: 'master_kgb',
   Penerima_Notif: 'penerima_notifikasi'
 }
 
@@ -2271,24 +2270,6 @@ export async function getCrudData(sheetName) {
   } else if (['Atasan_PNS', 'Atasan_PPPK', 'Pemberi_Cuti'].includes(sheetName)) {
     headers = ['Nama_Pegawai', 'NIP']
     formattedData = rawData.map(r => [r.nama_pegawai, r.nip])
-  } else if (sheetName === 'Master_KGB') {
-    headers = ['NIP', 'Nama_Pegawai', 'Jabatan', 'Golongan', 'Tgl_KGB_Terakhir', 'Tgl_KGB_Berikutnya', 'Status_KGB', 'No_SK_Terakhir', 'Keterangan']
-    formattedData = rawData.map(r => {
-      const tglTerakhir = formatStrDate(r.tgl_kgb_terakhir)
-      const nextKgb = hitungKGBBerikutnya(tglTerakhir) || (r.tgl_kgb_berikutnya ? formatStrDate(r.tgl_kgb_berikutnya) : '-')
-      const st = hitungStatusKGB(nextKgb)
-      return [
-        r.nip,
-        r.nama_pegawai,
-        r.jabatan,
-        r.golongan || '-',
-        tglTerakhir,
-        nextKgb,
-        st.label,
-        r.no_sk_terakhir || '-',
-        r.keterangan || '-'
-      ]
-    })
   } else if (sheetName === 'Penerima_Notif') {
     headers = ['ID', 'NIP', 'Nama', 'Jabatan', 'No_WhatsApp', 'Status_Aktif', 'Tipe_Notifikasi', 'Keterangan']
     const notifs = await getPenerimaNotifikasi()
@@ -2374,16 +2355,6 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
   } else if (['Atasan_PNS', 'Atasan_PPPK', 'Pemberi_Cuti'].includes(sheetName)) {
     item.nama_pegawai = rowArray[0]
     item.nip = cleanNip(rowArray[1])
-  } else if (sheetName === 'Master_KGB') {
-    item.nip = cleanNip(rowArray[0])
-    item.nama_pegawai = rowArray[1] || '-'
-    item.jabatan = rowArray[2] || 'Pegawai'
-    item.golongan = rowArray[3] || '-'
-    item.tgl_kgb_terakhir = formatStrDate(rowArray[4])
-    item.tgl_kgb_berikutnya = hitungKGBBerikutnya(item.tgl_kgb_terakhir)
-    item.no_sk_terakhir = rowArray[7] || rowArray[5] || '-'
-    item.keterangan = rowArray[8] || rowArray[6] || '-'
-    item.updated_at = new Date().toISOString()
   } else if (sheetName === 'Penerima_Notif') {
     const notifs = await getPenerimaNotifikasi()
     const existing = (isEdit && rowIndex >= 0 && notifs[rowIndex]) ? notifs[rowIndex] : null
@@ -2414,7 +2385,7 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
       if (sheetName === 'Users') {
         if (!item.password) delete item.password
         sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'username' })
-      } else if (['Pegawai', 'Masa_Kerja', 'Master_Cuti', 'Master_KGB'].includes(sheetName)) {
+      } else if (['Pegawai', 'Masa_Kerja', 'Master_Cuti'].includes(sheetName)) {
         sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'nip' })
       } else if (sheetName === 'Master_Libur') {
         sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'tanggal_libur' })
