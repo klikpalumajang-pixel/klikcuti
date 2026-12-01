@@ -277,7 +277,7 @@ export default function App() {
                 </div>
                 <h2 className="text-xl font-black text-gray-800 mb-2">Akses Terbatas</h2>
                 <p className="text-xs sm:text-sm text-gray-600 mb-6 leading-relaxed">
-                  Anda masuk sebagai <strong>Pegawai ({user?.username})</strong>. Menu Panel Admin, Verifikasi & Persetujuan, Rekapitulasi Cuti, serta Kelola 9 Master Data hanya dapat diakses oleh Administrator Sistem.
+                  Anda masuk sebagai <strong>Pegawai ({user?.username})</strong>. Menu Panel Admin, Verifikasi & Persetujuan, Rekapitulasi Cuti, serta Kelola 10 Master Data hanya dapat diakses oleh Administrator Sistem.
                 </p>
                 <button
                   type="button"

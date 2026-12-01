@@ -20,7 +20,6 @@ import {
   getCrudData,
   saveCrudData,
   deleteCrudData,
-  hitungKGBBerikutnya,
   getDaftarPegawai,
   toggleStatusPenerimaNotifikasi
 } from '../services/api'
@@ -32,13 +31,15 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
       <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
         <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
         <p className="text-sm text-gray-600">
-          Kelola 11 Master Data hanya dapat diakses oleh Administrator Sistem.
+          Kelola 10 Master Data hanya dapat diakses oleh Administrator Sistem.
         </p>
       </div>
     )
   }
 
-  const [currentSheet, setCurrentSheet] = useState(initialSheet)
+  const [currentSheet, setCurrentSheet] = useState(
+    initialSheet === 'Master_KGB' ? 'Users' : initialSheet
+  )
   const [headers, setHeaders] = useState([])
   const [dataList, setDataList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -60,14 +61,13 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
     { id: 'Atasan_PNS', label: '👤 Master Atasan PNS' },
     { id: 'Atasan_PPPK', label: '👥 Master Atasan PPPK' },
     { id: 'Pemberi_Cuti', label: '🏢 Master Pejabat Pemberi Cuti' },
-    { id: 'Master_KGB', label: '📈 Master Data KGB (PNS & PPPK)' },
     { id: 'Penerima_Notif', label: '🔔 Penerima Notifikasi Cuti' }
   ]
 
   // Sinkronisasi jika initialSheet berubah dari menu luar
   useEffect(() => {
     if (initialSheet) {
-      setCurrentSheet(initialSheet)
+      setCurrentSheet(initialSheet === 'Master_KGB' ? 'Users' : initialSheet)
       setSearch('')
     }
   }, [initialSheet])
@@ -524,9 +524,6 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
               )}
 
               {headers.slice(0, editableColCount).map((h, i) => {
-                // Sembunyikan kolom status terhitung pada Master_KGB
-                if (currentSheet === 'Master_KGB' && h === 'Status_KGB') return null
-
                 // ID Penerima Notifikasi otomatis
                 if (currentSheet === 'Penerima_Notif' && h === 'ID') {
                   return (
@@ -606,43 +603,22 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                   )
                 }
 
-                // Kolom Tgl_KGB_Berikutnya otomatis dihitung
-                const isAutoKgb = currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Berikutnya'
-
                 return (
                   <div key={i}>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block font-bold text-gray-700">{h}</label>
-                      {isAutoKgb && (
-                        <span className="text-[10px] text-[#B55A30] font-bold">Otomatis (+2 Thn DD-MM-YYYY)</span>
-                      )}
-                      {currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Terakhir' && (
-                        <span className="text-[10px] text-gray-400">Format: DD-MM-YYYY</span>
-                      )}
                     </div>
                     <input
                       type="text"
-                      readOnly={isAutoKgb}
                       value={formData[i] !== undefined && formData[i] !== null ? formData[i] : ''}
                       onChange={(e) => {
                         const val = e.target.value
                         const next = [...formData]
                         next[i] = val
-                        // Jika mengedit Tgl_KGB_Terakhir, sinkronkan otomatis Tgl_KGB_Berikutnya
-                        if (currentSheet === 'Master_KGB' && h === 'Tgl_KGB_Terakhir') {
-                          const nextIdx = headers.indexOf('Tgl_KGB_Berikutnya')
-                          if (nextIdx >= 0) {
-                            next[nextIdx] = hitungKGBBerikutnya(val) || ''
-                          }
-                        }
                         setFormData(next)
                       }}
                       placeholder={`Masukkan ${h}...`}
-                      className={`w-full p-2.5 rounded-xl border text-xs focus:ring-2 focus:ring-[#B55A30] ${
-                        isAutoKgb
-                          ? 'bg-gray-100 text-gray-600 font-bold border-gray-200 cursor-not-allowed'
-                          : 'bg-white border-gray-300'
-                      }`}
+                      className="w-full p-2.5 rounded-xl border text-xs focus:ring-2 focus:ring-[#B55A30] bg-white border-gray-300"
                     />
                   </div>
                 )
