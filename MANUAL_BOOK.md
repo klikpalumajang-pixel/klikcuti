@@ -110,7 +110,7 @@ Sistem KlikCuti menerapkan pemisahan tugas (*separation of duties*) berbasis per
 | Modul / Menu Aplikasi | Pegawai Pemohon | Administrator Kepegawaian |
 | :--- | :---: | :---: |
 | Layar Masuk Terproteksi *(Tanpa Daftar Akun / Lupa PIN Mandiri)* | &check; | &check; |
-| Dashboard Pengantar & Tentang Pencipta KlikCuti | &check; | &check; |
+| Dashboard & Tentang Pencipta KlikCuti | &check; | &check; |
 | Perhitungan Cuti Tahunan *(Ketentuan & Simulasi N-2 → N-1 → N)* | &check; | &check; |
 | Informasi Kuota Cuti & Aturan Hari Kerja/Kalender | &check; | &check; |
 | Formulir Pengajuan Cuti Baru | &check; | &check; |
@@ -162,7 +162,7 @@ KlikCuti telah menerapkan beberapa lapis pengamanan (*security hardening*):
 
 ### 4.1 Tinjauan Visual Beranda
 
-Setelah login berhasil, halaman **Dashboard Pengantar** menyajikan sapaan personal, ringkasan kuota cuti, tombol navigasi cepat, dan keterangan pencipta aplikasi.
+Setelah login berhasil, halaman **Dashboard** menyajikan sapaan personal, ringkasan kuota cuti, tombol navigasi cepat, dan keterangan pencipta aplikasi.
 
 ![Beranda Dashboard Pegawai KlikCuti](./docs/manual-assets/04_dashboard_pegawai.png)
 
@@ -189,7 +189,7 @@ Setelah login berhasil, halaman **Dashboard Pengantar** menyajikan sapaan person
 
 ### 4.3 Struktur Menu Navigasi Sidebar (`#1A3B2B` Forest Green)
 - **Menu Utama (Semua Pengguna)**:
-  1. `Dashboard Pengantar`
+  1. `Dashboard`
   2. `Perhitungan Cuti Tahunan` *(Ketentuan Penggunaan Cuti Tahunan N-2 → N-1 → N & Simulator Interaktif)*
   3. `Informasi Kuota Cuti`
   4. `Ajukan Permohonan Cuti`
@@ -213,7 +213,7 @@ Setelah login berhasil, halaman **Dashboard Pengantar** menyajikan sapaan person
 
 ### 4.4 Menu Perhitungan Cuti Tahunan (Ketentuan Penggunaan Cuti Tahunan)
 
-Menu **Perhitungan Cuti Tahunan** terletak tepat di bawah **Dashboard Pengantar** pada kelompok **Menu Utama**, berisi penjelasan resmi komponen hak cuti tahunan serta simulator interaktif pemotongan kuota:
+Menu **Perhitungan Cuti Tahunan** terletak tepat di bawah **Dashboard** pada kelompok **Menu Utama**, berisi penjelasan resmi komponen hak cuti tahunan serta simulator interaktif pemotongan kuota:
 
 ![Halaman Perhitungan Cuti Tahunan KlikCuti](./docs/manual-assets/04c_perhitungan_cuti_tahunan.png)
 

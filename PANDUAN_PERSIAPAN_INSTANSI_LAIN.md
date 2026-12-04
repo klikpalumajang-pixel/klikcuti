@@ -10,7 +10,7 @@ Source code aplikasi KlikCuti ini **sudah dikonfigurasi bersih** agar aman dibag
 - Tidak ada lagi *hardcoded fallback* URL atau Anon Key Supabase PA Lumajang di [src/lib/supabase.js](src/lib/supabase.js) (wajib disetel melalui `.env` / Environment Variables).
 - Tidak ada lagi *hardcoded* Token Fonnte WhatsApp maupun ID Google Spreadsheet PA Lumajang di [src/services/api.js](src/services/api.js) (seluruhnya membaca dari `.env`).
 - Data awal (`INITIAL_*` pada `src/services/api.js` dan [schema.sql](schema.sql)) sudah bersih tanpa NIP, nama, pengajuan, maupun nomor WA pegawai PA Lumajang.
-- Aplikasi sudah dilengkapi menu **Perhitungan Cuti Tahunan** (dibawah *Dashboard Pengantar*) yang menjelaskan **Ketentuan Penggunaan Cuti Tahunan** beserta urutan pemotongan otomatis (`N-2 → N-1 → N`) dan simulator interaktif.
+- Aplikasi sudah dilengkapi menu **Perhitungan Cuti Tahunan** (di bawah *Dashboard*) yang menjelaskan **Ketentuan Penggunaan Cuti Tahunan** beserta urutan pemotongan otomatis (`N-2 → N-1 → N`) dan simulator interaktif.
 - **Nama Pengadilan Agama**, **Tahun Kuota**, **Kode Satker Nomor Surat**, **Pengadilan Tinggi Agama**, **Alamat Kop Laporan**, serta **Penandatangan Laporan** sudah **100% dinamis** dan dapat langsung diatur Admin lewat antarmuka web maupun tabel master.
 
 ### Arsitektur Isolasi
@@ -81,7 +81,7 @@ Setelah aplikasi berhasil dibuka di URL baru, Admin kepegawaian instansi penerim
    - Masuk menggunakan username `admin` dan PIN default `123456`.
    - **Segera ubah PIN default `123456`** melalui menu **Kelola Master Data → Akun Login (Users)** demi keamanan.
 2. **Atur Identitas Satker & Tahun Berjalan Langsung di Aplikasi:**
-   - Di menu **Dashboard Pengantar**, klik tombol **`Ubah`** pada badge satuan kerja, lalu isi:
+   - Di menu **Dashboard**, klik tombol **`Ubah`** pada badge satuan kerja, lalu isi:
      - **Nama Pengadilan Agama / Satuan Kerja** (misal: *Pengadilan Agama ...*)
      - **Kode Satker Surat** (misal: `W13-A1` untuk format otomatis nomor surat KPA/SEK)
      - **Pengadilan Tinggi Agama** (untuk Kop Laporan)

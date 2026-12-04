@@ -236,7 +236,7 @@ async function run() {
     // Dashboard Admin scrolled to Ivory Creator Card
     await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
-        b.textContent.includes('Dashboard Pengantar')
+        b.textContent.trim() === 'Dashboard'
       )
       if (btn) btn.click()
     })

@@ -106,7 +106,7 @@ export default function Sidebar({
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 text-orange-200" />
-                <span>Dashboard Pengantar</span>
+                <span>Dashboard</span>
               </button>
 
               <button
