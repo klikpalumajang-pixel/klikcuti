@@ -1,336 +1,382 @@
-import puppeteer from 'puppeteer-core';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import puppeteer from 'puppeteer-core'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawn } from 'node:child_process'
+import { setTimeout as delay } from 'node:timers/promises'
+import {
+  DEMO_APP_SETTINGS,
+  DEMO_PEGAWAI,
+  DEMO_USERS,
+  DEMO_MASA_KERJA,
+  DEMO_MASTER_CUTI,
+  DEMO_MASTER_LIBUR,
+  DEMO_PETUGAS_CUTI,
+  DEMO_ATASAN_PNS,
+  DEMO_ATASAN_PPPK,
+  DEMO_PEMBERI_CUTI,
+  DEMO_PENERIMA_NOTIFIKASI,
+  DEMO_MASTER_KGB,
+  DEMO_PENGAJUAN_CUTI
+} from '../src/lib/demoData.js'
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const ROOT_DIR = path.resolve(__dirname, '..')
 
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const APP_URL = 'http://localhost:5180';
+const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const PORT_STD = 5182
+const PORT_DEMO = 5183
+const APP_URL_STD = `http://127.0.0.1:${PORT_STD}`
+const APP_URL_DEMO = `http://127.0.0.1:${PORT_DEMO}`
 
-const DOCS_ASSETS = path.resolve(__dirname, '../docs/manual-assets');
-const PUBLIC_ASSETS = path.resolve(__dirname, '../public/manual-assets');
-const ARTIFACT_ASSETS = 'C:\\Users\\USER\\.gemini\\antigravity-ide\\brain\\791ef296-d856-455a-bcad-5eb93affe025\\manual-assets';
+const DOCS_ASSETS = path.resolve(ROOT_DIR, 'docs/manual-assets')
+const PUBLIC_ASSETS = path.resolve(ROOT_DIR, 'public/manual-assets')
 
-for (const dir of [DOCS_ASSETS, PUBLIC_ASSETS, ARTIFACT_ASSETS]) {
+for (const dir of [DOCS_ASSETS, PUBLIC_ASSETS]) {
   if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
+    fs.mkdirSync(dir, { recursive: true })
+  }
+  for (const oldFile of ['02_aktivasi_akun.png', '03_lupa_pin.png']) {
+    const p = path.join(dir, oldFile)
+    if (fs.existsSync(p)) fs.unlinkSync(p)
   }
 }
 
 function saveToAll(fileName, buffer) {
-  fs.writeFileSync(path.join(DOCS_ASSETS, fileName), buffer);
-  fs.writeFileSync(path.join(PUBLIC_ASSETS, fileName), buffer);
-  fs.writeFileSync(path.join(ARTIFACT_ASSETS, fileName), buffer);
-  console.log(`[OK] Saved ${fileName} (${buffer.length} bytes) to all asset directories.`);
+  fs.writeFileSync(path.join(DOCS_ASSETS, fileName), buffer)
+  fs.writeFileSync(path.join(PUBLIC_ASSETS, fileName), buffer)
+  console.log(`[OK] Saved ${fileName} (${buffer.length} bytes)`)
+}
+
+async function waitForServer(url, retries = 40) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const res = await fetch(url)
+      if (res.ok) return true
+    } catch {
+      // retry
+    }
+    await delay(500)
+  }
+  throw new Error(`Server did not respond on ${url}`)
+}
+
+function startVite(args, envExtra = {}) {
+  return spawn(process.execPath, ['node_modules/vite/bin/vite.js', ...args], {
+    cwd: ROOT_DIR,
+    env: { ...process.env, ...envExtra },
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
+}
+
+async function seedLocalStorage(page, prefix = 'klikcuti_') {
+  const payload = {
+    pegawai: DEMO_PEGAWAI,
+    users: DEMO_USERS,
+    masa_kerja: DEMO_MASA_KERJA,
+    master_cuti: DEMO_MASTER_CUTI,
+    master_libur: DEMO_MASTER_LIBUR,
+    petugas_cuti: DEMO_PETUGAS_CUTI,
+    atasan_pns: DEMO_ATASAN_PNS,
+    atasan_pppk: DEMO_ATASAN_PPPK,
+    pemberi_cuti: DEMO_PEMBERI_CUTI,
+    penerima_notifikasi: DEMO_PENERIMA_NOTIFIKASI,
+    master_kgb: DEMO_MASTER_KGB,
+    pengajuan_cuti: DEMO_PENGAJUAN_CUTI,
+    app_settings: {
+      ...DEMO_APP_SETTINGS,
+      namaInstansi: 'Pengadilan Agama Lumajang'
+    }
+  }
+  await page.evaluate(
+    ({ pfx, data }) => {
+      localStorage.clear()
+      for (const [k, v] of Object.entries(data)) {
+        localStorage.setItem(`${pfx}${k}`, JSON.stringify(v))
+      }
+    },
+    { pfx: prefix, data: payload }
+  )
 }
 
 async function run() {
-  console.log('Launching headless browser...');
-  const browser = await puppeteer.launch({
-    executablePath: CHROME_PATH,
-    headless: 'new',
-    defaultViewport: { width: 1366, height: 768, deviceScaleFactor: 1.5 },
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  });
+  const serverStd = startVite(
+    ['--host', '127.0.0.1', '--port', String(PORT_STD), '--strictPort'],
+    { VITE_SUPABASE_OFFLINE: 'true', VITE_DEMO_MODE: 'false' }
+  )
+  const serverDemo = startVite(
+    ['--mode', 'demo', '--host', '127.0.0.1', '--port', String(PORT_DEMO), '--strictPort'],
+    {}
+  )
 
-  const page = await browser.newPage();
-  const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-
+  let browser
   try {
-    // ==========================================
-    // 1. LOGIN SCREENS (UNAUTHENTICATED)
-    // ==========================================
-    console.log('1. Navigating to Login Screen...');
-    await page.goto(APP_URL, { waitUntil: 'networkidle2' });
-    await page.evaluate(() => localStorage.clear());
-    await page.reload({ waitUntil: 'networkidle2' });
-    await wait(1200);
+    await waitForServer(APP_URL_STD)
+    await waitForServer(APP_URL_DEMO)
 
-    // Fill login dummy input for visual clarity
-    await page.evaluate(() => {
-      const inputs = document.querySelectorAll('input');
-      if (inputs[0]) inputs[0].value = '197805142006041014';
-      if (inputs[1]) inputs[1].value = '123456';
-    });
-    await wait(300);
-    let buf = await page.screenshot({ fullPage: false });
-    saveToAll('01_login.png', buf);
+    browser = await puppeteer.launch({
+      executablePath: CHROME_PATH,
+      headless: 'new',
+      defaultViewport: { width: 1366, height: 820, deviceScaleFactor: 1.5 },
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    })
 
-    // 2. Tab Aktivasi Akun (Register)
-    console.log('2. Capturing Tab Aktivasi Akun...');
-    await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const regBtn = btns.find((b) => b.textContent.includes('Daftar Akun'));
-      if (regBtn) regBtn.click();
-    });
-    await wait(800);
-    await page.evaluate(() => {
-      const inputs = document.querySelectorAll('input');
-      if (inputs[0]) inputs[0].value = '199001012022031005';
-      if (inputs[1]) inputs[1].value = '123456';
-      if (inputs[2]) inputs[2].value = '123456';
-    });
-    await wait(300);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('02_aktivasi_akun.png', buf);
+    const page = await browser.newPage()
 
-    // 3. Tab Lupa PIN
-    console.log('3. Capturing Tab Lupa PIN...');
-    // Click Kembali ke Login first
+    // 1. Login Standard
+    await page.goto(APP_URL_STD, { waitUntil: 'networkidle2' })
+    await seedLocalStorage(page, 'klikcuti_')
+    await page.reload({ waitUntil: 'networkidle2' })
+    await delay(800)
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const backBtn = btns.find((b) => b.textContent.includes('Kembali ke Login'));
-      if (backBtn) backBtn.click();
-    });
-    await wait(500);
-    // Click Lupa PIN
+      const inputs = document.querySelectorAll('input')
+      if (inputs[0]) inputs[0].value = '199204152019031005'
+      if (inputs[1]) inputs[1].value = '123456'
+    })
+    await delay(200)
+    saveToAll('01_login.png', await page.screenshot({ fullPage: false }))
+
+    // 2. Demo Login Screenshot
+    await page.goto(APP_URL_DEMO, { waitUntil: 'networkidle2' })
+    await delay(800)
+    saveToAll('22_versi_demo_login.png', await page.screenshot({ fullPage: false }))
+
+    // 3. Pegawai Screens (Budi Santoso, S.H.)
+    await page.goto(APP_URL_STD, { waitUntil: 'networkidle2' })
+    await seedLocalStorage(page, 'klikcuti_')
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const forgotBtn = btns.find((b) => b.textContent.includes('Lupa PIN'));
-      if (forgotBtn) forgotBtn.click();
-    });
-    await wait(800);
+      localStorage.setItem(
+        'klikcuti_user_session',
+        JSON.stringify({
+          username: '199204152019031005',
+          role: 'pegawai',
+          nama: 'Budi Santoso, S.H.',
+          jabatan: 'Analis Perkara Peradilan',
+          linkBarcode: 'https://klikcuti.vercel.app/tte/199204152019031005'
+        })
+      )
+    })
+    await page.goto(APP_URL_STD, { waitUntil: 'networkidle2' })
+    await delay(1000)
+    saveToAll('04_dashboard_pegawai.png', await page.screenshot({ fullPage: false }))
+
+    // 4. Kuota Cuti
     await page.evaluate(() => {
-      const inputs = document.querySelectorAll('input');
-      if (inputs[0]) inputs[0].value = '197805142006041014';
-      if (inputs[1]) inputs[1].value = '081234567890';
-      if (inputs[2]) inputs[2].value = '654321';
-    });
-    await wait(300);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('03_lupa_pin.png', buf);
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Informasi Kuota Cuti')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('05_kuota_cuti.png', await page.screenshot({ fullPage: false }))
 
-    // ==========================================
-    // 4. PEGAWAI SCREENS (Achmad Chozin, S.H.)
-    // ==========================================
-    console.log('Setting Pegawai session...');
+    // 5 & 6. Formulir Pengajuan Cuti (Atas & Bawah)
     await page.evaluate(() => {
-      const pegawaiSession = {
-        username: '197805142006041014',
-        role: 'pegawai',
-        nama: 'Achmad Chozin, S.H.',
-        jabatan: 'Sekretaris',
-        linkBarcode: ''
-      };
-      localStorage.setItem('klikcuti_user_session', JSON.stringify(pegawaiSession));
-    });
-
-    await page.goto(APP_URL, { waitUntil: 'networkidle2' });
-    await wait(1500);
-
-    // 4. Dashboard Pegawai
-    console.log('4. Capturing Dashboard Pegawai...');
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('04_dashboard_pegawai.png', buf);
-
-    // 5. Kuota Cuti
-    console.log('5. Capturing Kuota Cuti...');
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Ajukan Permohonan Cuti')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('06_pengajuan_cuti.png', await page.screenshot({ fullPage: false }))
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Informasi Kuota Cuti'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('05_kuota_cuti.png', buf);
+      const main = document.querySelector('main')
+      if (main) main.scrollTop = 620
+    })
+    await delay(500)
+    saveToAll('07_pengajuan_cuti_bawah.png', await page.screenshot({ fullPage: false }))
 
-    // 6. Formulir Pengajuan Cuti (Bagian Atas)
-    console.log('6. Capturing Formulir Pengajuan Cuti...');
+    // 7. Riwayat Pengajuan Cuti
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Ajukan Permohonan Cuti'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('06_pengajuan_cuti.png', buf);
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Riwayat Pengajuan Cuti')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('08_riwayat_pengajuan.png', await page.screenshot({ fullPage: false }))
 
-    // 7. Formulir Pengajuan Cuti (Scroll Bawah)
-    console.log('7. Capturing Formulir Pengajuan Cuti (Bagian Bawah)...');
+    // 8. Profil & TTE Digital
     await page.evaluate(() => {
-      const main = document.querySelector('main');
-      if (main) main.scrollTop = 580;
-    });
-    await wait(800);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('07_pengajuan_cuti_bawah.png', buf);
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Profil & TTE Digital')
+      )
+      if (btn) btn.click()
+    })
+    await delay(1000)
+    saveToAll('09_profil_pegawai.png', await page.screenshot({ fullPage: false }))
 
-    // 8. Riwayat Cuti
-    console.log('8. Capturing Riwayat Cuti...');
+    // 9. Admin Screens
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Riwayat Pengajuan Cuti'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('08_riwayat_pengajuan.png', buf);
+      localStorage.setItem(
+        'klikcuti_user_session',
+        JSON.stringify({
+          username: 'admin',
+          role: 'admin',
+          nama: 'Administrator Sistem',
+          jabatan: 'Super Admin',
+          linkBarcode: ''
+        })
+      )
+    })
+    await page.goto(APP_URL_STD, { waitUntil: 'networkidle2' })
+    await delay(1000)
 
-    // 9. Profil & TTE
-    console.log('9. Capturing Profil Pegawai & TTE...');
+    // Dashboard Admin scrolled to Ivory Creator Card
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Profil & TTE Digital'));
-      if (btn) btn.click();
-    });
-    await wait(1200);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('09_profil_pegawai.png', buf);
-
-    // ==========================================
-    // 10. ADMIN SCREENS (Super Admin)
-    // ==========================================
-    console.log('Setting Admin session...');
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Dashboard Pengantar')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
     await page.evaluate(() => {
-      const adminSession = {
-        username: 'admin',
-        role: 'admin',
-        nama: 'Administrator Sistem',
-        jabatan: 'Super Admin',
-        linkBarcode: ''
-      };
-      localStorage.setItem('klikcuti_user_session', JSON.stringify(adminSession));
-    });
+      const h3 = Array.from(document.querySelectorAll('h3')).find((el) =>
+        (el.textContent || '').includes('Tentang Pencipta KlikCuti')
+      )
+      if (h3) h3.scrollIntoView({ block: 'center' })
+    })
+    await delay(400)
+    saveToAll('04b_dashboard_pencipta.png', await page.screenshot({ fullPage: false }))
 
-    await page.goto(APP_URL, { waitUntil: 'networkidle2' });
-    await wait(1500);
-
-    // 10. Admin Persetujuan Cuti
-    console.log('10. Capturing Admin Persetujuan...');
+    // Admin Persetujuan
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Verifikasi & Persetujuan'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('10_admin_persetujuan.png', buf);
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Verifikasi & Persetujuan')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('10_admin_persetujuan.png', await page.screenshot({ fullPage: false }))
 
-    // 11. Modal Keputusan Approval
-    console.log('11. Capturing Modal Keputusan Approval...');
+    // Modal Keputusan
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const keputusanBtn = btns.find((b) => b.textContent.includes('Keputusan'));
-      if (keputusanBtn) keputusanBtn.click();
-    });
-    await wait(800);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('11_admin_modal_approval.png', buf);
+      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
+        b.textContent.includes('Keputusan')
+      )
+      if (btn) btn.click()
+    })
+    await delay(600)
+    saveToAll('11_admin_modal_approval.png', await page.screenshot({ fullPage: false }))
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'))
+      const batal = btns.find((b) => /batal|tutup|×/i.test(b.textContent || ''))
+      if (batal) batal.click()
+    })
+    await delay(400)
 
-    // Close modal
+    // Cetak Formulir PNS & PPPK
     await page.evaluate(() => {
-      const closeBtn = document.querySelector('div.fixed button');
-      if (closeBtn) closeBtn.click();
-    });
-    await wait(500);
-
-    // 12. Cetak Formulir PNS
-    console.log('12. Capturing Cetak Formulir PNS...');
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Cetak Formulir Cuti')
+      )
+      if (btn) btn.click()
+    })
+    await delay(1000)
+    saveToAll('12_admin_cetak_pns.png', await page.screenshot({ fullPage: false }))
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Cetak Formulir Cuti'));
-      if (btn) btn.click();
-    });
-    await wait(1200);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('12_admin_cetak_pns.png', buf);
-
-    // 13. Cetak Formulir PPPK
-    console.log('13. Capturing Cetak Formulir PPPK...');
-    await page.evaluate(() => {
-      const selects = Array.from(document.querySelectorAll('select'));
-      const formSelect = selects.find((s) => Array.from(s.options).some((o) => o.value === 'PPPK'));
+      const selects = Array.from(document.querySelectorAll('select'))
+      const formSelect = selects.find((s) => Array.from(s.options).some((o) => o.value === 'PPPK'))
       if (formSelect) {
-        formSelect.value = 'PPPK';
-        formSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        formSelect.value = 'PPPK'
+        formSelect.dispatchEvent(new Event('change', { bubbles: true }))
       }
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('13_admin_cetak_pppk.png', buf);
+    })
+    await delay(800)
+    saveToAll('13_admin_cetak_pppk.png', await page.screenshot({ fullPage: false }))
 
-    // 14. Master Data - Users
-    console.log('14. Capturing Master Users...');
+    // Rekapitulasi Cuti
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Akun Login (Users)'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('14_admin_master_users.png', buf);
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Rekapitulasi Cuti')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('21_admin_rekapitulasi.png', await page.screenshot({ fullPage: false }))
 
-    // 15. Master Data - Pegawai
-    console.log('15. Capturing Master Pegawai...');
+    // Pengaturan Notifikasi + Pratinjau Persetujuan
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Master Data Pegawai'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('15_admin_master_pegawai.png', buf);
-
-    // 16. Master Data - Kuota Cuti
-    console.log('16. Capturing Master Cuti...');
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Pengaturan Notifikasi')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('20_admin_pengaturan_notifikasi.png', await page.screenshot({ fullPage: false }))
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Kuota Cuti Pegawai'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('16_admin_master_cuti.png', buf);
+      const h = Array.from(document.querySelectorAll('h3, h4, div, span')).find((el) =>
+        (el.textContent || '').includes('Pratinjau Format Pesan Notifikasi')
+      )
+      if (h) h.scrollIntoView({ block: 'center' })
+    })
+    await delay(400)
+    saveToAll('20b_admin_pratinjau_notifikasi.png', await page.screenshot({ fullPage: false }))
 
-    // 17. Master Data - Libur Nasional
-    console.log('17. Capturing Master Libur...');
+    // Master Data - Users, Pegawai, Kuota Cuti, Hari Libur (+ Kalender Modal)
+    for (const [label, fname] of [
+      ['Akun Login (Users)', '14_admin_master_users.png'],
+      ['Master Data Pegawai', '15_admin_master_pegawai.png'],
+      ['Kuota Cuti Pegawai', '16_admin_master_cuti.png'],
+      ['Hari Libur Nasional', '17_admin_master_libur.png']
+    ]) {
+      await page.evaluate((lbl) => {
+        const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+          b.textContent.includes(lbl)
+        )
+        if (btn) btn.click()
+      }, label)
+      await delay(700)
+      saveToAll(fname, await page.screenshot({ fullPage: false }))
+    }
+
+    // Open Add Holiday Calendar Modal
     await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('aside button'));
-      const btn = btns.find((b) => b.textContent.includes('Hari Libur Nasional'));
-      if (btn) btn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('17_admin_master_libur.png', buf);
+      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
+        /Tambah.*Hari Libur|Tambah Data/i.test(b.textContent || '')
+      )
+      if (btn) btn.click()
+    })
+    await delay(600)
+    saveToAll('17b_admin_master_libur_kalender.png', await page.screenshot({ fullPage: false }))
 
-    // ==========================================
-    // 18 & 19. MOBILE VIEWPORTS (SMARTPHONE)
-    // ==========================================
-    console.log('18. Capturing Mobile Viewport (Beranda)...');
-    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    // Mobile Viewports
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
     await page.evaluate(() => {
-      const pegawaiSession = {
-        username: '197805142006041014',
-        role: 'pegawai',
-        nama: 'Achmad Chozin, S.H.',
-        jabatan: 'Sekretaris',
-        linkBarcode: ''
-      };
-      localStorage.setItem('klikcuti_user_session', JSON.stringify(pegawaiSession));
-    });
-    await page.goto(APP_URL, { waitUntil: 'networkidle2' });
-    await wait(1200);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('18_mobile_beranda.png', buf);
+      localStorage.setItem(
+        'klikcuti_user_session',
+        JSON.stringify({
+          username: '199204152019031005',
+          role: 'pegawai',
+          nama: 'Budi Santoso, S.H.',
+          jabatan: 'Analis Perkara Peradilan',
+          linkBarcode: ''
+        })
+      )
+    })
+    await page.goto(APP_URL_STD, { waitUntil: 'networkidle2' })
+    await delay(900)
+    saveToAll('18_mobile_beranda.png', await page.screenshot({ fullPage: false }))
 
-    console.log('19. Capturing Mobile Viewport (Pengajuan Cuti)...');
     await page.evaluate(() => {
-      const navButtons = Array.from(document.querySelectorAll('nav button'));
-      const ajukanBtn = navButtons.find((b) => b.textContent.includes('Ajukan'));
-      if (ajukanBtn) ajukanBtn.click();
-    });
-    await wait(1000);
-    buf = await page.screenshot({ fullPage: false });
-    saveToAll('19_mobile_pengajuan.png', buf);
+      const ajukanBtn = Array.from(document.querySelectorAll('nav button')).find((b) =>
+        b.textContent.includes('Ajukan')
+      )
+      if (ajukanBtn) ajukanBtn.click()
+    })
+    await delay(700)
+    saveToAll('19_mobile_pengajuan.png', await page.screenshot({ fullPage: false }))
 
-    console.log('\n--- ALL 19 SCREENSHOTS PERFECTLY CAPTURED AND SAVED! ---');
-  } catch (err) {
-    console.error('Error during screenshot capture:', err);
+    console.log('\n--- ALL UPDATED MANUAL BOOK SCREENSHOTS SAVED! ---')
   } finally {
-    await browser.close();
+    if (browser) await browser.close()
+    serverStd.kill('SIGTERM')
+    serverDemo.kill('SIGTERM')
   }
 }
 
-run();
+run().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
