@@ -24,23 +24,15 @@ import {
   ubahStatusCutiPro,
   editPengajuanCuti,
   hapusPengajuanCuti,
-  hitungLamaCuti
+  hitungLamaCuti,
+  getKontakPejabatPersetujuan
 } from '../services/api'
 import { formatStrDate, toInputDate, getNamaSingkatInstansi } from '../lib/utils'
 
 export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings }) {
   const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
   const shortInstansi = getNamaSingkatInstansi(appSettings?.namaInstansi)
-  if (user && user.role !== 'admin') {
-    return (
-      <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
-        <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
-        <p className="text-sm text-gray-600">
-          Panel Verifikasi & Persetujuan Cuti hanya dapat diakses oleh Administrator Sistem.
-        </p>
-      </div>
-    )
-  }
+  const isUnauthorized = Boolean(user && user.role !== 'admin')
 
   const [dataList, setDataList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -58,6 +50,8 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
   const [catatanVal, setCatatanVal] = useState('')
   const [noHpPegawai, setNoHpPegawai] = useState('')
   const [kirimWaOtomatis, setKirimWaOtomatis] = useState(true)
+  const [pejabatPersetujuanPreview, setPejabatPersetujuanPreview] = useState([])
+  const [notifDialog, setNotifDialog] = useState(null)
 
   // State Modal Edit
   const [modalEdit, setModalEdit] = useState(false)
@@ -74,12 +68,13 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
   }
 
   useEffect(() => {
+    if (isUnauthorized) return
     loadData()
-  }, [])
+  }, [isUnauthorized])
 
   // Cegah scroll pada body dan tangani tombol ESC saat modal aktif
   useEffect(() => {
-    if (modalKeputusan || modalEdit) {
+    if (modalKeputusan || modalEdit || notifDialog) {
       document.body.style.overflow = 'hidden'
     } else {
       document.body.style.overflow = ''
@@ -87,20 +82,21 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
     return () => {
       document.body.style.overflow = ''
     }
-  }, [modalKeputusan, modalEdit])
+  }, [modalKeputusan, modalEdit, notifDialog])
 
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (modalKeputusan) setModalKeputusan(false)
         if (modalEdit) setModalEdit(false)
+        if (notifDialog) setNotifDialog(null)
       }
     }
-    if (modalKeputusan || modalEdit) {
+    if (modalKeputusan || modalEdit || notifDialog) {
       window.addEventListener('keydown', handleKeyDown)
     }
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [modalKeputusan, modalEdit])
+  }, [modalKeputusan, modalEdit, notifDialog])
 
   // Buka Modal Keputusan
   const handleOpenKeputusan = (row) => {
@@ -119,6 +115,11 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
     const thn = d.getFullYear()
     const defaultNo = row.noSurat || `xxxx/KPA.${kodeSatker}/KP5.3/${blnRom}/${thn}`
     setNoSuratVal(defaultNo)
+
+    setPejabatPersetujuanPreview([])
+    getKontakPejabatPersetujuan(row.formulir || 'PNS')
+      .then((list) => setPejabatPersetujuanPreview(list || []))
+      .catch(() => setPejabatPersetujuanPreview([]))
 
     setModalKeputusan(true)
   }
@@ -147,58 +148,15 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
     if (res.success) {
       setModalKeputusan(false)
       const notif = res.notifInfo
+      const hasAnyTarget = Boolean(
+        notif && (notif.targetPhone || (notif.pejabatPersetujuan && notif.pejabatPersetujuan.length > 0))
+      )
 
-      if (kirimWaOtomatis && notif && notif.targetPhone) {
-        if (notif.fonnteResult?.success) {
-          Swal.fire({
-            icon: 'success',
-            title: 'Keputusan Disimpan & Notifikasi Terkirim!',
-            html: `
-              <div class="text-left text-xs space-y-2.5 mt-2">
-                <p>Keputusan permohonan cuti <strong>${statusVal}</strong> telah tersimpan di sistem.</p>
-                <div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
-                  <div class="flex items-center gap-1.5 text-emerald-900 font-bold mb-1">
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Notifikasi WhatsApp Berhasil Terkirim:</span>
-                  </div>
-                  <p class="text-emerald-800 text-[11px] leading-relaxed">
-                    Pesan keputusan telah dikirim via WhatsApp Gateway ke <strong>${notif.namaPegawai}</strong> (<span class="font-mono font-bold">${notif.targetPhone}</span>).
-                  </p>
-                </div>
-              </div>
-            `,
-            confirmButtonColor: '#1A3B2B'
-          })
-        } else {
-          const cleanWa = notif.targetPhone.replace(/\D/g, '').replace(/^0/, '62')
-          const directWaUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(notif.pesanWa)}`
-          Swal.fire({
-            icon: 'info',
-            title: 'Keputusan Berhasil Disimpan',
-            html: `
-              <div class="text-left text-xs space-y-2 mt-2">
-                <p>Keputusan permohonan cuti <strong>${statusVal}</strong> telah berhasil disimpan.</p>
-                <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200">
-                  <p class="text-amber-900 font-bold">⚠️ Gateway WhatsApp Otomatis Belum Terhubung:</p>
-                  <p class="text-amber-800 text-[11px] mt-0.5 leading-relaxed">
-                    Pesan belum terkirim otomatis (${notif.fonnteResult?.reason || 'Gateway offline'}). Anda dapat mengirimkan pesan keputusan secara langsung ke pegawai.
-                  </p>
-                </div>
-                <p class="text-gray-600 text-[11px]">
-                  Kirim notifikasi ke <strong>${notif.namaPegawai}</strong> (${notif.targetPhone}):
-                </p>
-              </div>
-            `,
-            showCancelButton: true,
-            confirmButtonText: 'Kirim via WhatsApp Web/App',
-            confirmButtonColor: '#25D366',
-            cancelButtonText: 'Selesai'
-          }).then((swalRes) => {
-            if (swalRes.isConfirmed) {
-              window.open(directWaUrl, '_blank')
-            }
-          })
-        }
+      if (kirimWaOtomatis && hasAnyTarget) {
+        setNotifDialog({
+          statusVal,
+          notif
+        })
       } else {
         Swal.fire('Berhasil!', res.message, 'success')
       }
@@ -274,6 +232,17 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
     if (filterStatus === 'Semua') return cocokNama
     return cocokNama && (r.statusApproval || '').toLowerCase() === filterStatus.toLowerCase()
   })
+
+  if (isUnauthorized) {
+    return (
+      <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
+        <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
+        <p className="text-sm text-gray-600">
+          Panel Verifikasi & Persetujuan Cuti hanya dapat diakses oleh Administrator Sistem.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto animate-fade-in">
@@ -609,13 +578,22 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
                   onChange={(e) => setKirimWaOtomatis(e.target.checked)}
                   className="mt-0.5 w-4 h-4 text-[#B55A30] rounded focus:ring-[#B55A30] cursor-pointer"
                 />
-                <label htmlFor="chkKirimWa" className="cursor-pointer">
+                <label htmlFor="chkKirimWa" className="cursor-pointer flex-1">
                   <span className="font-bold text-xs text-gray-800 block">
-                    Kirim Notifikasi WhatsApp Otomatis ke Pegawai
+                    Kirim Notifikasi WhatsApp Otomatis
                   </span>
                   <span className="text-[11px] text-gray-600 block leading-tight mt-0.5">
-                    Pegawai pemohon akan menerima pesan resmi mengenai keputusan ({statusVal}), nomor surat, dan catatan pertimbangan langsung ke WhatsApp miliknya.
+                    Pemohon (<strong>{selectedRow.nama}</strong>) akan menerima pesan keputusan ({statusVal}), nomor surat, dan catatan.
                   </span>
+                  {statusVal === 'Disetujui' && (
+                    <span className="text-[11px] text-emerald-800 font-semibold block leading-tight mt-1">
+                      {pejabatPersetujuanPreview.length > 0
+                        ? `Pejabat Penerima Persetujuan Cuti: ${pejabatPersetujuanPreview
+                            .map((p) => `${p.nama} (${p.jabatan})`)
+                            .join(', ')}`
+                        : 'Pejabat Penerima Persetujuan Cuti: Belum diatur di menu Pengaturan Notifikasi.'}
+                    </span>
+                  )}
                 </label>
               </div>
 
@@ -749,6 +727,172 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
                 </button>
               </div>
             </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* MODAL HASIL KEPUTUSAN & PEMBERITAHUAN WHATSAPP (PEMOHON + PEJABAT PERSETUJUAN) */}
+      {notifDialog && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setNotifDialog(null)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {(() => {
+              const { statusVal: sVal, notif } = notifDialog
+              const pegawaiSent = Boolean(notif.fonnteResult?.success)
+              const pejabatList = notif.pejabatPersetujuan || []
+              const anyGatewayFailed =
+                (Boolean(notif.targetPhone) && !pegawaiSent) ||
+                pejabatList.some((p) => !p.fonnteResult?.success)
+              const cleanPegawaiWa = (notif.normalizedPhone || notif.targetPhone || '')
+                .replace(/\D/g, '')
+                .replace(/^0/, '62')
+
+              return (
+                <>
+                  <div className="flex items-start justify-between border-b border-gray-100 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                          anyGatewayFailed ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                        }`}
+                      >
+                        {anyGatewayFailed ? <BellRing className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <h3 className="text-base font-black text-gray-800">Keputusan Berhasil Disimpan</h3>
+                        <p className="text-xs text-gray-500">
+                          Status permohonan cuti: <strong className="text-gray-800">{sVal}</strong>
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setNotifDialog(null)}
+                      className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {anyGatewayFailed && (
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs space-y-1">
+                      <p className="font-bold text-amber-900">
+                        ⚠️ Gateway WhatsApp Otomatis Belum Terhubung:
+                      </p>
+                      <p className="text-[11px] text-amber-800 leading-relaxed">
+                        Pesan belum terkirim otomatis ({notif.fonnteResult?.reason || 'Perangkat gateway terputus'}). Gunakan tombol WhatsApp Web/App di bawah untuk mengirim pemberitahuan secara langsung.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="space-y-2.5 text-xs">
+                    {/* 1. Penerima Pemohon Cuti */}
+                    {notif.targetPhone && (
+                      <div className="p-3 rounded-2xl border border-gray-200 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block">
+                            Pegawai Pemohon Cuti
+                          </span>
+                          <div className="font-extrabold text-gray-800 truncate">{notif.namaPegawai}</div>
+                          <div className="font-mono text-[11px] text-gray-500">{notif.targetPhone}</div>
+                        </div>
+
+                        {pegawaiSent ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Terkirim Otomatis</span>
+                          </span>
+                        ) : (
+                          <a
+                            href={`https://api.whatsapp.com/send?phone=${cleanPegawaiWa}&text=${encodeURIComponent(
+                              notif.pesanWa || ''
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] active:scale-95 text-white font-bold text-xs shadow-xs transition shrink-0"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Kirim via WhatsApp</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 2. Pejabat Penerima Persetujuan Cuti */}
+                    {sVal.toLowerCase() === 'disetujui' && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-800">
+                            Pejabat Penerima Persetujuan Cuti ({pejabatList.length})
+                          </span>
+                        </div>
+
+                        {pejabatList.length === 0 ? (
+                          <div className="p-3 rounded-2xl border border-dashed border-gray-300 bg-gray-50 text-[11px] text-gray-500">
+                            Belum ada Pejabat Penerima Persetujuan Cuti yang diaktifkan. Tambahkan pejabat di menu{' '}
+                            <strong>Pengaturan Notifikasi → Pejabat Penerima Persetujuan Cuti</strong>.
+                          </div>
+                        ) : (
+                          pejabatList.map((pj, idx) => (
+                            <div
+                              key={pj.id || idx}
+                              className="p-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                            >
+                              <div className="min-w-0">
+                                <span className="text-[10px] font-bold text-emerald-700 block">
+                                  {pj.jabatan}
+                                </span>
+                                <div className="font-extrabold text-gray-800 truncate">{pj.nama}</div>
+                                <div className="font-mono text-[11px] text-gray-500">{pj.noHp}</div>
+                              </div>
+
+                              {pj.fonnteResult?.success ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] shrink-0">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Terkirim Otomatis</span>
+                                </span>
+                              ) : (
+                                <a
+                                  href={`https://api.whatsapp.com/send?phone=${pj.noHp}&text=${encodeURIComponent(
+                                    notif.pesanWaPejabat || ''
+                                  )}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A3B2B] hover:bg-[#2D5A46] active:scale-95 text-white font-bold text-xs shadow-xs transition shrink-0"
+                                >
+                                  <Send className="w-3.5 h-3.5" />
+                                  <span>Kirim WA Pejabat</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setNotifDialog(null)}
+                      className="px-5 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs transition cursor-pointer"
+                    >
+                      Selesai
+                    </button>
+                  </div>
+                </>
+              )
+            })()}
           </div>
         </div>,
         document.body

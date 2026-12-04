@@ -837,12 +837,36 @@ export async function getOptionsPersetujuan() {
   }
 }
 
+// Helper pengkodean tahap & cakupan penerima notifikasi tanpa mengubah skema kolom DB
+export function parseTipeNotif(rawVal) {
+  const raw = String(rawVal || 'semua').toLowerCase().trim()
+  if (raw.includes(':')) {
+    const [tahapPart, cakupanPart] = raw.split(':')
+    const tahap = ['pengajuan', 'persetujuan', 'keduanya'].includes(tahapPart) ? tahapPart : 'pengajuan'
+    const cakupan = ['pns', 'pppk'].includes(cakupanPart) ? cakupanPart : 'semua'
+    return { tahap, cakupan }
+  }
+  const cakupan = ['pns', 'pppk'].includes(raw) ? raw : 'semua'
+  return { tahap: 'pengajuan', cakupan }
+}
+
+export function encodeTipeNotif(tahap = 'pengajuan', cakupan = 'semua') {
+  const t = ['pengajuan', 'persetujuan', 'keduanya'].includes(String(tahap).toLowerCase())
+    ? String(tahap).toLowerCase()
+    : 'pengajuan'
+  const c = ['pns', 'pppk'].includes(String(cakupan).toLowerCase())
+    ? String(cakupan).toLowerCase()
+    : 'semua'
+  if (t === 'pengajuan') return c
+  return `${t}:${c}`
+}
+
 // ============================================================================
-// PENGATURAN PENERIMA NOTIFIKASI PENGAJUAN CUTI (WHATSAPP GATEWAY)
+// PENGATURAN PENERIMA NOTIFIKASI CUTI (WHATSAPP GATEWAY)
 // ============================================================================
 
 /**
- * Mengambil seluruh daftar penerima notifikasi pengajuan cuti.
+ * Mengambil seluruh daftar penerima notifikasi pengajuan & persetujuan cuti.
  * Mengutamakan data dari Supabase table 'penerima_notifikasi' jika ada,
  * dengan fallback otomatis ke localStorage (INITIAL_PENERIMA_NOTIFIKASI).
  */
@@ -873,23 +897,31 @@ export async function getPenerimaNotifikasi() {
   }
 
   // Normalisasi data
-  return list.map(item => ({
-    id: item.id || Date.now(),
-    nip: item.nip || '',
-    nama: item.nama || item.nama_pegawai || '',
-    jabatan: item.jabatan || '',
-    no_hp: item.no_hp || item.noHp || '',
-    is_active: item.is_active !== false,
-    tipe_notif: item.tipe_notif || 'semua',
-    keterangan: item.keterangan || '-'
-  }))
+  return list.map(item => {
+    const parsed = parseTipeNotif(item.tipe_notif)
+    return {
+      id: item.id || Date.now(),
+      nip: item.nip || '',
+      nama: item.nama || item.nama_pegawai || '',
+      jabatan: item.jabatan || '',
+      no_hp: item.no_hp || item.noHp || '',
+      is_active: item.is_active !== false,
+      tipe_notif: item.tipe_notif || 'semua',
+      tahap_notif: parsed.tahap,
+      cakupan_pegawai: parsed.cakupan,
+      keterangan: item.keterangan || '-'
+    }
+  })
 }
 
 /**
- * Menyimpan / memperbarui data penerima notifikasi pengajuan cuti.
+ * Menyimpan / memperbarui data penerima notifikasi pengajuan & persetujuan cuti.
  */
 export async function savePenerimaNotifikasi(data) {
   const currentList = await getPenerimaNotifikasi()
+  const encodedTipe = data.tahap_notif
+    ? encodeTipeNotif(data.tahap_notif, data.cakupan_pegawai || data.tipe_notif || 'semua')
+    : (data.tipe_notif || 'semua')
   const item = {
     id: data.id ? Number(data.id) : Date.now(),
     nip: cleanNip(data.nip || ''),
@@ -897,7 +929,7 @@ export async function savePenerimaNotifikasi(data) {
     jabatan: (data.jabatan || '').trim(),
     no_hp: (data.no_hp || data.noHp || '').toString().trim(),
     is_active: data.is_active !== false,
-    tipe_notif: data.tipe_notif || 'semua',
+    tipe_notif: encodedTipe,
     keterangan: data.keterangan || '-',
     updated_at: new Date().toISOString()
   }
@@ -1002,25 +1034,23 @@ export async function kirimUjiNotifikasi(noHp, namaPenerima) {
   }
 }
 
-/**
- * Mengambil daftar kontak pejabat & staf yang berhak menerima notifikasi WA.
- * Disaring dari konfigurasi penerima_notifikasi (hanya yang statusnya is_active === true).
- * Mendukung filter tipe_notif: 'semua', 'pns', atau 'pppk'.
- */
-export async function getKontakPejabatSDM(formulir = 'PNS') {
-  const allPenerima = await getPenerimaNotifikasi()
+function filterPenerimaByFormulirDanTahap(allPenerima, formulir = 'PNS', targetTahap = 'pengajuan') {
   const fUpper = (formulir || 'PNS').toUpperCase()
 
-  const activeList = allPenerima.filter(p => {
+  const activeList = (allPenerima || []).filter(p => {
     if (p.is_active === false) return false
-    const tipe = (p.tipe_notif || 'semua').toLowerCase()
-    if (tipe === 'semua') return true
-    if (tipe === 'pns' && fUpper === 'PNS') return true
-    if (tipe === 'pppk' && fUpper === 'PPPK') return true
+    const parsed = parseTipeNotif(p.tipe_notif)
+    const tahapMatch = parsed.tahap === 'keduanya' || parsed.tahap === targetTahap
+    if (!tahapMatch) return false
+
+    const cakupan = parsed.cakupan
+    if (cakupan === 'semua') return true
+    if (cakupan === 'pns' && fUpper === 'PNS') return true
+    if (cakupan === 'pppk' && fUpper === 'PPPK') return true
     return false
   })
 
-  const hasil = activeList.map(p => {
+  return activeList.map(p => {
     const rawWa = (p.no_hp || p.noHp || '').toString().trim()
     const cleanWa = rawWa.replace(/\D/g, '')
     const formatWa = cleanWa.startsWith('0')
@@ -1035,16 +1065,25 @@ export async function getKontakPejabatSDM(formulir = 'PNS') {
       nip: p.nip || ''
     }
   }).filter(p => p.noHp && p.noHp.length >= 9)
+}
 
-  // Fallback pengaman jika seluruh penerima dinonaktifkan / kosong
-  if (hasil.length === 0) {
-    return [
-      { jabatan: 'Sekretaris', nama: 'Abdul Kodir, S.Ag., M.M.', noHp: '6285232575331' },
-      { jabatan: 'Analis SDMA Ahli Muda', nama: 'Nindyra Ayu Sagita, S.Sos.', noHp: '6285755866177' }
-    ]
-  }
+/**
+ * Mengambil daftar kontak pejabat & staf yang berhak menerima notifikasi WA pengajuan cuti baru.
+ */
+export async function getKontakPejabatSDM(formulir = 'PNS') {
+  const allPenerima = await getPenerimaNotifikasi()
+  const hasil = filterPenerimaByFormulirDanTahap(allPenerima, formulir, 'pengajuan')
 
+  // Fallback pengaman jika seluruh penerima pengajuan kosong (tanpa data PA tertentu jika belum dikonfigurasi)
   return hasil
+}
+
+/**
+ * Mengambil daftar kontak pejabat yang berhak menerima notifikasi WA keputusan cuti DISETUJUI.
+ */
+export async function getKontakPejabatPersetujuan(formulir = 'PNS') {
+  const allPenerima = await getPenerimaNotifikasi()
+  return filterPenerimaByFormulirDanTahap(allPenerima, formulir, 'persetujuan')
 }
 
 // ============================================================================
@@ -1589,16 +1628,68 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
     `${penutupInstruksi}`
 
   let fonnteResult = { success: false, reason: 'Nomor WhatsApp belum terdaftar' }
-  if (targetPhone && targetPhone.trim() !== '') {
-    fonnteResult = await kirimPesanFonnte(targetPhone, pesanWa)
+  const normalizedPegawaiWa = (() => {
+    const cleanWa = String(targetPhone || '').replace(/\D/g, '')
+    if (!cleanWa) return ''
+    return cleanWa.startsWith('0') ? '62' + cleanWa.slice(1) : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
+  })()
+  if (normalizedPegawaiWa && normalizedPegawaiWa.length >= 9) {
+    fonnteResult = await kirimPesanFonnte(normalizedPegawaiWa, pesanWa)
+  }
+
+  // Jika keputusan DISETUJUI, kirim juga pemberitahuan ke Pejabat Penerima Persetujuan Cuti
+  const pejabatResults = []
+  let pesanWaPejabat = ''
+  if (sBaruLower === 'disetujui') {
+    const daftarPejabat = await getKontakPejabatPersetujuan(cutiData.formulir || cutiData.form || 'PNS')
+    if (daftarPejabat.length > 0) {
+      pesanWaPejabat =
+        `✅ *PEMBERITAHUAN CUTI DISETUJUI (KlikCuti)*\n` +
+        `_${namaInstansi}_\n\n` +
+        `Assalamu'alaikum Wr. Wb.\n` +
+        `Diberitahukan bahwa permohonan cuti pegawai berikut telah *DISETUJUI*:\n\n` +
+        `👤 *Nama Pegawai:* ${namaPegawai}\n` +
+        `🆔 *NIP:* ${cleanN}\n` +
+        `📋 *Jenis Cuti:* Cuti ${jenisStr}\n` +
+        `⏳ *Lama Cuti:* ${lamaStr} Hari Kerja\n` +
+        `📅 *Pelaksanaan:* ${tglMulaiStr} s/d ${tglSampaiStr}\n` +
+        `📄 *Nomor Surat:* ${noSurat || '-'}\n` +
+        `💬 *Catatan:* ${catatan || '-'}\n\n` +
+        `Pemberitahuan ini dikirim otomatis kepada Pejabat Penerima Persetujuan Cuti. Terima kasih.`
+
+      for (const pj of daftarPejabat) {
+        // Hindari kirim ganda bila nomor pejabat sama dengan nomor pegawai pemohon
+        if (pj.noHp && pj.noHp !== normalizedPegawaiWa) {
+          const resPj = await kirimPesanFonnte(pj.noHp, pesanWaPejabat)
+          pejabatResults.push({
+            id: pj.id,
+            nama: pj.nama,
+            jabatan: pj.jabatan,
+            noHp: pj.noHp,
+            fonnteResult: resPj
+          })
+        } else if (pj.noHp && pj.noHp === normalizedPegawaiWa) {
+          pejabatResults.push({
+            id: pj.id,
+            nama: pj.nama,
+            jabatan: pj.jabatan,
+            noHp: pj.noHp,
+            fonnteResult
+          })
+        }
+      }
+    }
   }
 
   return {
     success: true,
     targetPhone,
+    normalizedPhone: normalizedPegawaiWa,
     namaPegawai,
     pesanWa,
-    fonnteResult
+    fonnteResult,
+    pesanWaPejabat,
+    pejabatPersetujuan: pejabatResults
   }
 }
 
@@ -1632,7 +1723,7 @@ export async function ubahStatusCutiPro(
 
       const updateData = {
         status_approval: statusBaru,
-        tgl_approval: tglAksi || new Date().toISOString().split('T')[0],
+        tgl_approval: tglAksi || toLocalIsoDate(new Date()),
         catatan_approval: catatan || '',
         tanggal_disetujui_atasan: tglAtasan || null,
         tanggal_disetujui_pemberi_cuti: tglPejabat || null,

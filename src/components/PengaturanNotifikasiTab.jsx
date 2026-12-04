@@ -47,6 +47,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('all') // 'all', 'active', 'inactive', 'semua_tipe', 'pns', 'pppk'
+  const [activeMenu, setActiveMenu] = useState('all') // 'all', 'pengajuan', 'persetujuan'
 
   // State Status Fonnte Gateway
   const [fonnteStatus, setFonnteStatus] = useState({
@@ -68,8 +69,8 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     jabatan: '',
     no_hp: '',
     is_active: true,
-    tipe_notif: 'semua',
-    keterangan: ''
+    tahap_notif: 'pengajuan',
+    cakupan_pegawai: 'semua'
   })
   const [saving, setSaving] = useState(false)
 
@@ -143,15 +144,21 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     const total = penerimaList.length
     const active = penerimaList.filter(p => p.is_active !== false).length
     const inactive = total - active
-    const pnsCount = penerimaList.filter(p => p.tipe_notif === 'pns').length
-    const pppkCount = penerimaList.filter(p => p.tipe_notif === 'pppk').length
-    const allCount = penerimaList.filter(p => p.tipe_notif === 'semua').length
-    return { total, active, inactive, pnsCount, pppkCount, allCount }
+    const pnsCount = penerimaList.filter(p => (p.cakupan_pegawai || 'semua') === 'pns').length
+    const pppkCount = penerimaList.filter(p => (p.cakupan_pegawai || 'semua') === 'pppk').length
+    const allCount = penerimaList.filter(p => (p.cakupan_pegawai || 'semua') === 'semua').length
+    const pengajuanCount = penerimaList.filter(p => (p.tahap_notif || 'pengajuan') !== 'persetujuan').length
+    const persetujuanCount = penerimaList.filter(p => ['persetujuan', 'keduanya'].includes(p.tahap_notif)).length
+    return { total, active, inactive, pnsCount, pppkCount, allCount, pengajuanCount, persetujuanCount }
   }, [penerimaList])
 
   // Data Terfilter
   const filteredData = useMemo(() => {
     return penerimaList.filter(item => {
+      const tahap = item.tahap_notif || 'pengajuan'
+      if (activeMenu === 'pengajuan' && tahap === 'persetujuan') return false
+      if (activeMenu === 'persetujuan' && !['persetujuan', 'keduanya'].includes(tahap)) return false
+
       const q = search.toLowerCase()
       const matchSearch =
         item.nama?.toLowerCase().includes(q) ||
@@ -161,29 +168,31 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
 
       if (!matchSearch) return false
 
+      const cakupan = item.cakupan_pegawai || 'semua'
       if (filterStatus === 'all') return true
       if (filterStatus === 'active') return item.is_active !== false
       if (filterStatus === 'inactive') return item.is_active === false
-      if (filterStatus === 'pns') return item.tipe_notif === 'pns'
-      if (filterStatus === 'pppk') return item.tipe_notif === 'pppk'
-      if (filterStatus === 'semua_tipe') return item.tipe_notif === 'semua'
+      if (filterStatus === 'pns') return cakupan === 'pns'
+      if (filterStatus === 'pppk') return cakupan === 'pppk'
+      if (filterStatus === 'semua_tipe') return cakupan === 'semua'
 
       return true
     })
-  }, [penerimaList, search, filterStatus])
+  }, [penerimaList, search, filterStatus, activeMenu])
 
   // Handler Buka Modal Tambah
-  const handleOpenAdd = () => {
+  const handleOpenAdd = (defaultTahap = null) => {
     setEditingId(null)
     setModalMode('pilih')
+    const initialTahap = defaultTahap || (activeMenu === 'persetujuan' ? 'persetujuan' : 'pengajuan')
     setFormData({
       nip: '',
       nama: '',
       jabatan: '',
       no_hp: '',
       is_active: true,
-      tipe_notif: 'semua',
-      keterangan: ''
+      tahap_notif: initialTahap,
+      cakupan_pegawai: 'semua'
     })
     setIsModalOpen(true)
   }
@@ -198,8 +207,8 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
       jabatan: item.jabatan || '',
       no_hp: item.no_hp || '',
       is_active: item.is_active !== false,
-      tipe_notif: item.tipe_notif || 'semua',
-      keterangan: item.keterangan === '-' ? '' : item.keterangan || ''
+      tahap_notif: item.tahap_notif || 'pengajuan',
+      cakupan_pegawai: item.cakupan_pegawai || 'semua'
     })
     setIsModalOpen(true)
   }
@@ -378,23 +387,25 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
             </div>
 
             <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white">
-              Penerima Notifikasi Pengajuan Cuti
+              Pengaturan Penerima Notifikasi Cuti
             </h1>
 
             <p className="text-xs sm:text-sm text-green-100 max-w-2xl leading-relaxed">
-              Tentukan siapa saja pejabat, atasan, dan staf kepegawaian yang menerima notifikasi instan via{' '}
-              <strong>WhatsApp Gateway (Fonnte)</strong> dan <strong>WhatsApp Direct</strong> secara otomatis setiap kali ada pegawai mengajukan cuti.
+              Atur pejabat dan pengelola kepegawaian yang menerima notifikasi WhatsApp otomatis baik saat{' '}
+              <strong>pengajuan cuti baru</strong> maupun saat <strong>keputusan cuti disetujui</strong>.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
             <button
               type="button"
-              onClick={handleOpenAdd}
+              onClick={() => handleOpenAdd()}
               className="px-4 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#cf6a3b] text-white text-xs font-bold transition flex items-center gap-2 shadow-lg cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              <span>Tambah Penerima</span>
+              <span>
+                {activeMenu === 'persetujuan' ? 'Tambah Pejabat Persetujuan' : 'Tambah Penerima'}
+              </span>
             </button>
 
             <button
@@ -536,6 +547,48 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
         </div>
       </div>
 
+      {/* MENU KATEGORI PENERIMA NOTIFIKASI (PENGAJUAN VS PERSETUJUAN CUTI) */}
+      <div className="bg-white p-2 sm:p-2.5 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveMenu('all')}
+          className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeMenu === 'all'
+              ? 'bg-[#1A3B2B] text-white shadow-sm'
+              : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <BellRing className="w-4 h-4" />
+          <span>Semua Penerima ({stats.total})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveMenu('pengajuan')}
+          className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeMenu === 'pengajuan'
+              ? 'bg-[#B55A30] text-white shadow-sm'
+              : 'bg-orange-50/60 text-orange-900 hover:bg-orange-100 border border-orange-200/70'
+          }`}
+        >
+          <Send className="w-3.5 h-3.5" />
+          <span>Notifikasi Pengajuan Cuti ({stats.pengajuanCount})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveMenu('persetujuan')}
+          className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeMenu === 'persetujuan'
+              ? 'bg-emerald-700 text-white shadow-sm'
+              : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/70'
+          }`}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>Pejabat Penerima Persetujuan Cuti ({stats.persetujuanCount})</span>
+        </button>
+      </div>
+
       {/* 3. TOOLBAR FILTER & PENCARIAN */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -620,15 +673,23 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
 
       {/* 4. TABEL DAFTAR PENERIMA NOTIFIKASI */}
       <div className="bg-white rounded-2xl shadow-xs border border-gray-200 overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="p-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BellRing className="w-4 h-4 text-[#B55A30]" />
             <h3 className="font-extrabold text-sm text-gray-800">
-              Daftar Penerima Notifikasi WhatsApp ({filteredData.length} Orang)
+              {activeMenu === 'persetujuan'
+                ? `Daftar Pejabat Penerima Persetujuan Cuti (${filteredData.length} Orang)`
+                : activeMenu === 'pengajuan'
+                ? `Daftar Penerima Notifikasi Pengajuan Cuti (${filteredData.length} Orang)`
+                : `Daftar Penerima Notifikasi WhatsApp (${filteredData.length} Orang)`}
             </h3>
           </div>
           <span className="text-[11px] text-gray-500">
-            Notifikasi dikirim saat ada pengajuan cuti baru
+            {activeMenu === 'persetujuan'
+              ? 'Diberitahu otomatis saat permohonan cuti disetujui'
+              : activeMenu === 'pengajuan'
+              ? 'Diberitahu otomatis saat ada pengajuan cuti baru'
+              : 'Notifikasi otomatis untuk Pengajuan & Keputusan Disetujui'}
           </span>
         </div>
 
@@ -640,7 +701,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 <th className="py-3 px-3">Nama Penerima & NIP</th>
                 <th className="py-3 px-3">Jabatan / Peran</th>
                 <th className="py-3 px-3">Nomor WhatsApp</th>
-                <th className="py-3 px-3 text-center">Cakupan Pengajuan</th>
+                <th className="py-3 px-3 text-center">Jenis & Cakupan Notif</th>
                 <th className="py-3 px-3 text-center">Status Notif</th>
                 <th className="py-3 px-3 text-center w-36">Aksi</th>
               </tr>
@@ -726,23 +787,42 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                         </a>
                       </td>
 
-                      {/* Cakupan Pengajuan */}
-                      <td className="py-3 px-3 text-center">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
-                            item.tipe_notif === 'pns'
-                              ? 'bg-blue-100 text-blue-800 border-blue-300'
-                              : item.tipe_notif === 'pppk'
-                              ? 'bg-amber-100 text-amber-800 border-amber-300'
-                              : 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                          }`}
-                        >
-                          {item.tipe_notif === 'pns'
-                            ? 'Khusus PNS'
-                            : item.tipe_notif === 'pppk'
-                            ? 'Khusus PPPK'
-                            : 'Semua (PNS & PPPK)'}
-                        </span>
+                      {/* Jenis & Cakupan Notifikasi */}
+                      <td className="py-3 px-3 text-center space-y-1">
+                        <div>
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                              item.tahap_notif === 'persetujuan'
+                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                : item.tahap_notif === 'keduanya'
+                                ? 'bg-purple-100 text-purple-900 border-purple-300'
+                                : 'bg-orange-100 text-orange-900 border-orange-300'
+                            }`}
+                          >
+                            {item.tahap_notif === 'persetujuan'
+                              ? 'Persetujuan Cuti'
+                              : item.tahap_notif === 'keduanya'
+                              ? 'Pengajuan & Persetujuan'
+                              : 'Pengajuan Cuti'}
+                          </span>
+                        </div>
+                        <div>
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
+                              (item.cakupan_pegawai || 'semua') === 'pns'
+                                ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                : (item.cakupan_pegawai || 'semua') === 'pppk'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-gray-50 text-gray-700 border-gray-200'
+                            }`}
+                          >
+                            {(item.cakupan_pegawai || 'semua') === 'pns'
+                              ? 'Khusus PNS'
+                              : (item.cakupan_pegawai || 'semua') === 'pppk'
+                              ? 'Khusus PPPK'
+                              : 'Semua (PNS & PPPK)'}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Switch Status Aktif */}
@@ -1047,19 +1127,35 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 </span>
               </div>
 
-              {/* Cakupan Notifikasi */}
+              {/* Tahap / Jenis Notifikasi */}
               <div>
                 <label className="block font-bold text-gray-700 mb-1">
-                  Cakupan Notifikasi Pengajuan Cuti *
+                  Jenis Pemberitahuan yang Diterima *
                 </label>
                 <select
-                  value={formData.tipe_notif}
-                  onChange={(e) => setFormData({ ...formData, tipe_notif: e.target.value })}
+                  value={formData.tahap_notif}
+                  onChange={(e) => setFormData({ ...formData, tahap_notif: e.target.value })}
                   className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
                 >
-                  <option value="semua">Semua Pengajuan Cuti (PNS & PPPK)</option>
-                  <option value="pns">Khusus Pengajuan Cuti PNS Saja</option>
-                  <option value="pppk">Khusus Pengajuan Cuti PPPK Saja</option>
+                  <option value="pengajuan">📋 Pengajuan Cuti Baru</option>
+                  <option value="persetujuan">✅ Keputusan Cuti Disetujui (Pejabat Persetujuan)</option>
+                  <option value="keduanya">🔔 Keduanya (Pengajuan Baru & Keputusan Disetujui)</option>
+                </select>
+              </div>
+
+              {/* Cakupan Pegawai */}
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Cakupan Pegawai *
+                </label>
+                <select
+                  value={formData.cakupan_pegawai}
+                  onChange={(e) => setFormData({ ...formData, cakupan_pegawai: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
+                >
+                  <option value="semua">Semua Pegawai (PNS & PPPK)</option>
+                  <option value="pns">Khusus Pegawai PNS Saja</option>
+                  <option value="pppk">Khusus Pegawai PPPK Saja</option>
                 </select>
               </div>
 

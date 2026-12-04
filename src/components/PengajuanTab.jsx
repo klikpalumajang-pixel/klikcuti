@@ -87,7 +87,9 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
         setListAtasanPNS(opts.atasanPNS || [])
         setListAtasanPPPK(opts.atasanPPPK || [])
         setListPejabat(opts.pejabat || [])
-        setDaftarPenerimaNotif((notifs || []).filter(p => p.is_active !== false))
+        setDaftarPenerimaNotif(
+          (notifs || []).filter(p => p.is_active !== false && p.tahap_notif !== 'persetujuan')
+        )
       }
     }
     loadOptions()
