@@ -70,7 +70,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
   const isUnauthorized = Boolean(user && user.role !== 'admin')
 
   const [currentSheet, setCurrentSheet] = useState(
-    initialSheet === 'Master_KGB' ? 'Users' : initialSheet
+    initialSheet === 'Master_KGB' || initialSheet === 'Penerima_Notif' ? 'Users' : initialSheet
   )
   const [headers, setHeaders] = useState([])
   const [dataList, setDataList] = useState([])
@@ -105,14 +105,13 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
     { id: 'Petugas_Cuti', label: '✒️ Master Petugas Cuti' },
     { id: 'Atasan_PNS', label: '👤 Master Atasan PNS' },
     { id: 'Atasan_PPPK', label: '👥 Master Atasan PPPK' },
-    { id: 'Pemberi_Cuti', label: '🏢 Master Pejabat Pemberi Cuti' },
-    { id: 'Penerima_Notif', label: '🔔 Penerima Notifikasi Cuti' }
+    { id: 'Pemberi_Cuti', label: '🏢 Master Pejabat Pemberi Cuti' }
   ]
 
   // Sinkronisasi jika initialSheet berubah dari menu luar
   useEffect(() => {
     if (initialSheet) {
-      setCurrentSheet(initialSheet === 'Master_KGB' ? 'Users' : initialSheet)
+      setCurrentSheet(initialSheet === 'Master_KGB' || initialSheet === 'Penerima_Notif' ? 'Users' : initialSheet)
       setSearch('')
     }
   }, [initialSheet])
@@ -294,7 +293,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
       <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
         <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
         <p className="text-sm text-gray-600">
-          Kelola 10 Master Data hanya dapat diakses oleh Administrator Sistem.
+          Kelola 9 Master Data hanya dapat diakses oleh Administrator Sistem.
         </p>
       </div>
     )

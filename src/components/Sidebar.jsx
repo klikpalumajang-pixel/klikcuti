@@ -231,7 +231,7 @@ export default function Sidebar({
               {/* MASTER DATA */}
               <div className="mt-4 pt-3 border-t border-green-900/40">
                 <div className="text-[10px] font-extrabold uppercase tracking-widest text-orange-300/80 px-3 mb-1.5">
-                  Kelola 10 Master Data
+                  Kelola 9 Master Data
                 </div>
                 <div className="space-y-0.5">
                   {[
@@ -243,8 +243,7 @@ export default function Sidebar({
                     { id: 'Petugas_Cuti', label: 'Petugas Cuti (Paraf)', icon: PenTool },
                     { id: 'Atasan_PNS', label: 'Atasan PNS', icon: UserCheck },
                     { id: 'Atasan_PPPK', label: 'Atasan PPPK', icon: UserPlus },
-                    { id: 'Pemberi_Cuti', label: 'Pejabat Pemberi Cuti', icon: Building2 },
-                    { id: 'Penerima_Notif', label: 'Penerima Notifikasi Cuti', icon: BellRing }
+                    { id: 'Pemberi_Cuti', label: 'Pejabat Pemberi Cuti', icon: Building2 }
                   ].map((m) => {
                     const Icon = m.icon
                     const isCurrent = activeTab === 'master' && activeCrudSheet === m.id
