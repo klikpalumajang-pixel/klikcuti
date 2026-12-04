@@ -322,6 +322,23 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
               </>
             )}
           </div>
+
+          {/* Keterangan Pencipta Aplikasi */}
+          <div className="bg-stone-50/90 border border-stone-200/80 rounded-2xl p-4 sm:p-5 space-y-2 text-xs text-gray-700 leading-relaxed">
+            <h3 className="text-xs sm:text-sm font-black text-[#1A3B2B] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#B55A30] shrink-0" />
+              <span>Tentang Pencipta KlikCuti</span>
+            </h3>
+            <p>
+              <strong>KlikCuti</strong> diciptakan oleh{' '}
+              <strong>Abdul Kodir, S.Ag., M.M.</strong> (Sekretaris Pengadilan Agama Lumajang Kelas IA) dan
+              didedikasikan secara sukarela untuk membantu warga peradilan memproses pengajuan cuti secara cepat,
+              kolaboratif, dan efisien dengan melibatkan aparatur dalam pengelolaannya.
+            </p>
+            <p className="text-[11px] font-bold text-[#1A3B2B]/80 pt-1">
+              Hak Cipta &copy; 2026 bangQo
+            </p>
+          </div>
         </div>
       </div>
       {/* MODAL UBAH NAMA PENGADILAN AGAMA / SATUAN KERJA (KHUSUS ADMIN) */}
