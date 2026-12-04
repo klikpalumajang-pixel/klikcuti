@@ -19,11 +19,14 @@ import {
   getRekapitulasiCutiBulananDanTahunan,
   getRekapitulasiSisaCutiDesember
 } from '../services/api'
+import { getNamaKotaInstansi } from '../lib/utils'
 
-export default function AdminRekapitulasi() {
+export default function AdminRekapitulasi({ appSettings }) {
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const kotaInstansi = getNamaKotaInstansi(namaInstansi)
   // Tab Aktif: 'bulanan' atau 'sisa_desember'
   const [activeSubTab, setActiveSubTab] = useState('bulanan')
-  const [tahun, setTahun] = useState('2026')
+  const [tahun, setTahun] = useState(appSettings?.tahunKuota || '2026')
   const [bulan, setBulan] = useState('all')
   const [jenisCuti, setJenisCuti] = useState('all')
   const [statusApproval, setStatusApproval] = useState('Disetujui')
@@ -169,7 +172,7 @@ export default function AdminRekapitulasi() {
 
     const csvContent =
       '\uFEFF' +
-      [`REKAPITULASI CUTI PEGAWAI PER BULAN & TAHUN ${tahun}`, 'Pengadilan Agama Lumajang', '']
+      [`REKAPITULASI CUTI PEGAWAI PER BULAN & TAHUN ${tahun}`, namaInstansi, '']
         .concat([headers.join(',')])
         .concat(rows.map((r) => r.join(',')))
         .join('\r\n')
@@ -243,7 +246,7 @@ export default function AdminRekapitulasi() {
       '\uFEFF' +
       [
         `REKAPITULASI SISA CUTI AKHIR DESEMBER TAHUN ${tahun}`,
-        'Pengadilan Agama Lumajang — Ketentuan Peraturan BKN No. 24/2017',
+        `${namaInstansi} — Ketentuan Peraturan BKN No. 24/2017`,
         ''
       ]
         .concat([headers.join(',')])
@@ -319,7 +322,7 @@ export default function AdminRekapitulasi() {
               Rekapitulasi Cuti Aparatur
             </h1>
             <p className="text-xs text-gray-500 font-medium">
-              Pengadilan Agama Lumajang — Pemantauan Bulanan, Tahunan, dan Sisa Cuti Akhir Desember
+              {namaInstansi} — Pemantauan Bulanan, Tahunan, dan Sisa Cuti Akhir Desember
             </p>
           </div>
         </div>
@@ -1281,7 +1284,7 @@ export default function AdminRekapitulasi() {
               Pengadilan Tinggi Agama Surabaya
             </h3>
             <h2 className="text-base font-black uppercase tracking-wide">
-              Pengadilan Agama Lumajang
+              {namaInstansi}
             </h2>
             <p className="text-[9px] text-gray-600">
               Jl. KH. Wachid Hasyim No. 68, Tompokersan, Kec. Lumajang, Kabupaten Lumajang, Jawa
@@ -1466,7 +1469,7 @@ export default function AdminRekapitulasi() {
         <div className="grid grid-cols-3 gap-6 pt-4 text-center text-[10px]">
           <div>
             <p>Mengetahui,</p>
-            <p className="font-bold">Sekretaris Pengadilan Agama Lumajang</p>
+            <p className="font-bold">Sekretaris {namaInstansi}</p>
             <div className="h-16" />
             <p className="font-bold underline">Achmad Chozin, S.H.</p>
             <p>NIP. 197805142006041014</p>
@@ -1481,7 +1484,7 @@ export default function AdminRekapitulasi() {
           </div>
 
           <div>
-            <p>Lumajang, {activeSubTab === 'sisa_desember' ? `31 Desember ${tahun}` : tanggalHariIniFormatted}</p>
+            <p>{kotaInstansi}, {activeSubTab === 'sisa_desember' ? `31 Desember ${tahun}` : tanggalHariIniFormatted}</p>
             <p className="font-bold">Pengelola Cuti / Analis SDM Aparatur</p>
             <div className="h-16" />
             <p className="font-bold underline">Nindyra Ayu Sagita, S.Sos.</p>

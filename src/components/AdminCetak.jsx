@@ -8,7 +8,7 @@ import {
 } from '../services/api'
 import CetakFormulir from './CetakFormulir'
 
-export default function AdminCetak({ initialSelectedId, user }) {
+export default function AdminCetak({ initialSelectedId, user, appSettings }) {
   if (user && user.role !== 'admin') {
     return (
       <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
@@ -160,6 +160,7 @@ export default function AdminCetak({ initialSelectedId, user }) {
           kuotaPegawai={detailKuota}
           petugasCuti={petugasTerpilih}
           jenisForm={jenisForm}
+          appSettings={appSettings}
           onBack={() => {}}
         />
       ) : (

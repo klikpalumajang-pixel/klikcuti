@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { createPortal } from 'react-dom'
 import logoKlikCuti from '../assets/logo-klikcuti.png'
 import bannerDashboard from '../assets/dashboard-klikcuti.jpeg'
 import {
@@ -12,11 +13,71 @@ import {
   CheckCircle,
   Building,
   BarChart3,
-  TrendingUp
+  TrendingUp,
+  Edit3,
+  X,
+  Check,
+  RotateCcw
 } from 'lucide-react'
+import Swal from 'sweetalert2'
+import { getNamaSingkatInstansi } from '../lib/utils'
 
-export default function DashboardTab({ user, kuota, onNavigate }) {
+const PRESET_PENGADILAN_AGAMA = [
+  'Pengadilan Agama Lumajang',
+  'Pengadilan Agama Jember',
+  'Pengadilan Agama Probolinggo',
+  'Pengadilan Agama Kraksaan',
+  'Pengadilan Agama Bondowoso',
+  'Pengadilan Agama Situbondo',
+  'Pengadilan Agama Banyuwangi',
+  'Pengadilan Agama Malang',
+  'Pengadilan Agama Surabaya',
+  'Pengadilan Agama Sidoarjo',
+  'Pengadilan Agama Pasuruan',
+  'Pengadilan Agama Bangil'
+]
+
+export default function DashboardTab({ user, kuota, onNavigate, appSettings, onUpdateAppSettings }) {
   const isAdmin = user?.role === 'admin'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const shortInstansi = getNamaSingkatInstansi(namaInstansi)
+
+  const [isEditInstansiOpen, setIsEditInstansiOpen] = useState(false)
+  const [inputInstansi, setInputInstansi] = useState(namaInstansi)
+  const [savingInstansi, setSavingInstansi] = useState(false)
+
+  const handleOpenEditInstansi = () => {
+    setInputInstansi(namaInstansi)
+    setIsEditInstansiOpen(true)
+  }
+
+  const handleSimpanInstansi = async (e) => {
+    e.preventDefault()
+    if (!isAdmin || !onUpdateAppSettings) return
+
+    const cleanName = String(inputInstansi || '').trim()
+    if (!cleanName) {
+      Swal.fire('Nama Instansi Kosong', 'Masukkan nama Pengadilan Agama yang valid.', 'warning')
+      return
+    }
+
+    setSavingInstansi(true)
+    const res = await onUpdateAppSettings({ namaInstansi: cleanName })
+    setSavingInstansi(false)
+
+    if (res?.success) {
+      setIsEditInstansiOpen(false)
+      Swal.fire({
+        icon: 'success',
+        title: 'Nama Instansi Diperbarui!',
+        text: `Identitas satuan kerja kini diubah menjadi ${cleanName}.`,
+        confirmButtonColor: '#1A3B2B',
+        timer: 2300
+      })
+    } else {
+      Swal.fire('Gagal', res?.message || 'Tidak dapat menyimpan perubahan nama instansi.', 'error')
+    }
+  }
 
   return (
     <div className="space-y-5 animate-fade-in max-w-4xl mx-auto">
@@ -66,7 +127,7 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
                 Selamat Datang di Portal KlikCuti
               </span>
               <h2 className="text-lg md:text-xl font-extrabold text-gray-800 mt-2 flex flex-wrap items-center gap-2">
-                <span>Halo, {user?.nama || 'Aparatur PA Lumajang'} 👋</span>
+                <span>Halo, {user?.nama || `Aparatur ${shortInstansi}`} 👋</span>
                 {kuota?.isPPPK && (
                   <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                     PPPK
@@ -74,9 +135,20 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
                 )}
               </h2>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/60 w-max">
-              <Building className="w-3.5 h-3.5 text-[#B55A30]" />
-              <span>Pengadilan Agama Lumajang</span>
+            <div className="flex items-center gap-2 text-xs font-semibold text-gray-600 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200/80 w-max">
+              <Building className="w-3.5 h-3.5 text-[#B55A30] shrink-0" />
+              <span>{namaInstansi}</span>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleOpenEditInstansi}
+                  className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-100/80 hover:bg-orange-200 text-[#B55A30] text-[10px] font-extrabold transition active:scale-95 cursor-pointer border border-orange-200"
+                  title="Ubah Nama Pengadilan Agama (Kewenangan Admin)"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  <span>Ubah</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -86,7 +158,7 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
               <em className="font-semibold text-[#B55A30] not-italic">
                 Kanal Layanan Informasi Kepegawaian untuk Cuti
               </em>
-              ) adalah inovasi layanan digital terpadu Pengadilan Agama Lumajang untuk mempermudah ASN dalam
+              ) adalah inovasi layanan digital terpadu {namaInstansi} untuk mempermudah ASN dalam
               mengajukan, memverifikasi kuota, memantau riwayat persetujuan, serta mencetak formulir permohonan
               cuti secara cepat, transparan, dan akuntabel.
             </p>
@@ -234,6 +306,101 @@ export default function DashboardTab({ user, kuota, onNavigate }) {
           </div>
         </div>
       </div>
+      {/* MODAL UBAH NAMA PENGADILAN AGAMA / SATUAN KERJA (KHUSUS ADMIN) */}
+      {isAdmin && isEditInstansiOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsEditInstansiOpen(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b pb-3">
+              <div className="flex items-center gap-2">
+                <Building className="w-5 h-5 text-[#B55A30]" />
+                <h3 className="text-base font-black text-gray-800">Ubah Satuan Kerja Pengadilan Agama</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditInstansiOpen(false)}
+                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSimpanInstansi} className="space-y-4 text-xs">
+              <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-[11px] text-emerald-950 leading-relaxed">
+                Administrator berwenang mengganti nama satuan kerja <strong>Pengadilan Agama</strong> untuk menyesuaikan tampilan Dashboard, QR Code, formulir cetak, rekapitulasi, dan notifikasi WhatsApp.
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-gray-700">Nama Pengadilan Agama / Satuan Kerja *</label>
+                  <button
+                    type="button"
+                    onClick={() => setInputInstansi('Pengadilan Agama Lumajang')}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#B55A30] hover:underline cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Default PA Lumajang</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={inputInstansi}
+                  onChange={(e) => setInputInstansi(e.target.value)}
+                  placeholder="Contoh: Pengadilan Agama Jember"
+                  className="w-full p-2.5 rounded-xl border border-gray-300 font-bold text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1.5">Atau Pilih Cepat dari Daftar Pengadilan Agama:</label>
+                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scrollbar p-1">
+                  {PRESET_PENGADILAN_AGAMA.map((pa) => (
+                    <button
+                      key={pa}
+                      type="button"
+                      onClick={() => setInputInstansi(pa)}
+                      className={`px-2.5 py-1.5 rounded-xl font-semibold text-[11px] transition cursor-pointer border ${
+                        inputInstansi.trim().toLowerCase() === pa.toLowerCase()
+                          ? 'bg-[#1A3B2B] text-white border-[#1A3B2B] shadow-xs font-bold'
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                      }`}
+                    >
+                      {pa}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={savingInstansi}
+                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  <Check className="w-4 h-4 text-emerald-300" />
+                  <span>{savingInstansi ? 'Menyimpan...' : 'Simpan Satker'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditInstansiOpen(false)}
+                  className="px-4 py-3 rounded-xl border border-gray-300 text-gray-600 font-bold text-xs hover:bg-gray-100 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

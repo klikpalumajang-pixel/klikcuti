@@ -1,5 +1,12 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
-import { cleanNip, hashPassword, formatStrDate, parseDate, hitungMasaKerja } from '../lib/utils.js'
+import {
+  cleanNip,
+  hashPassword,
+  formatStrDate,
+  parseDate,
+  hitungMasaKerja,
+  getNamaSingkatInstansi
+} from '../lib/utils.js'
 
 // ============================================================================
 // INITIAL SEED DATA UNTUK LOCAL STORAGE FALLBACK (JIKA SUPABASE BELUM DIISI)
@@ -742,9 +749,133 @@ function initLocalDb() {
   }
   if (!localStorage.getItem('klikcuti_pengajuan_cuti')) setLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
   if (!localStorage.getItem('klikcuti_penerima_notifikasi')) setLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
+  if (!localStorage.getItem('klikcuti_app_settings')) {
+    setLocal('app_settings', {
+      tahunKuota: '2026',
+      namaInstansi: 'Pengadilan Agama Lumajang'
+    })
+  }
 }
 
 initLocalDb()
+
+// ============================================================================
+// PENGATURAN APLIKASI (TAHUN KUOTA & NAMA PENGADILAN AGAMA / SATKER)
+// ============================================================================
+export const DEFAULT_APP_SETTINGS = {
+  tahunKuota: '2026',
+  namaInstansi: 'Pengadilan Agama Lumajang'
+}
+
+/**
+ * Mengambil pengaturan aplikasi secara sinkron dari cache lokal.
+ */
+export function getAppSettingsSync() {
+  const stored = getLocal('app_settings', {})
+  return {
+    tahunKuota: String(stored?.tahunKuota || DEFAULT_APP_SETTINGS.tahunKuota).trim() || '2026',
+    namaInstansi: String(stored?.namaInstansi || DEFAULT_APP_SETTINGS.namaInstansi).trim() || 'Pengadilan Agama Lumajang'
+  }
+}
+
+/**
+ * Mengambil pengaturan aplikasi dari Supabase ('pengaturan_aplikasi') dengan fallback localStorage.
+ */
+export async function getAppSettings() {
+  const localSettings = getAppSettingsSync()
+  if (!isSupabaseConfigured()) return localSettings
+
+  try {
+    const { data, error } = await supabase
+      .from('pengaturan_aplikasi')
+      .select('key, value')
+      .in('key', ['tahun_kuota', 'nama_instansi'])
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const merged = { ...localSettings }
+      for (const row of data) {
+        if (row.key === 'tahun_kuota' && row.value) {
+          merged.tahunKuota = String(row.value).trim()
+        } else if (row.key === 'nama_instansi' && row.value) {
+          merged.namaInstansi = String(row.value).trim()
+        }
+      }
+      setLocal('app_settings', merged)
+      return merged
+    }
+  } catch (e) {
+    console.warn('getAppSettings fallback local:', e)
+  }
+
+  return localSettings
+}
+
+/**
+ * Menyimpan pengaturan aplikasi (hanya dapat dilakukan oleh Administrator).
+ */
+export async function saveAppSettings(partialSettings = {}, currentUser = null) {
+  if (currentUser && currentUser.role !== 'admin') {
+    return {
+      success: false,
+      message: 'Akses ditolak: Hanya Administrator yang berwenang mengubah pengaturan aplikasi.'
+    }
+  }
+
+  const current = getAppSettingsSync()
+  const next = { ...current }
+
+  if (partialSettings.tahunKuota !== undefined) {
+    const cleanYear = String(partialSettings.tahunKuota).replace(/\D/g, '').slice(0, 4)
+    if (!/^\d{4}$/.test(cleanYear)) {
+      return {
+        success: false,
+        message: 'Tahun kuota harus berupa 4 digit angka yang valid (contoh: 2026).'
+      }
+    }
+    next.tahunKuota = cleanYear
+  }
+
+  if (partialSettings.namaInstansi !== undefined) {
+    const cleanInstansi = String(partialSettings.namaInstansi).trim()
+    if (!cleanInstansi) {
+      return {
+        success: false,
+        message: 'Nama Pengadilan Agama / Satuan Kerja tidak boleh kosong.'
+      }
+    }
+    next.namaInstansi = cleanInstansi
+  }
+
+  setLocal('app_settings', next)
+
+  let cloudSynced = false
+  if (isSupabaseConfigured()) {
+    try {
+      const rows = []
+      if (partialSettings.tahunKuota !== undefined) {
+        rows.push({ key: 'tahun_kuota', value: next.tahunKuota, updated_at: new Date().toISOString() })
+      }
+      if (partialSettings.namaInstansi !== undefined) {
+        rows.push({ key: 'nama_instansi', value: next.namaInstansi, updated_at: new Date().toISOString() })
+      }
+      if (rows.length > 0) {
+        const { error } = await supabase
+          .from('pengaturan_aplikasi')
+          .upsert(rows, { onConflict: 'key' })
+        if (!error) cloudSynced = true
+      }
+    } catch (e) {
+      console.warn('saveAppSettings supabase fallback local:', e)
+    }
+  }
+
+  return {
+    success: true,
+    settings: next,
+    cloudSynced,
+    message: 'Pengaturan aplikasi berhasil diperbarui!'
+  }
+}
 
 // ============================================================================
 // STATUS KONEKSI DATABASE
@@ -1159,7 +1290,7 @@ export async function getFormDataPengajuan(nip, tglPengajuan) {
     hp: peg.no_wa || '',
     jabatan: peg.jabatan || 'Pegawai',
     golongan: peg.golongan || '-',
-    unit: peg.unit_kerja || 'Pengadilan Agama Lumajang',
+    unit: peg.unit_kerja || getAppSettingsSync().namaInstansi,
     jenis_kepegawaian: (peg.jenis_kepegawaian || 'PNS').toUpperCase(),
     mk: masaKerjaFormatted,
     linkBarcode: peg.link_barcode_ttd || ''
@@ -1376,12 +1507,13 @@ export async function kirimUjiNotifikasi(noHp, namaPenerima) {
     ? '62' + cleanWa.slice(1)
     : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
 
+  const { namaInstansi } = getAppSettingsSync()
   const pesanUji =
     `🔔 *UJI COBA NOTIFIKASI WHATSAPP (KlikCuti)*\n` +
-    `_Pengadilan Agama Lumajang_\n\n` +
+    `_${namaInstansi}_\n\n` +
     `Assalamu'alaikum Wr. Wb.\n` +
     `Halo *${namaPenerima || 'Bapak/Ibu'}*,\n\n` +
-    `Ini adalah pesan uji coba dari sistem *KlikCuti Pengadilan Agama Lumajang*.\n` +
+    `Ini adalah pesan uji coba dari sistem *KlikCuti ${namaInstansi}*.\n` +
     `Nomor WhatsApp Anda terdaftar sebagai *Penerima Notifikasi Pengajuan Cuti Pegawai*.\n\n` +
     `📅 *Waktu Uji:* ${new Date().toLocaleString('id-ID')}\n` +
     `✅ *Status Sistem:* Notifikasi Otomatis Terhubung & Aktif\n\n` +
@@ -1583,9 +1715,10 @@ export async function submitPengajuanCuti(payload) {
 
   // Siapkan data pesan WhatsApp
   const penerimaWa = await getKontakPejabatSDM(payload.form)
+  const { namaInstansi } = getAppSettingsSync()
   const pesanWa =
     `🔔 *NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*\n` +
-    `_Pengadilan Agama Lumajang_\n\n` +
+    `_${namaInstansi}_\n\n` +
     `Assalamu'alaikum Wr. Wb.\n` +
     `Diberitahukan bahwa terdapat pengajuan permohonan cuti baru:\n\n` +
     `👤 *Atas Nama:* ${payload.nama}\n` +
@@ -1951,10 +2084,12 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
       ? 'Permohonan cuti Anda DITANGGUHKAN sementara. Silakan berkoordinasi lebih lanjut dengan Atasan Langsung atau Kepegawaian.'
       : 'Mohon maaf, permohonan cuti Anda TIDAK DISETUJUI. Silakan cek catatan pertimbangan pada aplikasi KlikCuti.'
 
+  const { namaInstansi } = getAppSettingsSync()
+  const shortInstansi = getNamaSingkatInstansi(namaInstansi)
   const penutupInstruksi =
     sBaruLower === 'disetujui'
       ? 'Silakan cek surat cuti anda pada Aplikasi SIKEP menu Cuti & Izin.\nTerima kasih.'
-      : 'Silakan akses portal *KlikCuti PA Lumajang* untuk mengecek riwayat lengkap atau berkoordinasi dengan Kepegawaian.\nTerima kasih.'
+      : `Silakan akses portal *KlikCuti ${shortInstansi}* untuk mengecek riwayat lengkap atau berkoordinasi dengan Kepegawaian.\nTerima kasih.`
 
   const jenisStr = cutiData.jenis_cuti || cutiData.jenis || 'Tahunan'
   const lamaStr = cutiData.lama_cuti || cutiData.lama || 1
@@ -1963,7 +2098,7 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
 
   const pesanWa =
     `🔔 *NOTIFIKASI KEPUTUSAN CUTI (KlikCuti)*\n` +
-    `_Pengadilan Agama Lumajang_\n\n` +
+    `_${namaInstansi}_\n\n` +
     `Assalamu'alaikum Wr. Wb.\n` +
     `Yth. *${namaPegawai}*\n` +
     `NIP: ${cleanN}\n\n` +

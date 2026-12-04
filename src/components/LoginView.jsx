@@ -12,8 +12,10 @@ import {
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import { loginUser, registerUser, forgotPasswordUser } from '../services/api'
+import { getNamaSingkatInstansi } from '../lib/utils'
 
-export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
+export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb, appSettings }) {
+  const shortInstansi = getNamaSingkatInstansi(appSettings?.namaInstansi)
   const [authMode, setAuthMode] = useState('login') // 'login', 'register', 'forgot'
 
   // Input states
@@ -221,7 +223,7 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb }) {
               <div className="flex items-center justify-center gap-1.5 bg-[#F3F4F6] text-[#2B2317] text-[10px] sm:text-[11px] font-medium px-3 py-2 rounded-xl sm:rounded-2xl border border-gray-200 mt-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-gray-600 shrink-0" />
                 <span>
-                  Username & PIN dikelola oleh <strong className="font-extrabold text-gray-900">Kepegawaian PA Lumajang</strong>
+                  Username & PIN dikelola oleh <strong className="font-extrabold text-gray-900">Kepegawaian {shortInstansi}</strong>
                 </span>
               </div>
 

@@ -40,7 +40,8 @@ import {
 } from '../services/api'
 import { formatStrDate } from '../lib/utils'
 
-export default function PengaturanNotifikasiTab({ user, onNavigate }) {
+export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings }) {
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
   const [penerimaList, setPenerimaList] = useState([])
   const [pegawaiList, setPegawaiList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -833,7 +834,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate }) {
               <span>🔔</span>
               <span>*NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*</span>
             </div>
-            <div className="text-[11px] text-gray-500 italic">_Pengadilan Agama Lumajang_</div>
+            <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
 
             <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
               <p>Assalamu'alaikum Wr. Wb.</p>
@@ -1249,9 +1250,9 @@ export default function PengaturanNotifikasiTab({ user, onNavigate }) {
                   <a
                     href={`https://api.whatsapp.com/send?phone=${(testTarget.no_hp || '').replace(/\D/g, '')}&text=${encodeURIComponent(
                       `🔔 *UJI COBA NOTIFIKASI WHATSAPP (KlikCuti)*\n` +
-                      `_Pengadilan Agama Lumajang_\n\n` +
+                      `_${namaInstansi}_\n\n` +
                       `Halo *${testTarget.nama}*,\n` +
-                      `Ini adalah pesan uji coba dari sistem *KlikCuti Pengadilan Agama Lumajang*.\n` +
+                      `Ini adalah pesan uji coba dari sistem *KlikCuti ${namaInstansi}*.\n` +
                       `Nomor Anda terdaftar sebagai *Penerima Notifikasi Cuti*.\n\n` +
                       `📅 Waktu: ${new Date().toLocaleString('id-ID')}`
                     )}`}

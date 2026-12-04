@@ -26,8 +26,9 @@ import {
 } from '../services/api'
 import { cleanNip, toInputDate, formatStrDate } from '../lib/utils'
 
-export default function PengajuanTab({ user, onNavigate }) {
+export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const isAdmin = user?.role === 'admin'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
   const today = toInputDate(new Date())
 
   // State Form
@@ -36,7 +37,7 @@ export default function PengajuanTab({ user, onNavigate }) {
   const [nama, setNama] = useState('')
   const [jabatan, setJabatan] = useState('')
   const [golongan, setGolongan] = useState('')
-  const [unit, setUnit] = useState('Pengadilan Agama Lumajang')
+  const [unit, setUnit] = useState(namaInstansi)
   const [mk, setMk] = useState('0 Tahun 0 Bulan')
   const [hp, setHp] = useState('')
 
@@ -100,7 +101,11 @@ export default function PengajuanTab({ user, onNavigate }) {
       setNama(data.nama)
       setJabatan(data.jabatan)
       setGolongan(data.golongan)
-      setUnit(data.unit)
+      setUnit(
+        !data.unit || data.unit === 'Pengadilan Agama Lumajang'
+          ? namaInstansi
+          : data.unit
+      )
       setMk(data.mk)
       if (data.hp) setHp(data.hp)
       const jk = (data.jenis_kepegawaian || '').toUpperCase()

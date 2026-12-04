@@ -17,7 +17,14 @@ import ProfilTab from './components/ProfilTab'
 import KgbTab from './components/KgbTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
-import { checkDatabaseConnection, getInfoCuti, syncDatabaseFromSpreadsheet } from './services/api'
+import {
+  checkDatabaseConnection,
+  getInfoCuti,
+  syncDatabaseFromSpreadsheet,
+  getAppSettingsSync,
+  getAppSettings,
+  saveAppSettings
+} from './services/api'
 import { isSupabaseConfigured } from './lib/supabase'
 
 export default function App() {
@@ -61,13 +68,27 @@ export default function App() {
     }
   }, [user, activeTab])
 
-  // Data Kuota & Status Database
+  // Data Kuota, Pengaturan Aplikasi & Status Database
   const [kuota, setKuota] = useState(null)
+  const [appSettings, setAppSettings] = useState(() => getAppSettingsSync())
   const [dbStatus, setDbStatus] = useState({
     isSupabase: isSupabaseConfigured(),
     connected: false,
     message: 'Memeriksa database...'
   })
+
+  const refreshAppSettings = async () => {
+    const s = await getAppSettings()
+    setAppSettings(s)
+  }
+
+  const handleUpdateAppSettings = async (partialSettings) => {
+    const res = await saveAppSettings(partialSettings, user)
+    if (res.success && res.settings) {
+      setAppSettings(res.settings)
+    }
+    return res
+  }
 
   // Cek Status Database saat Awal
   const handleCheckDatabase = async (tampilkanAlert = false) => {
@@ -85,6 +106,7 @@ export default function App() {
 
   useEffect(() => {
     handleCheckDatabase(false)
+    refreshAppSettings()
   }, [])
 
   // Muat Kuota Cuti jika User Login
@@ -98,6 +120,7 @@ export default function App() {
   useEffect(() => {
     if (user) {
       refreshKuota()
+      refreshAppSettings()
     }
   }, [user, activeTab])
 
@@ -157,6 +180,7 @@ export default function App() {
         onLoginSuccess={handleLoginSuccess}
         dbStatus={dbStatus}
         onCheckDb={() => handleCheckDatabase(true)}
+        appSettings={appSettings}
       />
     )
   }
@@ -196,6 +220,8 @@ export default function App() {
                 user={user}
                 kuota={kuota}
                 onNavigate={handleSelectTab}
+                appSettings={appSettings}
+                onUpdateAppSettings={handleUpdateAppSettings}
               />
             )}
 
@@ -204,6 +230,8 @@ export default function App() {
                 kuota={kuota}
                 user={user}
                 onNavigate={handleSelectTab}
+                appSettings={appSettings}
+                onUpdateAppSettings={handleUpdateAppSettings}
               />
             )}
 
@@ -211,6 +239,7 @@ export default function App() {
               <PengajuanTab
                 user={user}
                 onNavigate={handleSelectTab}
+                appSettings={appSettings}
               />
             )}
 
@@ -249,11 +278,15 @@ export default function App() {
             )}
 
             {user?.role === 'admin' && activeTab === 'cetak' && (
-              <AdminCetak user={user} initialSelectedId={cetakInitialId} />
+              <AdminCetak
+                user={user}
+                initialSelectedId={cetakInitialId}
+                appSettings={appSettings}
+              />
             )}
 
             {user?.role === 'admin' && activeTab === 'rekapitulasi' && (
-              <AdminRekapitulasi user={user} />
+              <AdminRekapitulasi user={user} appSettings={appSettings} />
             )}
 
             {user?.role === 'admin' && activeTab === 'master' && (
@@ -266,7 +299,11 @@ export default function App() {
             )}
 
             {user?.role === 'admin' && activeTab === 'notifikasi' && (
-              <PengaturanNotifikasiTab user={user} onNavigate={handleSelectTab} />
+              <PengaturanNotifikasiTab
+                user={user}
+                onNavigate={handleSelectTab}
+                appSettings={appSettings}
+              />
             )}
 
             {/* JIKA PEGAWAI MENCOBA MEMBUKA TAB ADMIN */}

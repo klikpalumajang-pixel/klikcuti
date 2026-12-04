@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   CalendarDays,
   FileEdit,
@@ -8,19 +9,31 @@ import {
   Clock,
   Sparkles,
   Users,
-  RefreshCw
+  RefreshCw,
+  Edit3,
+  X,
+  Check
 } from 'lucide-react'
+import Swal from 'sweetalert2'
 import { createQRCodeDataUrl } from '../lib/utils'
 import { getInfoCuti, getDaftarPegawai } from '../services/api'
 
-export default function KuotaTab({ kuota, user, onNavigate }) {
+export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdateAppSettings }) {
   const [qrDataUrl, setQrDataUrl] = useState('')
   const isAdmin = user?.role === 'admin'
+  const tahunKuota = appSettings?.tahunKuota || '2026'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+
   const [selectedNip, setSelectedNip] = useState(user?.username || '')
   const [selectedPegawai, setSelectedPegawai] = useState(null)
   const [activeKuota, setActiveKuota] = useState(kuota)
   const [pegawaiList, setPegawaiList] = useState([])
   const [loadingPegawai, setLoadingPegawai] = useState(false)
+
+  // Modal Ubah Tahun (Khusus Admin)
+  const [isEditTahunModalOpen, setIsEditTahunModalOpen] = useState(false)
+  const [inputTahun, setInputTahun] = useState(tahunKuota)
+  const [savingTahun, setSavingTahun] = useState(false)
 
   // Sinkronisasi prop kuota ke state lokal
   useEffect(() => {
@@ -62,13 +75,42 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
   useEffect(() => {
     let isMounted = true
     const makeQR = async () => {
-      const qrText = `Ditandatangani secara digital oleh: ${currentNama} | NIP: ${currentNip} | Pengadilan Agama Lumajang | KlikCuti`
+      const qrText = `Ditandatangani secara digital oleh: ${currentNama} | NIP: ${currentNip} | ${namaInstansi} | KlikCuti`
       const url = await createQRCodeDataUrl(qrText, { width: 140 })
       if (isMounted) setQrDataUrl(url)
     }
     makeQR()
     return () => { isMounted = false }
-  }, [currentNama, currentNip])
+  }, [currentNama, currentNip, namaInstansi])
+
+  // Simpan perubahan tahun kuota (Khusus Admin)
+  const handleSimpanTahun = async (e) => {
+    e.preventDefault()
+    if (!isAdmin || !onUpdateAppSettings) return
+
+    const cleanYear = String(inputTahun || '').replace(/\D/g, '').trim()
+    if (!/^\d{4}$/.test(cleanYear) || Number(cleanYear) < 2000 || Number(cleanYear) > 2099) {
+      Swal.fire('Format Tahun Tidak Valid', 'Masukkan 4 digit tahun yang valid (contoh: 2026).', 'warning')
+      return
+    }
+
+    setSavingTahun(true)
+    const res = await onUpdateAppSettings({ tahunKuota: cleanYear })
+    setSavingTahun(false)
+
+    if (res?.success) {
+      setIsEditTahunModalOpen(false)
+      Swal.fire({
+        icon: 'success',
+        title: 'Tahun Kuota Diperbarui',
+        text: `Informasi kuota cuti kini menampilkan Tahun ${cleanYear}.`,
+        confirmButtonColor: '#1A3B2B',
+        timer: 2200
+      })
+    } else {
+      Swal.fire('Gagal', res?.message || 'Tidak dapat menyimpan perubahan tahun.', 'error')
+    }
+  }
 
   const k = activeKuota || {
     tahunBerjalan: 12,
@@ -92,23 +134,39 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
   return (
     <div className="space-y-4 max-w-2xl mx-auto animate-fade-in">
       {/* Header Judul */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-base md:text-lg font-black text-gray-800">
-            {selectedPegawai && selectedPegawai.nip !== user?.username
-              ? `Informasi Kuota: ${selectedPegawai.nama_pegawai}`
-              : 'Informasi Kuota Cuti Anda'}
+          <h2 className="text-base md:text-lg font-black text-gray-800 flex flex-wrap items-center gap-2">
+            <span>
+              {selectedPegawai && selectedPegawai.nip !== user?.username
+                ? `Informasi Kuota: ${selectedPegawai.nama_pegawai} Tahun ${tahunKuota}`
+                : `Informasi Kuota Cuti Anda Tahun ${tahunKuota}`}
+            </span>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInputTahun(tahunKuota)
+                  setIsEditTahunModalOpen(true)
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-50 hover:bg-orange-100 text-[#B55A30] border border-orange-200 text-[11px] font-extrabold transition active:scale-95 cursor-pointer"
+                title="Ubah Tahun Kuota Cuti (Kewenangan Admin)"
+              >
+                <Edit3 className="w-3 h-3" />
+                <span>Ubah Tahun</span>
+              </button>
+            )}
           </h2>
           <p className="text-xs text-gray-500">
             {selectedPegawai && selectedPegawai.nip !== user?.username
-              ? `NIP: ${selectedPegawai.nip} (${selectedPegawai.jenis_kepegawaian || 'PNS'})`
-              : 'Rincian sisa hak cuti tahunan & jenis cuti lainnya'}
+              ? `NIP: ${selectedPegawai.nip} (${selectedPegawai.jenis_kepegawaian || 'PNS'}) • Tahun ${tahunKuota}`
+              : `Rincian sisa hak cuti tahunan & jenis cuti lainnya Tahun ${tahunKuota}`}
           </p>
         </div>
         <button
           type="button"
           onClick={() => onNavigate('beranda')}
-          className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-[#1A3B2B] shadow-xs active:scale-95 transition cursor-pointer"
+          className="px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-[#1A3B2B] shadow-xs active:scale-95 transition cursor-pointer shrink-0"
         >
           ← Beranda
         </button>
@@ -202,13 +260,13 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
         </h3>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
-            <span className="text-[10px] text-gray-500 block font-semibold">Tahun Berjalan (n)</span>
+            <span className="text-[10px] text-gray-500 block font-semibold">Tahun {tahunKuota} (n)</span>
             <span className="text-base font-black text-gray-800 mt-1 block">
               {k.tahunBerjalan} <span className="text-[10px] font-normal text-gray-500">Hari</span>
             </span>
           </div>
           <div className={`p-3 rounded-2xl border ${isPPPK ? 'bg-gray-100/60 border-dashed border-gray-200 text-gray-400' : 'bg-gray-50/80 border-gray-100'}`}>
-            <span className="text-[10px] text-gray-500 block font-semibold">Sisa Thn Lalu (n-1)</span>
+            <span className="text-[10px] text-gray-500 block font-semibold">Sisa {Number(tahunKuota) - 1} (n-1)</span>
             <span className="text-base font-black text-gray-800 mt-1 block">
               {isPPPK ? (
                 <span className="text-[11px] text-gray-400 font-bold block">Tidak Berlaku</span>
@@ -218,7 +276,7 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
             </span>
           </div>
           <div className={`p-3 rounded-2xl border ${isPPPK ? 'bg-gray-100/60 border-dashed border-gray-200 text-gray-400' : 'bg-gray-50/80 border-gray-100'}`}>
-            <span className="text-[10px] text-gray-500 block font-semibold">Sisa 2 Thn Lalu (n-2)</span>
+            <span className="text-[10px] text-gray-500 block font-semibold">Sisa {Number(tahunKuota) - 2} (n-2)</span>
             <span className="text-base font-black text-gray-800 mt-1 block">
               {isPPPK ? (
                 <span className="text-[11px] text-gray-400 font-bold block">Tidak Berlaku</span>
@@ -323,6 +381,94 @@ export default function KuotaTab({ kuota, user, onNavigate }) {
         <FileEdit className="w-4 h-4" />
         <span>Buat Pengajuan Cuti Baru</span>
       </button>
+
+      {/* MODAL UBAH TAHUN KUOTA CUTI (KHUSUS ADMIN) */}
+      {isAdmin && isEditTahunModalOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsEditTahunModalOpen(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b pb-3">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="w-5 h-5 text-[#B55A30]" />
+                <h3 className="text-base font-black text-gray-800">Ubah Tahun Kuota Cuti</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditTahunModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSimpanTahun} className="space-y-4 text-xs">
+              <div className="bg-orange-50/80 border border-orange-200 rounded-2xl p-3 text-[11px] text-gray-700 leading-relaxed">
+                Perubahan tahun berlaku untuk seluruh tampilan <strong>Informasi Kuota Cuti</strong> pegawai sesuai tahun berjalan. Hanya Administrator yang berwenang mengubah pengaturan ini.
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1.5">Pilih Cepat Tahun Berjalan:</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {['2025', '2026', '2027', '2028', '2029', '2030'].map((yr) => (
+                    <button
+                      key={yr}
+                      type="button"
+                      onClick={() => setInputTahun(yr)}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer border ${
+                        String(inputTahun) === yr
+                          ? 'bg-[#1A3B2B] text-white border-[#1A3B2B] shadow-xs'
+                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                      }`}
+                    >
+                      {yr}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Atau Ketik Tahun (4 Digit) *</label>
+                <input
+                  type="number"
+                  min={2000}
+                  max={2099}
+                  value={inputTahun}
+                  onChange={(e) => setInputTahun(e.target.value)}
+                  placeholder="Contoh: 2026"
+                  className="w-full p-2.5 rounded-xl border border-gray-300 font-black text-sm text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+                  required
+                />
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={savingTahun}
+                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  <Check className="w-4 h-4 text-emerald-300" />
+                  <span>{savingTahun ? 'Menyimpan...' : 'Simpan Tahun'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditTahunModalOpen(false)}
+                  className="px-4 py-3 rounded-xl border border-gray-300 text-gray-600 font-bold text-xs hover:bg-gray-100 transition cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

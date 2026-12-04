@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Printer, ArrowLeft } from 'lucide-react'
-import { createQRCodeDataUrl, formatStrDate } from '../lib/utils'
+import { createQRCodeDataUrl, formatStrDate, getNamaKotaInstansi } from '../lib/utils'
 
 export default function CetakFormulir({
   dataCuti,
@@ -8,8 +8,15 @@ export default function CetakFormulir({
   kuotaPegawai,
   petugasCuti,
   jenisForm: initialJenisForm = 'PNS',
+  appSettings,
   onBack
 }) {
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const kotaInstansi = getNamaKotaInstansi(namaInstansi)
+  const unitKerjaDisplay =
+    !dataPegawai?.unit || dataPegawai.unit === 'Pengadilan Agama Lumajang'
+      ? namaInstansi
+      : dataPegawai.unit
   const [formType, setFormType] = useState((initialJenisForm || 'PNS').toUpperCase())
 
   useEffect(() => {
@@ -40,19 +47,19 @@ export default function CetakFormulir({
 
     const generateQRs = async () => {
       // 1. QR Pemohon
-      const pemohonText = `Ditandatangani secara elektronik oleh: ${dataPegawai?.nama || dataCuti?.nama} | NIP: ${dataPegawai?.nip || dataCuti?.nip} | Tgl: ${tglPengajuanStr} | Pengadilan Agama Lumajang`
+      const pemohonText = `Ditandatangani secara elektronik oleh: ${dataPegawai?.nama || dataCuti?.nama} | NIP: ${dataPegawai?.nip || dataCuti?.nip} | Tgl: ${tglPengajuanStr} | ${namaInstansi}`
       const urlPemohon = await createQRCodeDataUrl(pemohonText, { width: 70 })
 
       // 2. QR Atasan
-      const atasanText = `Disetujui oleh Atasan Langsung: ${dataCuti?.namaAtasan || '-'} | NIP: ${dataCuti?.nipAtasan || '-'} | Tgl: ${tglAtasanStr} | Pengadilan Agama Lumajang`
+      const atasanText = `Disetujui oleh Atasan Langsung: ${dataCuti?.namaAtasan || '-'} | NIP: ${dataCuti?.nipAtasan || '-'} | Tgl: ${tglAtasanStr} | ${namaInstansi}`
       const urlAtasan = await createQRCodeDataUrl(atasanText, { width: 70 })
 
       // 3. QR Petugas Cuti
-      const petugasText = `Paraf Petugas Cuti: ${petugasCuti?.nama_pegawai || 'Mas Khabibah Nur, S.H.'} | NIP: ${petugasCuti?.nip || '197011061994032004'} | Pengadilan Agama Lumajang`
+      const petugasText = `Paraf Petugas Cuti: ${petugasCuti?.nama_pegawai || 'Mas Khabibah Nur, S.H.'} | NIP: ${petugasCuti?.nip || '197011061994032004'} | ${namaInstansi}`
       const urlPetugas = await createQRCodeDataUrl(petugasText, { width: 65 })
 
       // 4. QR Pejabat Pemberi Cuti
-      const pejabatText = `Disetujui oleh Pejabat Pemberi Cuti: ${dataCuti?.namaPejabat || '-'} | NIP: ${dataCuti?.nipPejabat || '-'} | Tgl: ${tglPejabatStr} | Pengadilan Agama Lumajang`
+      const pejabatText = `Disetujui oleh Pejabat Pemberi Cuti: ${dataCuti?.namaPejabat || '-'} | NIP: ${dataCuti?.nipPejabat || '-'} | Tgl: ${tglPejabatStr} | ${namaInstansi}`
       const urlPejabat = await createQRCodeDataUrl(pejabatText, { width: 70 })
 
       if (isMounted) {
@@ -65,7 +72,7 @@ export default function CetakFormulir({
 
     generateQRs()
     return () => { isMounted = false }
-  }, [dataCuti, dataPegawai, petugasCuti, tglPengajuanStr, tglAtasanStr, tglPejabatStr])
+  }, [dataCuti, dataPegawai, petugasCuti, tglPengajuanStr, tglAtasanStr, tglPejabatStr, namaInstansi])
 
   const handlePrint = () => {
     window.print()
@@ -164,10 +171,10 @@ export default function CetakFormulir({
                 <p>Tanggal : 23 Februari 2024</p>
               </div>
               <div className="mt-3.5" style={{ marginLeft: '61.4%' }}>
-                <p>Lumajang, {tglPengajuanStr}</p>
-                <p className="mt-0.5">Yth. Sekretaris Pengadilan Agama Lumajang</p>
+                <p>{kotaInstansi}, {tglPengajuanStr}</p>
+                <p className="mt-0.5">Yth. Sekretaris {namaInstansi}</p>
                 <p>di  – </p>
-                <p style={{ paddingLeft: '28px' }}>Lumajang</p>
+                <p style={{ paddingLeft: '28px' }}>{kotaInstansi}</p>
               </div>
             </>
           ) : (
@@ -179,10 +186,10 @@ export default function CetakFormulir({
                 <p>Nomor 13 Tahun 2019</p>
               </div>
               <div className="mt-3.5" style={{ marginLeft: '65.5%' }}>
-                <p>Lumajang, {tglPengajuanStr}</p>
-                <p className="mt-0.5">Yth. Ketua Pengadilan Agama Lumajang</p>
+                <p>{kotaInstansi}, {tglPengajuanStr}</p>
+                <p className="mt-0.5">Yth. Ketua {namaInstansi}</p>
                 <p>di  – </p>
-                <p style={{ paddingLeft: '28px' }}>Lumajang</p>
+                <p style={{ paddingLeft: '28px' }}>{kotaInstansi}</p>
               </div>
             </>
           )}
@@ -225,7 +232,7 @@ export default function CetakFormulir({
                 </tr>
                 <tr>
                   <td className="p-1 border border-black">UNIT KERJA</td>
-                  <td colSpan={3} className="p-1 border border-black">{dataPegawai?.unit || 'Pengadilan Agama Lumajang'}</td>
+                  <td colSpan={3} className="p-1 border border-black">{unitKerjaDisplay}</td>
                 </tr>
               </>
             ) : (
@@ -245,7 +252,7 @@ export default function CetakFormulir({
                 </tr>
                 <tr>
                   <td className="p-1 border border-black">UNIT KERJA</td>
-                  <td className="p-1 border border-black">{dataPegawai?.unit || 'Pengadilan Agama Lumajang'}</td>
+                  <td className="p-1 border border-black">{unitKerjaDisplay}</td>
                   <td className="p-1 border border-black">MASAKERJA</td>
                   <td className="p-1 border border-black font-bold">{dataPegawai?.mk || '-'}</td>
                 </tr>

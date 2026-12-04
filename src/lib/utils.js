@@ -155,3 +155,22 @@ export function hitungMasaKerja(tmtStr, tglPengajuanStr, mkTahunDasar = 0, mkBul
 
   return `${totalTahun} Tahun ${sisaBulan} Bulan`
 }
+
+// Singkatan Nama Pengadilan Agama (misal: "Pengadilan Agama Lumajang" -> "PA Lumajang")
+export function getNamaSingkatInstansi(namaInstansi = 'Pengadilan Agama Lumajang') {
+  const clean = String(namaInstansi || 'Pengadilan Agama Lumajang').trim()
+  if (/^pengadilan agama\s+/i.test(clean)) {
+    return clean.replace(/^pengadilan agama\s+/i, 'PA ')
+  }
+  return clean || 'PA Lumajang'
+}
+
+// Ambil Nama Kota/Wilayah Instansi (misal: "Pengadilan Agama Lumajang" -> "Lumajang")
+export function getNamaKotaInstansi(namaInstansi = 'Pengadilan Agama Lumajang') {
+  const clean = String(namaInstansi || 'Pengadilan Agama Lumajang').trim()
+  const stripped = clean
+    .replace(/^pengadilan agama\s+/i, '')
+    .replace(/^pa\.?\s+/i, '')
+    .trim()
+  return stripped || 'Lumajang'
+}
