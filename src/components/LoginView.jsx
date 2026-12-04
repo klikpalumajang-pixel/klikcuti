@@ -7,13 +7,18 @@ import {
   EyeOff,
   ShieldCheck,
   AlertCircle,
-  ArrowRight
+  ArrowRight,
+  Sparkles,
+  UserCheck
 } from 'lucide-react'
 import { loginUser } from '../services/api'
+import { isDemoMode } from '../lib/supabase'
+import { DEMO_QUICK_ACCOUNTS } from '../lib/demoData'
 import { getNamaSingkatInstansi } from '../lib/utils'
 
 export default function LoginView({ onLoginSuccess, appSettings }) {
   const shortInstansi = getNamaSingkatInstansi(appSettings?.namaInstansi)
+  const demoActive = isDemoMode()
 
   // Input states
   const [username, setUsername] = useState('')
@@ -39,6 +44,20 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
       onLoginSuccess(res.user)
     } else {
       setAlertInfo({ type: 'error', text: res.message || 'NIP atau Password salah.' })
+    }
+  }
+
+  const handleQuickDemoLogin = async (acc) => {
+    setUsername(acc.username)
+    setPassword(acc.pin)
+    setLoading(true)
+    setAlertInfo(null)
+    const res = await loginUser(acc.username, acc.pin)
+    setLoading(false)
+    if (res.success) {
+      onLoginSuccess(res.user)
+    } else {
+      setAlertInfo({ type: 'error', text: res.message || 'Gagal masuk akun demo.' })
     }
   }
 
@@ -76,12 +95,18 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
           <p className="text-[10px] sm:text-[11px] font-extrabold text-orange-100 uppercase tracking-wider mt-0.5 leading-snug">
             KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI
           </p>
+          {demoActive && (
+            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A3B2B] text-amber-200 border border-amber-300/40 text-[10px] font-black tracking-wider uppercase shadow-xs">
+              <Sparkles className="w-3 h-3 text-amber-300" />
+              <span>Versi Demo Interaktif</span>
+            </div>
+          )}
         </div>
 
         {/* ============================================================ */}
         {/* KONTEN FORM DI DALAM CARD PUTIH                             */}
         {/* ============================================================ */}
-        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto max-h-[58vh] custom-scrollbar">
+        <div className={`p-4 sm:p-5 space-y-3 overflow-y-auto custom-scrollbar ${demoActive ? 'max-h-[68vh]' : 'max-h-[58vh]'}`}>
           {/* Kotak Pesan Peringatan (Jika Ada) */}
           {alertInfo && (
             <div
@@ -161,6 +186,48 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
                   Username & PIN dikelola oleh <strong className="font-extrabold text-gray-900">Kepegawaian {shortInstansi}</strong>
                 </span>
               </div>
+
+              {/* Akses Cepat Demo (Khusus Versi Demo) */}
+              {demoActive && (
+                <div className="pt-2.5 border-t border-amber-200/80 space-y-2">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-[#1A3B2B]">
+                    <span className="flex items-center gap-1">
+                      <UserCheck className="w-3.5 h-3.5 text-[#B55A30]" />
+                      Masuk Cepat Akun Demo
+                    </span>
+                    <span className="text-[9px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                      PIN: 123456
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {DEMO_QUICK_ACCOUNTS.map((acc) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        disabled={loading}
+                        onClick={() => handleQuickDemoLogin(acc)}
+                        className="w-full px-3 py-2 rounded-xl border border-[#E5DCC2] bg-gradient-to-r from-[#FCF9EE] to-[#F7F0DC] hover:from-[#F7F0DC] hover:to-[#EFE4C4] text-left flex items-center justify-between gap-2 transition active:scale-[0.99] cursor-pointer disabled:opacity-60 shadow-2xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-extrabold text-[#1A3B2B] truncate">{acc.label}</div>
+                          <div className="text-[10px] text-stone-600 truncate">{acc.subtitle}</div>
+                        </div>
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded-md text-[9px] font-black tracking-wider ${
+                            acc.role === 'admin'
+                              ? 'bg-[#1A3B2B] text-amber-200'
+                              : acc.badge === 'PPPK'
+                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                : 'bg-orange-100 text-[#8C3E1B] border border-orange-200'
+                          }`}
+                        >
+                          {acc.badge}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </form>
         </div>
       </div>

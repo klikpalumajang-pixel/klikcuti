@@ -1,5 +1,5 @@
 import React from 'react'
-import { Menu, RefreshCw, LogOut, BarChart3 } from 'lucide-react'
+import { Menu, RefreshCw, LogOut, BarChart3, RotateCcw } from 'lucide-react'
 import logoKlikCuti from '../assets/logo-klikcuti.png'
 
 export default function Navbar({
@@ -9,7 +9,9 @@ export default function Navbar({
   onLogout,
   onToggleSidebar,
   onSyncDb,
-  onNavigate
+  onNavigate,
+  isDemo,
+  onResetDemo
 }) {
   const isAdmin = user?.role === 'admin'
   const inisial = (user?.nama || 'P').charAt(0).toUpperCase()
@@ -63,8 +65,23 @@ export default function Navbar({
           title="Status Database (Klik untuk tes ulang)"
         >
           <span className={`w-2 h-2 rounded-full ${dbStatus.connected ? 'bg-green-400' : 'bg-red-400 animate-ping'}`}></span>
-          <span className="hidden md:inline">{dbStatus.isSupabase ? 'Supabase Cloud' : 'Demo Local'}</span>
+          <span className="hidden md:inline">
+            {dbStatus.isSupabase ? 'Supabase Cloud' : isDemo ? 'Versi Demo' : 'Demo Local'}
+          </span>
         </button>
+
+        {/* Tombol Reset Data Demo (Khusus Versi Demo) */}
+        {isDemo && onResetDemo && (
+          <button
+            type="button"
+            onClick={onResetDemo}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-[#1A3B2B] hover:bg-[#244E3A] active:scale-95 text-amber-200 text-xs font-bold rounded-xl shadow-xs transition cursor-pointer border border-amber-300/30"
+            title="Kembalikan data demo ke kondisi awal"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
+            <span className="hidden sm:inline">Reset Demo</span>
+          </button>
+        )}
 
         {/* Tombol Rekap Cuti (Khusus Admin) */}
         {isAdmin && (

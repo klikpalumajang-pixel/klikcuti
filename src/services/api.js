@@ -1,4 +1,19 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
+import { supabase, isSupabaseConfigured, isDemoMode } from '../lib/supabase.js'
+import {
+  DEMO_APP_SETTINGS,
+  DEMO_PEGAWAI,
+  DEMO_USERS,
+  DEMO_MASA_KERJA,
+  DEMO_MASTER_CUTI,
+  DEMO_MASTER_LIBUR,
+  DEMO_PETUGAS_CUTI,
+  DEMO_ATASAN_PNS,
+  DEMO_ATASAN_PPPK,
+  DEMO_PEMBERI_CUTI,
+  DEMO_PENERIMA_NOTIFIKASI,
+  DEMO_MASTER_KGB,
+  DEMO_PENGAJUAN_CUTI
+} from '../lib/demoData.js'
 import {
   cleanNip,
   hashPassword,
@@ -10,48 +25,53 @@ import {
 } from '../lib/utils.js'
 
 // ============================================================================
-// INITIAL SEED DATA BERSIH UNTUK LOCAL STORAGE FALLBACK (TANPA DATA SATKER TERTENTU)
+// INITIAL SEED DATA BERSIH UNTUK LOCAL STORAGE FALLBACK (ATAU DATASET DEMO FIKTIF)
 // ============================================================================
 const DEFAULT_HASH_123456 = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
+const DEMO_ACTIVE = isDemoMode()
+const STORAGE_PREFIX = DEMO_ACTIVE ? 'klikcuti_demo_' : 'klikcuti_'
+export const SESSION_STORAGE_KEY = `${STORAGE_PREFIX}user_session`
 
-const INITIAL_PEGAWAI = []
+const INITIAL_PEGAWAI = DEMO_ACTIVE ? DEMO_PEGAWAI : []
 
-const INITIAL_USERS = [
-  { username: 'admin', password: DEFAULT_HASH_123456, role: 'admin' }
-]
+const INITIAL_USERS = DEMO_ACTIVE
+  ? DEMO_USERS
+  : [{ username: 'admin', password: DEFAULT_HASH_123456, role: 'admin' }]
 
-const INITIAL_MASA_KERJA = []
+const INITIAL_MASA_KERJA = DEMO_ACTIVE ? DEMO_MASA_KERJA : []
 
-const INITIAL_MASTER_CUTI = []
+const INITIAL_MASTER_CUTI = DEMO_ACTIVE ? DEMO_MASTER_CUTI : []
 
-const INITIAL_MASTER_LIBUR = [
-  { id: 1, tanggal_libur: '2026-01-01', keterangan: 'Tahun Baru 2026 Masehi' },
-  { id: 2, tanggal_libur: '2026-02-17', keterangan: 'Tahun Baru Imlek 2577' },
-  { id: 3, tanggal_libur: '2026-03-20', keterangan: 'Hari Raya Idul Fitri 1447 H' },
-  { id: 4, tanggal_libur: '2026-03-21', keterangan: 'Hari Raya Idul Fitri 1447 H' },
-  { id: 5, tanggal_libur: '2026-03-23', keterangan: 'Cuti Bersama Idul Fitri 1447 H' },
-  { id: 6, tanggal_libur: '2026-05-01', keterangan: 'Hari Buruh Internasional' },
-  { id: 7, tanggal_libur: '2026-08-17', keterangan: 'Hari Kemerdekaan RI' }
-]
+const INITIAL_MASTER_LIBUR = DEMO_ACTIVE
+  ? DEMO_MASTER_LIBUR
+  : [
+      { id: 1, tanggal_libur: '2026-01-01', keterangan: 'Tahun Baru 2026 Masehi' },
+      { id: 2, tanggal_libur: '2026-02-17', keterangan: 'Tahun Baru Imlek 2577' },
+      { id: 3, tanggal_libur: '2026-03-20', keterangan: 'Hari Raya Idul Fitri 1447 H' },
+      { id: 4, tanggal_libur: '2026-03-21', keterangan: 'Hari Raya Idul Fitri 1447 H' },
+      { id: 5, tanggal_libur: '2026-03-23', keterangan: 'Cuti Bersama Idul Fitri 1447 H' },
+      { id: 6, tanggal_libur: '2026-05-01', keterangan: 'Hari Buruh Internasional' },
+      { id: 7, tanggal_libur: '2026-08-17', keterangan: 'Hari Kemerdekaan RI' }
+    ]
 
-const INITIAL_PETUGAS_CUTI = []
+const INITIAL_PETUGAS_CUTI = DEMO_ACTIVE ? DEMO_PETUGAS_CUTI : []
 
-const INITIAL_ATASAN_PNS = []
+const INITIAL_ATASAN_PNS = DEMO_ACTIVE ? DEMO_ATASAN_PNS : []
 
-const INITIAL_ATASAN_PPPK = []
+const INITIAL_ATASAN_PPPK = DEMO_ACTIVE ? DEMO_ATASAN_PPPK : []
 
-const INITIAL_PEMBERI_CUTI = []
+const INITIAL_PEMBERI_CUTI = DEMO_ACTIVE ? DEMO_PEMBERI_CUTI : []
 
-const INITIAL_PENERIMA_NOTIFIKASI = []
+const INITIAL_PENERIMA_NOTIFIKASI = DEMO_ACTIVE ? DEMO_PENERIMA_NOTIFIKASI : []
 
-const INITIAL_MASTER_KGB = []
+const INITIAL_MASTER_KGB = DEMO_ACTIVE ? DEMO_MASTER_KGB : []
 
-const INITIAL_PENGAJUAN = []
+const INITIAL_PENGAJUAN = DEMO_ACTIVE ? DEMO_PENGAJUAN_CUTI : []
 
 // LocalStorage Persistence Helpers
 function getLocal(key, defaultData) {
   try {
-    const raw = localStorage.getItem(`klikcuti_${key}`)
+    const raw = localStorage.getItem(`${STORAGE_PREFIX}${key}`)
     if (raw) return JSON.parse(raw)
   } catch (e) {
     console.error(e)
@@ -61,7 +81,7 @@ function getLocal(key, defaultData) {
 
 function setLocal(key, data) {
   try {
-    localStorage.setItem(`klikcuti_${key}`, JSON.stringify(data))
+    localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(data))
   } catch (e) {
     console.error(e)
   }
@@ -70,31 +90,39 @@ function setLocal(key, data) {
 // ============================================================================
 // PENGATURAN APLIKASI (TAHUN KUOTA, NAMA PA, KODE SATKER, PTA & ALAMAT)
 // ============================================================================
-export const DEFAULT_APP_SETTINGS = {
-  tahunKuota: '2026',
-  namaInstansi: 'Pengadilan Agama',
-  kodeSatker: 'WXX-AX',
-  namaPta: 'Pengadilan Tinggi Agama',
-  alamatInstansi: 'Alamat Satuan Kerja Pengadilan Agama'
-}
+export const DEFAULT_APP_SETTINGS = DEMO_ACTIVE
+  ? DEMO_APP_SETTINGS
+  : {
+      tahunKuota: '2026',
+      namaInstansi: 'Pengadilan Agama',
+      kodeSatker: 'WXX-AX',
+      namaPta: 'Pengadilan Tinggi Agama',
+      alamatInstansi: 'Alamat Satuan Kerja Pengadilan Agama'
+    }
 
 // Inisialisasi awal localStorage
-function initLocalDb() {
-  if (!localStorage.getItem('klikcuti_pegawai')) setLocal('pegawai', INITIAL_PEGAWAI)
-  if (!localStorage.getItem('klikcuti_users')) setLocal('users', INITIAL_USERS)
-  if (!localStorage.getItem('klikcuti_masa_kerja')) setLocal('masa_kerja', INITIAL_MASA_KERJA)
-  if (!localStorage.getItem('klikcuti_master_cuti')) setLocal('master_cuti', INITIAL_MASTER_CUTI)
-  if (!localStorage.getItem('klikcuti_master_libur')) setLocal('master_libur', INITIAL_MASTER_LIBUR)
-  if (!localStorage.getItem('klikcuti_petugas_cuti')) setLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
-  if (!localStorage.getItem('klikcuti_atasan_pns')) setLocal('atasan_pns', INITIAL_ATASAN_PNS)
-  if (!localStorage.getItem('klikcuti_atasan_pppk')) setLocal('atasan_pppk', INITIAL_ATASAN_PPPK)
-  if (!localStorage.getItem('klikcuti_pemberi_cuti')) setLocal('pemberi_cuti', INITIAL_PEMBERI_CUTI)
-  if (!localStorage.getItem('klikcuti_master_kgb')) {
+function initLocalDb(forceReset = false) {
+  const ensure = (key, data) => {
+    if (forceReset || !localStorage.getItem(`${STORAGE_PREFIX}${key}`)) {
+      setLocal(key, data)
+    }
+  }
+
+  ensure('pegawai', INITIAL_PEGAWAI)
+  ensure('users', INITIAL_USERS)
+  ensure('masa_kerja', INITIAL_MASA_KERJA)
+  ensure('master_cuti', INITIAL_MASTER_CUTI)
+  ensure('master_libur', INITIAL_MASTER_LIBUR)
+  ensure('petugas_cuti', INITIAL_PETUGAS_CUTI)
+  ensure('atasan_pns', INITIAL_ATASAN_PNS)
+  ensure('atasan_pppk', INITIAL_ATASAN_PPPK)
+  ensure('pemberi_cuti', INITIAL_PEMBERI_CUTI)
+  if (forceReset || !localStorage.getItem(`${STORAGE_PREFIX}master_kgb`)) {
     setLocal('master_kgb', INITIAL_MASTER_KGB)
   } else {
     // Sanitasi otomatis cache master_kgb jika ada tanggal yang terbalik dari versi terdahulu
     try {
-      const stored = JSON.parse(localStorage.getItem('klikcuti_master_kgb') || '[]')
+      const stored = JSON.parse(localStorage.getItem(`${STORAGE_PREFIX}master_kgb`) || '[]')
       if (Array.isArray(stored) && stored.length > 0) {
         let fixed = false
         const cleaned = stored.map(item => {
@@ -110,11 +138,14 @@ function initLocalDb() {
       }
     } catch {}
   }
-  if (!localStorage.getItem('klikcuti_pengajuan_cuti')) setLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
-  if (!localStorage.getItem('klikcuti_penerima_notifikasi')) setLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
-  if (!localStorage.getItem('klikcuti_app_settings')) {
-    setLocal('app_settings', DEFAULT_APP_SETTINGS)
-  }
+  ensure('pengajuan_cuti', INITIAL_PENGAJUAN)
+  ensure('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
+  ensure('app_settings', DEFAULT_APP_SETTINGS)
+}
+
+export function resetDemoDatabase() {
+  initLocalDb(true)
+  return { success: true, message: 'Data simulasi demo berhasil dikembalikan ke kondisi awal.' }
 }
 
 initLocalDb()
@@ -183,7 +214,7 @@ export async function getAppSettings() {
 
 export function getSessionUserSync() {
   try {
-    const raw = localStorage.getItem('klikcuti_user_session')
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY)
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -434,7 +465,10 @@ export async function checkDatabaseConnection() {
   return {
     isSupabase: false,
     connected: true,
-    message: '🟡 Mode Demo / Mock Database Lokal (Masukkan URL Supabase di .env)'
+    isDemo: DEMO_ACTIVE,
+    message: DEMO_ACTIVE
+      ? '🟡 Mode Demo Interaktif — Database Simulasi Lokal dengan Data Contoh Fiktif'
+      : '🟡 Mode Demo / Mock Database Lokal (Masukkan URL Supabase di .env)'
   }
 }
 

@@ -4,8 +4,10 @@ const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.met
 const supabaseUrl = (env.VITE_SUPABASE_URL || '').trim()
 const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY || '').trim()
 
+export const isDemoMode = () => env.VITE_DEMO_MODE === 'true'
+
 export const isSupabaseConfigured = () => {
-  if (env.VITE_SUPABASE_OFFLINE === 'true') return false
+  if (env.VITE_SUPABASE_OFFLINE === 'true' || isDemoMode()) return false
   return (
     typeof supabaseUrl === 'string' &&
     supabaseUrl.startsWith('https://') &&

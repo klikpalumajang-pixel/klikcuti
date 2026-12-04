@@ -24,15 +24,18 @@ import {
   getAppSettingsSync,
   getAppSettings,
   saveAppSettings,
-  verifyUserSession
+  verifyUserSession,
+  resetDemoDatabase,
+  SESSION_STORAGE_KEY
 } from './services/api'
-import { isSupabaseConfigured } from './lib/supabase'
+import { isSupabaseConfigured, isDemoMode } from './lib/supabase'
 
 export default function App() {
+  const demoActive = isDemoMode()
   // Sesi User
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('klikcuti_user_session')
+      const saved = localStorage.getItem(SESSION_STORAGE_KEY)
       return saved ? JSON.parse(saved) : null
     } catch {
       return null
@@ -78,14 +81,14 @@ export default function App() {
       if (!res.valid || !res.user) {
         setUser(null)
         try {
-          localStorage.removeItem('klikcuti_user_session')
+          localStorage.removeItem(SESSION_STORAGE_KEY)
         } catch {}
         return
       }
       if (!res.offlineFallback && res.user.role !== user.role) {
         setUser(res.user)
         try {
-          localStorage.setItem('klikcuti_user_session', JSON.stringify(res.user))
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(res.user))
         } catch {}
       }
     })
@@ -152,7 +155,7 @@ export default function App() {
   const handleLoginSuccess = (userData) => {
     setUser(userData)
     try {
-      localStorage.setItem('klikcuti_user_session', JSON.stringify(userData))
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(userData))
     } catch (e) {
       console.error(e)
     }
@@ -164,11 +167,38 @@ export default function App() {
     setUser(null)
     setKuota(null)
     try {
-      localStorage.removeItem('klikcuti_user_session')
+      localStorage.removeItem(SESSION_STORAGE_KEY)
     } catch (e) {
       console.error(e)
     }
     setActiveTab('beranda')
+  }
+
+  // Reset Data Simulasi Demo
+  const handleResetDemo = () => {
+    Swal.fire({
+      title: 'Reset Data Demo?',
+      text: 'Seluruh perubahan di sesi demo (pengajuan, persetujuan, kuota, dan master data) akan dikembalikan ke data contoh awal.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Reset Data Demo',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#1A3B2B'
+    }).then(async (r) => {
+      if (r.isConfirmed) {
+        resetDemoDatabase()
+        await refreshAppSettings()
+        await refreshKuota()
+        Swal.fire({
+          title: 'Data Demo Direset!',
+          text: 'Database simulasi telah dikembalikan ke data awal.',
+          icon: 'success',
+          confirmButtonColor: '#1A3B2B'
+        }).then(() => {
+          window.location.reload()
+        })
+      }
+    })
   }
 
   // Sinkronisasi Database (Sync DB)
@@ -220,6 +250,8 @@ export default function App() {
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
         onSyncDb={handleSyncDatabase}
         onNavigate={handleSelectTab}
+        isDemo={demoActive}
+        onResetDemo={handleResetDemo}
       />
 
       {/* 2. Badan Aplikasi: Sidebar + Area Konten */}
