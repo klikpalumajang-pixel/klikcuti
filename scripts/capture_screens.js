@@ -161,6 +161,16 @@ async function run() {
     await delay(1000)
     saveToAll('04_dashboard_pegawai.png', await page.screenshot({ fullPage: false }))
 
+    // 3b. Perhitungan Cuti Tahunan
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Perhitungan Cuti Tahunan')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('04c_perhitungan_cuti_tahunan.png', await page.screenshot({ fullPage: false }))
+
     // 4. Kuota Cuti
     await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>

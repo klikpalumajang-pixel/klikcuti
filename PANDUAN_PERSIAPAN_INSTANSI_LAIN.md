@@ -10,6 +10,7 @@ Source code aplikasi KlikCuti ini **sudah dikonfigurasi bersih** agar aman dibag
 - Tidak ada lagi *hardcoded fallback* URL atau Anon Key Supabase PA Lumajang di [src/lib/supabase.js](src/lib/supabase.js) (wajib disetel melalui `.env` / Environment Variables).
 - Tidak ada lagi *hardcoded* Token Fonnte WhatsApp maupun ID Google Spreadsheet PA Lumajang di [src/services/api.js](src/services/api.js) (seluruhnya membaca dari `.env`).
 - Data awal (`INITIAL_*` pada `src/services/api.js` dan [schema.sql](schema.sql)) sudah bersih tanpa NIP, nama, pengajuan, maupun nomor WA pegawai PA Lumajang.
+- Aplikasi sudah dilengkapi menu **Perhitungan Cuti Tahunan** (dibawah *Dashboard Pengantar*) yang menjelaskan **Ketentuan Penggunaan Cuti Tahunan** beserta urutan pemotongan otomatis (`N-2 → N-1 → N`) dan simulator interaktif.
 - **Nama Pengadilan Agama**, **Tahun Kuota**, **Kode Satker Nomor Surat**, **Pengadilan Tinggi Agama**, **Alamat Kop Laporan**, serta **Penandatangan Laporan** sudah **100% dinamis** dan dapat langsung diatur Admin lewat antarmuka web maupun tabel master.
 
 ### Arsitektur Isolasi
@@ -56,12 +57,13 @@ Buat file `.env` (untuk lokal) dan atur **Environment Variables** pada Vercel / 
 
 ```env
 VITE_SUPABASE_URL=https://<project-ref-instansi-baru>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-key-instansi-baru>
-VITE_FONNTE_TOKEN=<token-fonnte-wa-instansi-baru>
-VITE_SPREADSHEET_ID=
+VITE_SUPABASE_ANON_KEY=<anon-atau-publishable-key-instansi-baru>
+# Untuk produksi Vercel simpan FONNTE_TOKEN sebagai Secret server-side (/api/fonnte);
+# untuk testing lokal dapat mengisi VITE_FONNTE_TOKEN pada .env:
+FONNTE_TOKEN=<token-fonnte-wa-instansi-baru>
 ```
 
-*(Catatan: `VITE_FONNTE_TOKEN` dan `VITE_SPREADSHEET_ID` bersifat opsional; kosongkan `VITE_SPREADSHEET_ID` bila tidak memakai sinkronisasi Google Sheets.)*
+*(Catatan: `FONNTE_TOKEN` bersifat opsional jika menggunakan WhatsApp gateway Fonnte; aplikasi sudah tersinkronisasi langsung dengan Supabase Cloud tanpa memerlukan Google Spreadsheet.)*
 
 Kemudian jalankan build / deploy:
 ```bash
@@ -86,7 +88,7 @@ Setelah aplikasi berhasil dibuka di URL baru, Admin kepegawaian instansi penerim
      - **Alamat Lengkap** (untuk Kop Laporan)
      - Klik **Simpan Satker**. Seluruh pengaturan otomatis tersimpan di Supabase Cloud.
    - Di menu **Informasi Kuota Cuti**, klik **`Ubah Tahun`** untuk mengatur tahun kuota aktif sesuai tahun berjalan (misal `2026`).
-3. **Isi 10 Master Data Instansi Baru:**
+3. **Isi 9 Master Data Instansi Baru:**
    - **Master Data Pegawai**: Input seluruh data ASN (PNS & PPPK) instansi tujuan beserta NIP, No. WA aktif, Jabatan, Golongan, Unit Kerja, dan Jenis Kepegawaian.
    - **Masa Kerja Pegawai**: Sesuaikan tahun/bulan masa kerja dan TMT masing-masing pegawai.
    - **Kuota Cuti Pegawai**: Sesuaikan hak cuti tahunan `n`, `n-1`, `n-2` serta sisa yang sudah diambil.

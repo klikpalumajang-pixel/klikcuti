@@ -5,6 +5,7 @@ import Navbar from './components/Navbar'
 import Sidebar from './components/Sidebar'
 import BottomNav from './components/BottomNav'
 import DashboardTab from './components/DashboardTab'
+import KetentuanCutiTab from './components/KetentuanCutiTab'
 import KuotaTab from './components/KuotaTab'
 import PengajuanTab from './components/PengajuanTab'
 import RiwayatTab from './components/RiwayatTab'
@@ -282,6 +283,15 @@ export default function App() {
                 onNavigate={handleSelectTab}
                 appSettings={appSettings}
                 onUpdateAppSettings={handleUpdateAppSettings}
+              />
+            )}
+
+            {activeTab === 'ketentuan' && (
+              <KetentuanCutiTab
+                kuota={kuota}
+                user={user}
+                onNavigate={handleSelectTab}
+                appSettings={appSettings}
               />
             )}
 

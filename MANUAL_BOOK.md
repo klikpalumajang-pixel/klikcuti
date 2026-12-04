@@ -111,6 +111,7 @@ Sistem KlikCuti menerapkan pemisahan tugas (*separation of duties*) berbasis per
 | :--- | :---: | :---: |
 | Layar Masuk Terproteksi *(Tanpa Daftar Akun / Lupa PIN Mandiri)* | &check; | &check; |
 | Dashboard Pengantar & Tentang Pencipta KlikCuti | &check; | &check; |
+| Perhitungan Cuti Tahunan *(Ketentuan & Simulasi N-2 → N-1 → N)* | &check; | &check; |
 | Informasi Kuota Cuti & Aturan Hari Kerja/Kalender | &check; | &check; |
 | Formulir Pengajuan Cuti Baru | &check; | &check; |
 | Riwayat Pengajuan Cuti Pribadi | &check; | &check; |
@@ -189,10 +190,11 @@ Setelah login berhasil, halaman **Dashboard Pengantar** menyajikan sapaan person
 ### 4.3 Struktur Menu Navigasi Sidebar (`#1A3B2B` Forest Green)
 - **Menu Utama (Semua Pengguna)**:
   1. `Dashboard Pengantar`
-  2. `Informasi Kuota Cuti`
-  3. `Ajukan Permohonan Cuti`
-  4. `Riwayat Pengajuan Cuti`
-  5. `Profil & TTE Digital`
+  2. `Perhitungan Cuti Tahunan` *(Ketentuan Penggunaan Cuti Tahunan N-2 → N-1 → N & Simulator Interaktif)*
+  3. `Informasi Kuota Cuti`
+  4. `Ajukan Permohonan Cuti`
+  5. `Riwayat Pengajuan Cuti`
+  6. `Profil & TTE Digital`
 - **Panel Admin (Khusus Administrator)**:
   1. `Verifikasi & Persetujuan`
   2. `Cetak Formulir Cuti`
@@ -208,6 +210,22 @@ Setelah login berhasil, halaman **Dashboard Pengantar** menyajikan sapaan person
   7. `Atasan PNS`
   8. `Atasan PPPK`
   9. `Pejabat Pemberi Cuti`
+
+### 4.4 Menu Perhitungan Cuti Tahunan (Ketentuan Penggunaan Cuti Tahunan)
+
+Menu **Perhitungan Cuti Tahunan** terletak tepat di bawah **Dashboard Pengantar** pada kelompok **Menu Utama**, berisi penjelasan resmi komponen hak cuti tahunan serta simulator interaktif pemotongan kuota:
+
+![Halaman Perhitungan Cuti Tahunan KlikCuti](./docs/manual-assets/04c_perhitungan_cuti_tahunan.png)
+
+> **Ketentuan Penggunaan Cuti Tahunan**  
+> Kuota cuti tahunan pada aplikasi KlikCuti terdiri atas tiga komponen hak cuti, yaitu **Hak Cuti Tahun Berjalan (N)**, **Sisa Cuti 1 Tahun Sebelumnya (N-1)**, dan **Sisa Cuti 2 Tahun Sebelumnya (N-2)**.  
+>   
+> Saat aparatur mengajukan cuti tahunan, sistem KlikCuti secara otomatis memotong kuota secara berurutan dengan prioritas berikut:  
+> 1. **Sisa Cuti 2 Tahun Sebelumnya (N-2)** digunakan terlebih dahulu.  
+> 2. Apabila kuota **N-2** telah habis, sistem akan memotong **Sisa Cuti 1 Tahun Sebelumnya (N-1)**.  
+> 3. Apabila kuota **N-1** juga telah habis, sistem akan menggunakan **Hak Cuti Tahun Berjalan (N)**.
+
+Selain ketentuan tertulis, halaman ini menyediakan **Simulasi Pemotongan Kuota Cuti Tahunan** secara interaktif berdasarkan saldo aktif pegawai agar aparatur dapat melihat rincian pengurangan saldo `N-2`, `N-1`, dan `N` sebelum mengajukan permohonan.
 
 ---
 
@@ -309,7 +327,7 @@ Menu **Pengaturan Notifikasi** (`WA`) di Panel Admin kini menjadi pusat tunggal 
 ![Panel Pengaturan Penerima Notifikasi Cuti](./docs/manual-assets/20_admin_pengaturan_notifikasi.png)
 
 #### Fitur Utama Pengaturan Notifikasi:
-1. **Status Gateway Fonnte Real-Time**: Memantau status koneksi perangkat WhatsApp dan sisa kuota pesan gateway.
+1. **Status Gateway Fonnte Real-Time**: Memantau status koneksi perangkat WhatsApp dan sisa kuota pesan gateway melalui endpoint aman server-side (`/api/fonnte` dengan Secret `FONNTE_TOKEN` di Vercel).
 2. **Pemisahan Tahap Penerima Notifikasi**:
    - **Notifikasi Pengajuan Cuti**: Daftar pengelola/analis kepegawaian yang langsung menerima pesan saat ada pengajuan cuti baru masuk.
    - **Pejabat Penerima Persetujuan Cuti**: Menu khusus untuk menetapkan **pejabat yang menerima pemberitahuan saat permohonan cuti telah disetujui/diputuskan**, sehingga pimpinan terkait langsung terinformasi.
