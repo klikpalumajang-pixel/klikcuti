@@ -157,8 +157,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
         item.nama?.toLowerCase().includes(q) ||
         item.jabatan?.toLowerCase().includes(q) ||
         item.nip?.includes(q) ||
-        item.no_hp?.includes(q) ||
-        item.keterangan?.toLowerCase().includes(q)
+        item.no_hp?.includes(q)
 
       if (!matchSearch) return false
 
@@ -643,21 +642,20 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 <th className="py-3 px-3">Nomor WhatsApp</th>
                 <th className="py-3 px-3 text-center">Cakupan Pengajuan</th>
                 <th className="py-3 px-3 text-center">Status Notif</th>
-                <th className="py-3 px-3">Catatan / Keterangan</th>
                 <th className="py-3 px-3 text-center w-36">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-gray-700">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="py-12 text-center text-gray-400">
+                  <td colSpan="7" className="py-12 text-center text-gray-400">
                     <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-gray-400" />
                     <span>Memuat daftar penerima notifikasi...</span>
                   </td>
                 </tr>
               ) : filteredData.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-12 text-center text-gray-400">
+                  <td colSpan="7" className="py-12 text-center text-gray-400">
                     <div className="max-w-sm mx-auto space-y-2">
                       <Bell className="w-8 h-8 text-gray-300 mx-auto" />
                       <div className="font-bold text-gray-600">Tidak ada penerima ditemukan</div>
@@ -766,11 +764,6 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                         <div className="text-[9px] font-bold text-gray-400 mt-0.5">
                           {item.is_active !== false ? 'Aktif' : 'Jeda'}
                         </div>
-                      </td>
-
-                      {/* Keterangan */}
-                      <td className="py-3 px-3 text-gray-500 text-[11px] max-w-xs truncate">
-                        {item.keterangan || '-'}
                       </td>
 
                       {/* Aksi */}
@@ -1068,20 +1061,6 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                   <option value="pns">Khusus Pengajuan Cuti PNS Saja</option>
                   <option value="pppk">Khusus Pengajuan Cuti PPPK Saja</option>
                 </select>
-              </div>
-
-              {/* Keterangan / Catatan */}
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">
-                  Keterangan / Catatan Internal
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Pejabat Verifikator Utama / Kasubag Kepegawaian"
-                  value={formData.keterangan}
-                  onChange={(e) => setFormData({ ...formData, keterangan: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs"
-                />
               </div>
 
               {/* Checkbox Status Aktif */}

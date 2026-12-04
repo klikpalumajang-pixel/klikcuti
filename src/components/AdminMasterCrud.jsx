@@ -710,6 +710,11 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                   )
                 }
 
+                // Sembunyikan kolom Keterangan di form Penerima_Notif
+                if (currentSheet === 'Penerima_Notif' && h === 'Keterangan') {
+                  return null
+                }
+
                 // Pemilih Kalender Visual untuk Tanggal Libur Nasional
                 if (currentSheet === 'Master_Libur' && h === 'Tanggal_Libur') {
                   const selectedIso = toInputDate(formData[i])
