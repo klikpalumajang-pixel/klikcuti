@@ -79,6 +79,10 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   const [testTarget, setTestTarget] = useState(null)
   const [testingWa, setTestingWa] = useState(false)
   const [testResult, setTestResult] = useState(null)
+  const [previewPersetujuanTarget, setPreviewPersetujuanTarget] = useState('pejabat') // 'pejabat' | 'pemohon'
+  const [previewTime] = useState(() =>
+    new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  )
 
   // Muat data awal
   const loadData = async () => {
@@ -887,101 +891,208 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
       </div>
 
       {/* 5. PRATINJAU FORMAT PESAN NOTIFIKASI & ALUR KERJA */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Pratinjau WhatsApp Chat Bubble */}
-        <div className="bg-[#EFEAE2] rounded-3xl p-5 border border-amber-200/60 shadow-sm space-y-3">
-          <div className="flex items-center justify-between border-b border-black/10 pb-2.5">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-emerald-800" />
-              <span className="text-xs font-black text-gray-800">
-                Pratinjau Format Pesan Notifikasi WA
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Pratinjau WhatsApp Bubble 1: Pengajuan Cuti */}
+          <div className="bg-[#EFEAE2] rounded-3xl p-5 border border-amber-200/60 shadow-sm space-y-3">
+            <div className="flex items-center justify-between border-b border-black/10 pb-2.5 gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-[#B55A30]" />
+                <span className="text-xs font-black text-gray-800">
+                  Pratinjau Notifikasi Pengajuan Cuti
+                </span>
+              </div>
+              <span className="text-[10px] bg-[#B55A30] text-white font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                Pengajuan Baru
               </span>
             </div>
-            <span className="text-[10px] bg-emerald-700 text-white font-bold px-2 py-0.5 rounded-full">
-              Template Fonnte
-            </span>
+
+            <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-black/5 relative">
+              <div className="font-bold text-emerald-950 flex items-center gap-1">
+                <span>🔔</span>
+                <span>*NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*</span>
+              </div>
+              <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
+
+              <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
+                <p>Assalamu&apos;alaikum Wr. Wb.</p>
+                <p>Diberitahukan bahwa terdapat pengajuan permohonan cuti baru:</p>
+                <div className="bg-gray-50 p-2.5 rounded-xl border border-gray-100 font-mono text-[11px] space-y-0.5 text-gray-800">
+                  <div>👤 <strong>*Atas Nama:*</strong> Budi Santoso, S.Kom.</div>
+                  <div>🆔 <strong>*NIP:*</strong> 199001012022031005</div>
+                  <div>📋 <strong>*Jenis Cuti:*</strong> Cuti Tahunan</div>
+                  <div>⏳ <strong>*Lama Cuti:*</strong> 2 Hari Kerja</div>
+                  <div>📅 <strong>*Pelaksanaan:*</strong> 20-11-2026 s/d 21-11-2026</div>
+                </div>
+                <p className="text-[11px] text-gray-600 pt-1">
+                  Mohon berkenan untuk melakukan verifikasi pada aplikasi KlikCuti. Terima kasih.
+                </p>
+              </div>
+
+              <div className="text-right text-[9px] text-gray-400 pt-1">
+                {previewTime} ✓✓
+              </div>
+            </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-black/5 relative max-w-sm">
-            <div className="font-bold text-emerald-950 flex items-center gap-1">
-              <span>🔔</span>
-              <span>*NOTIFIKASI PENGAJUAN CUTI (KlikCuti)*</span>
-            </div>
-            <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
-
-            <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
-              <p>Assalamu'alaikum Wr. Wb.</p>
-              <p>Diberitahukan bahwa terdapat pengajuan permohonan cuti baru:</p>
-              <div className="bg-gray-50 p-2.5 rounded-xl border border-gray-100 font-mono text-[11px] space-y-0.5 text-gray-800">
-                <div>👤 <strong>*Atas Nama:*</strong> Budi Santoso, S.Kom.</div>
-                <div>🆔 <strong>*NIP:*</strong> 199001012022031005</div>
-                <div>📋 <strong>*Jenis Cuti:*</strong> Cuti Tahunan</div>
-                <div>⏳ <strong>*Lama Cuti:*</strong> 2 Hari Kerja</div>
-                <div>📅 <strong>*Pelaksanaan:*</strong> 20-11-2026 s/d 21-11-2026</div>
+          {/* Pratinjau WhatsApp Bubble 2: Persetujuan / Keputusan Cuti Disetujui */}
+          <div className="bg-[#EFEAE2] rounded-3xl p-5 border border-emerald-200/80 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between border-b border-black/10 pb-2.5 gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <span className="text-xs font-black text-gray-800">
+                  Pratinjau Notifikasi Persetujuan Cuti
+                </span>
               </div>
-              <p className="text-[11px] text-gray-600 pt-1">
-                Mohon berkenan untuk melakukan verifikasi pada aplikasi KlikCuti. Terima kasih.
-              </p>
+              <div className="inline-flex rounded-full bg-white/80 p-0.5 border border-black/10 text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setPreviewPersetujuanTarget('pejabat')}
+                  className={`px-2.5 py-0.5 rounded-full transition cursor-pointer ${
+                    previewPersetujuanTarget === 'pejabat'
+                      ? 'bg-[#1A3B2B] text-white shadow-2xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Untuk Pejabat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewPersetujuanTarget('pemohon')}
+                  className={`px-2.5 py-0.5 rounded-full transition cursor-pointer ${
+                    previewPersetujuanTarget === 'pemohon'
+                      ? 'bg-emerald-700 text-white shadow-2xs'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  Untuk Pemohon
+                </button>
+              </div>
             </div>
 
-            <div className="text-right text-[9px] text-gray-400 pt-1">
-              {new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} ✓✓
-            </div>
+            {previewPersetujuanTarget === 'pejabat' ? (
+              <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-emerald-200/60 relative">
+                <div className="font-bold text-emerald-950 flex items-center gap-1">
+                  <span>✅</span>
+                  <span>*PEMBERITAHUAN CUTI DISETUJUI (KlikCuti)*</span>
+                </div>
+                <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
+
+                <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
+                  <p>Assalamu&apos;alaikum Wr. Wb.</p>
+                  <p>
+                    Diberitahukan bahwa permohonan cuti pegawai berikut telah <strong>*DISETUJUI*</strong>:
+                  </p>
+                  <div className="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100 font-mono text-[11px] space-y-0.5 text-gray-800">
+                    <div>👤 <strong>*Nama Pegawai:*</strong> Budi Santoso, S.Kom.</div>
+                    <div>🆔 <strong>*NIP:*</strong> 199001012022031005</div>
+                    <div>📋 <strong>*Jenis Cuti:*</strong> Cuti Tahunan</div>
+                    <div>⏳ <strong>*Lama Cuti:*</strong> 2 Hari Kerja</div>
+                    <div>📅 <strong>*Pelaksanaan:*</strong> 20-11-2026 s/d 21-11-2026</div>
+                    <div>📄 <strong>*Nomor Surat:*</strong> 012/KPA/KP5.3/XI/2026</div>
+                    <div>💬 <strong>*Catatan:*</strong> Disetujui sesuai jadwal kerja</div>
+                  </div>
+                  <p className="text-[11px] text-gray-600 pt-1">
+                    Pemberitahuan ini dikirim otomatis kepada Pejabat Penerima Persetujuan Cuti. Terima kasih.
+                  </p>
+                </div>
+
+                <div className="text-right text-[9px] text-gray-400 pt-1">
+                  {previewTime} ✓✓
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-emerald-200/60 relative">
+                <div className="font-bold text-emerald-950 flex items-center gap-1">
+                  <span>🔔</span>
+                  <span>*NOTIFIKASI KEPUTUSAN CUTI (KlikCuti)*</span>
+                </div>
+                <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
+
+                <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
+                  <p>Assalamu&apos;alaikum Wr. Wb.</p>
+                  <p>
+                    Yth. <strong>*Budi Santoso, S.Kom.*</strong>
+                    <br />
+                    NIP: 199001012022031005
+                  </p>
+                  <p className="text-[11px]">
+                    Permohonan cuti Anda telah diproses dengan keputusan:
+                  </p>
+                  <div className="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100 font-mono text-[11px] space-y-0.5 text-gray-800">
+                    <div>📌 <strong>*Status Keputusan:*</strong> *DISETUJUI* ✅</div>
+                    <div>📋 <strong>*Jenis Cuti:*</strong> Cuti Tahunan</div>
+                    <div>⏳ <strong>*Lama Cuti:*</strong> 2 Hari Kerja</div>
+                    <div>📅 <strong>*Pelaksanaan:*</strong> 20-11-2026 s/d 21-11-2026</div>
+                    <div>📄 <strong>*Nomor Surat:*</strong> 012/KPA/KP5.3/XI/2026</div>
+                    <div>💬 <strong>*Catatan / Pertimbangan:*</strong> Disetujui sesuai jadwal kerja</div>
+                  </div>
+                  <p className="text-[11px] text-gray-600 pt-1">
+                    ℹ️ <strong>*Keterangan:*</strong> Permohonan cuti Anda telah DISETUJUI oleh Pejabat Berwenang dan formulir cuti telah ditandatangani secara digital.
+                    <br />
+                    Silakan cek surat cuti anda pada Aplikasi SIKEP menu Cuti &amp; Izin. Terima kasih.
+                  </p>
+                </div>
+
+                <div className="text-right text-[9px] text-gray-400 pt-1">
+                  {previewTime} ✓✓
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Alur Kerja Pengiriman Notifikasi */}
-        <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 border-b border-gray-100 pb-2.5">
+        <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+            <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-[#B55A30]" />
               <span className="text-xs font-black text-gray-800">
                 Cara Kerja Pengiriman Notifikasi KlikCuti
               </span>
             </div>
-
-            <div className="mt-3 space-y-2.5 text-xs text-gray-600">
-              <div className="flex items-start gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  1
-                </div>
-                <div>
-                  <strong className="text-gray-800">Pegawai Mengajukan Cuti:</strong> Pegawai atau admin mengisi formulir cuti lalu klik "Kirim Permohonan Cuti".
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  2
-                </div>
-                <div>
-                  <strong className="text-gray-800">Penyaringan Penerima Aktif:</strong> Sistem mengambil daftar penerima dengan status <strong>Aktif</strong> sesuai jenis formulir pemohon (PNS atau PPPK).
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  3
-                </div>
-                <div>
-                  <strong className="text-gray-800">Pengiriman Otomatis via Gateway:</strong> Sistem menembak Fonnte API untuk mengirim pesan ke seluruh WhatsApp penerima dalam hitungan detik.
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                  4
-                </div>
-                <div>
-                  <strong className="text-gray-800">Fallback Langsung (Anti Gagal):</strong> Jika gateway Fonnte terputus/habis kuota, sistem otomatis memunculkan tombol <strong>Direct WhatsApp</strong> agar notifikasi tetap terkirim langsung.
-                </div>
-              </div>
+            <div className="px-3 py-1 rounded-xl bg-orange-50 border border-orange-200 text-[11px] text-[#B55A30] flex items-center gap-2">
+              <span>Token Gateway:</span>
+              <span className="font-bold font-mono">.env (VITE_FONNTE_TOKEN)</span>
             </div>
           </div>
 
-          <div className="p-3 rounded-2xl bg-orange-50 border border-orange-200 text-[11px] text-[#B55A30] flex items-center justify-between">
-            <span>Butuh mengubah akun Fonnte atau token API?</span>
-            <span className="font-bold font-mono">.env (VITE_FONNTE_TOKEN)</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-gray-600 pt-1">
+            <div className="flex items-start gap-2.5">
+              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                1
+              </div>
+              <div>
+                <strong className="text-gray-800">Pengajuan &amp; Keputusan Cuti:</strong> Notifikasi otomatis dipicu saat pegawai mengajukan cuti maupun saat admin menyimpan keputusan <strong>Disetujui</strong>.
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5">
+              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                2
+              </div>
+              <div>
+                <strong className="text-gray-800">Penyaringan Penerima Aktif:</strong> Sistem memfilter penerima berstatus <strong>Aktif</strong> sesuai tahap (Pengajuan / Persetujuan) dan jenis kepegawaian (PNS / PPPK).
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5">
+              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                3
+              </div>
+              <div>
+                <strong className="text-gray-800">Pengiriman Otomatis via Gateway:</strong> Sistem mengirim pesan melalui Fonnte API ke WhatsApp pemohon dan pejabat terkait dalam hitungan detik.
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5">
+              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                4
+              </div>
+              <div>
+                <strong className="text-gray-800">Fallback Langsung (Anti Gagal):</strong> Jika gateway terputus, sistem menampilkan tombol <strong>WhatsApp Web/App</strong> per penerima (pemohon dan pejabat).
+              </div>
+            </div>
           </div>
         </div>
       </div>
