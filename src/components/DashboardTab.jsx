@@ -333,8 +333,8 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
               Aplikasi <strong className="font-extrabold text-[#1A3B2B]">KlikCuti</strong> dikembangkan oleh{' '}
               <strong className="text-stone-900">Abdul Kodir, S.Ag., M.M.</strong> (Sekretaris Pengadilan Agama
               Lumajang Kelas IA) dengan Hak Cipta &copy; bangQo-2026. Aplikasi ini dipersembahkan secara sukarela guna
-              mendukung layanan pengajuan cuti warga peradilan secara cepat, kolaboratif dan efisien dengan melibatkan
-              aparatur dalam pengelolaanya.
+              mendukung layanan pengajuan cuti warga Peradilan Agama secara cepat, kolaboratif dan efisien dengan
+              melibatkan aparatur dalam pengelolaanya.
             </p>
             <p className="text-[11px] font-bold text-[#1A3B2B]/85 pt-1">
               Seluruh hak dilindungi; dilarang menghapus, mengubah, atau menghilangkan identitas pencipta tanpa izin
