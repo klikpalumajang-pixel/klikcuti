@@ -18,7 +18,7 @@ import confetti from 'canvas-confetti'
 import Swal from 'sweetalert2'
 import {
   getFormDataPengajuan,
-  hitungLamaCuti,
+  hitungDetailHariCuti,
   getOptionsPersetujuan,
   submitPengajuanCuti,
   getInfoCuti,
@@ -48,6 +48,11 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const [mulai, setMulai] = useState('')
   const [sampai, setSampai] = useState('')
   const [lamaCuti, setLamaCuti] = useState(0)
+  const [detailHariCuti, setDetailHariCuti] = useState({
+    totalKalender: 0,
+    akhirPekan: 0,
+    liburNasional: []
+  })
   const [alasan, setAlasan] = useState('')
   const [alamat, setAlamat] = useState('')
 
@@ -137,10 +142,20 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
     let isMounted = true
     const hitung = async () => {
       if (mulai && sampai) {
-        const count = await hitungLamaCuti(mulai, sampai)
-        if (isMounted) setLamaCuti(count)
+        const detail = await hitungDetailHariCuti(mulai, sampai)
+        if (isMounted) {
+          setLamaCuti(detail.hariKerja)
+          setDetailHariCuti({
+            totalKalender: detail.totalKalender,
+            akhirPekan: detail.akhirPekan,
+            liburNasional: detail.liburNasional
+          })
+        }
       } else {
-        if (isMounted) setLamaCuti(0)
+        if (isMounted) {
+          setLamaCuti(0)
+          setDetailHariCuti({ totalKalender: 0, akhirPekan: 0, liburNasional: [] })
+        }
       }
     }
     hitung()
@@ -519,17 +534,40 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
             </div>
 
             {/* Hasil Perhitungan Hari Kerja */}
-            <div className="sm:col-span-2 bg-amber-50 border border-amber-200 p-3 rounded-2xl flex justify-between items-center">
-              <div>
-                <span className="text-xs font-extrabold text-amber-950 block">Total Hari Kerja Dihitung:</span>
-                <span className="text-[10px] text-amber-800">Tidak menghitung Sabtu, Minggu & Hari Libur Nasional</span>
+            <div className="sm:col-span-2 bg-amber-50 border border-amber-200 p-3 rounded-2xl space-y-2">
+              <div className="flex justify-between items-center gap-3">
+                <div>
+                  <span className="text-xs font-extrabold text-amber-950 block">Total Hari Kerja Dihitung:</span>
+                  <span className="text-[10px] text-amber-800">
+                    Tidak menghitung Sabtu, Minggu & tanggal pada Master Hari Libur Nasional
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-2xl font-black text-amber-950 bg-white px-3 py-1 rounded-xl border border-amber-300 shadow-xs">
+                    {lamaCuti}
+                  </span>
+                  <span className="text-xs font-bold text-amber-900">Hari</span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-2xl font-black text-amber-950 bg-white px-3 py-1 rounded-xl border border-amber-300 shadow-xs">
-                  {lamaCuti}
-                </span>
-                <span className="text-xs font-bold text-amber-900">Hari</span>
-              </div>
+
+              {detailHariCuti.liburNasional.length > 0 && (
+                <div className="bg-white/80 border border-amber-200/80 rounded-xl px-2.5 py-2 text-[11px] text-amber-950">
+                  <span className="font-extrabold">
+                    Hari Libur Nasional tidak dihitung ({detailHariCuti.liburNasional.length} hari):{' '}
+                  </span>
+                  <span className="text-amber-900">
+                    {detailHariCuti.liburNasional
+                      .map((l) => `${formatStrDate(l.tanggal)} (${l.keterangan})`)
+                      .join(', ')}
+                  </span>
+                </div>
+              )}
+
+              {mulai && sampai && lamaCuti === 0 && (
+                <div className="bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-red-700">
+                  Seluruh tanggal terpilih jatuh pada akhir pekan / Hari Libur Nasional atau rentang tanggal tidak valid.
+                </div>
+              )}
             </div>
 
             {/* Alasan Cuti */}

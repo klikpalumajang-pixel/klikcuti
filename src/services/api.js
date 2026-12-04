@@ -4,6 +4,7 @@ import {
   hashPassword,
   formatStrDate,
   parseDate,
+  toInputDate,
   hitungMasaKerja,
   getNamaSingkatInstansi
 } from '../lib/utils.js'
@@ -725,45 +726,86 @@ export async function getFormDataPengajuan(nip, tglPengajuan) {
   }
 }
 
+// Format Date lokal ke YYYY-MM-DD tanpa pergeseran zona waktu UTC
+function toLocalIsoDate(dt) {
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+}
+
 // ============================================================================
 // PERHITUNGAN HARI KERJA (EKSKLUD SABTU, MINGGU, DAN HARI LIBUR NASIONAL)
 // ============================================================================
-export async function hitungLamaCuti(startStr, endStr) {
-  if (!startStr || !endStr) return 0
-  const start = new Date(startStr)
-  const end = new Date(endStr)
+export async function hitungDetailHariCuti(startStr, endStr) {
+  const emptyResult = {
+    hariKerja: 0,
+    totalKalender: 0,
+    akhirPekan: 0,
+    liburNasional: []
+  }
+  if (!startStr || !endStr) return emptyResult
+
+  const startIso = toInputDate(startStr) || String(startStr).trim()
+  const endIso = toInputDate(endStr) || String(endStr).trim()
+  const start = parseDate(startIso)
+  const end = parseDate(endIso)
+  if (!start || !end) return emptyResult
+
   start.setHours(0, 0, 0, 0)
   end.setHours(0, 0, 0, 0)
+  if (end < start) return emptyResult
 
-  if (end < start) return 0
-
-  let liburList = []
+  const liburMap = new Map()
   if (isSupabaseConfigured()) {
     try {
-      const { data } = await supabase.from('master_libur').select('tanggal_libur')
-      if (data) liburList = data.map(d => d.tanggal_libur)
+      const { data } = await supabase.from('master_libur').select('tanggal_libur, keterangan')
+      if (data) {
+        data.forEach(d => {
+          const iso = toInputDate(d.tanggal_libur)
+          if (iso) liburMap.set(iso, d.keterangan || 'Hari Libur Nasional')
+        })
+      }
     } catch (e) {
       console.error(e)
     }
   } else {
     const list = getLocal('master_libur', INITIAL_MASTER_LIBUR)
-    liburList = list.map(l => l.tanggal_libur)
+    list.forEach(l => {
+      const iso = toInputDate(l.tanggal_libur)
+      if (iso) liburMap.set(iso, l.keterangan || 'Hari Libur Nasional')
+    })
   }
 
-  let count = 0
-  let cur = new Date(start)
+  let hariKerja = 0
+  let totalKalender = 0
+  let akhirPekan = 0
+  const liburNasional = []
+  const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate())
 
   while (cur <= end) {
+    totalKalender++
     const day = cur.getDay()
-    const isoDate = cur.toISOString().split('T')[0]
-    // 0 = Minggu, 6 = Sabtu
-    if (day !== 0 && day !== 6 && !liburList.includes(isoDate)) {
-      count++
+    const isoDate = toLocalIsoDate(cur)
+    const isWeekend = day === 0 || day === 6
+    const ketLibur = liburMap.get(isoDate)
+
+    if (isWeekend) {
+      akhirPekan++
+      if (ketLibur) {
+        liburNasional.push({ tanggal: isoDate, keterangan: ketLibur })
+      }
+    } else if (ketLibur) {
+      liburNasional.push({ tanggal: isoDate, keterangan: ketLibur })
+    } else {
+      hariKerja++
     }
     cur.setDate(cur.getDate() + 1)
   }
 
-  return count
+  return { hariKerja, totalKalender, akhirPekan, liburNasional }
+}
+
+export async function hitungLamaCuti(startStr, endStr) {
+  const detail = await hitungDetailHariCuti(startStr, endStr)
+  return detail.hariKerja
 }
 
 // ============================================================================
@@ -1065,11 +1107,13 @@ export async function kirimPesanFonnte(targetPhone, message) {
 // ============================================================================
 export async function submitPengajuanCuti(payload) {
   const cleanN = cleanNip(payload.nip)
-  const lama = await hitungLamaCuti(payload.mulai, payload.sampai)
-  const lamaFinal = lama > 0 ? lama : (parseInt(payload.lama, 10) || 0)
+  const lamaFinal = await hitungLamaCuti(payload.mulai, payload.sampai)
 
   if (lamaFinal <= 0) {
-    return { success: false, message: 'Lama cuti minimal 1 hari kerja (Pastikan tanggal bukan hari libur).' }
+    return {
+      success: false,
+      message: 'Lama cuti minimal 1 hari kerja (Tanggal yang dipilih jatuh pada akhir pekan atau Hari Libur Nasional).'
+    }
   }
 
   // 1. Cek Kuota & Hak Cuti Berdasarkan Jenis Kepegawaian (PNS vs PPPK)
@@ -1831,7 +1875,10 @@ export async function getCrudData(sheetName) {
     })
   } else if (sheetName === 'Master_Libur') {
     headers = ['Tanggal_Libur', 'Keterangan']
-    formattedData = rawData.map(r => [r.tanggal_libur, r.keterangan])
+    const sortedLibur = [...rawData].sort((a, b) =>
+      String(a.tanggal_libur || '').localeCompare(String(b.tanggal_libur || ''))
+    )
+    formattedData = sortedLibur.map(r => [r.tanggal_libur, r.keterangan])
   } else if (sheetName === 'Petugas_Cuti') {
     headers = ['NIP', 'Nama_Pegawai', 'Jabatan']
     formattedData = rawData.map(r => [r.nip, r.nama_pegawai, r.jabatan])
@@ -1860,7 +1907,7 @@ export async function getCrudData(sheetName) {
   return { headers, data: formattedData, raw: rawData }
 }
 
-export async function saveCrudData(sheetName, rowArray, rowIndex) {
+export async function saveCrudData(sheetName, rowArray, rowIndex, originalKey = null) {
   const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
   const isEdit = rowIndex !== undefined && rowIndex !== null && rowIndex >= 0
 
@@ -1892,7 +1939,7 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
     item.nama_pegawai = rowArray[1] || '-'
     item.masa_kerja_tahun = parseNumVal(rowArray[2], 0)
     item.masa_kerja_bulan = parseNumVal(rowArray[3], 0)
-    item.tmt = rowArray[4] || null
+    item.tmt = rowArray[4] ? (toInputDate(rowArray[4]) || String(rowArray[4]).trim()) : null
   } else if (sheetName === 'Master_Cuti') {
     item.nip = cleanNip(rowArray[0])
     item.nama_pegawai = rowArray[1] || '-'
@@ -1914,8 +1961,11 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
     item.diambil_cltn = parseNumVal(rowArray[17], 0)
     item.updated_at = new Date().toISOString()
   } else if (sheetName === 'Master_Libur') {
-    item.tanggal_libur = rowArray[0]
-    item.keterangan = rowArray[1]
+    item.tanggal_libur = toInputDate(rowArray[0]) || String(rowArray[0] || '').trim()
+    item.keterangan = String(rowArray[1] || '').trim()
+    if (!item.tanggal_libur || !item.keterangan) {
+      return { success: false, message: 'Tanggal Libur dan Keterangan wajib diisi.' }
+    }
   } else if (sheetName === 'Petugas_Cuti') {
     item.nip = cleanNip(rowArray[0])
     item.nama_pegawai = rowArray[1]
@@ -1956,7 +2006,12 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
       } else if (['Pegawai', 'Masa_Kerja', 'Master_Cuti'].includes(sheetName)) {
         sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'nip' })
       } else if (sheetName === 'Master_Libur') {
-        sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'tanggal_libur' })
+        const cleanOrig = originalKey ? (toInputDate(originalKey) || String(originalKey).trim()) : ''
+        if (isEdit && cleanOrig && cleanOrig !== item.tanggal_libur) {
+          sbRes = await supabase.from(tableName).update(item).eq('tanggal_libur', cleanOrig)
+        } else {
+          sbRes = await supabase.from(tableName).upsert(item, { onConflict: 'tanggal_libur' })
+        }
       } else {
         sbRes = await supabase.from(tableName).insert([item])
       }
@@ -1967,7 +2022,12 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
 
       // Update juga local storage cache agar sinkron
       const list = getLocal(tableName, [])
-      const existIdx = list.findIndex(r => (item.nip && cleanNip(r.nip) === item.nip) || (item.username && cleanNip(r.username) === item.username))
+      const cleanOrigLocal = originalKey ? (toInputDate(originalKey) || String(originalKey).trim()) : ''
+      const existIdx = list.findIndex(r =>
+        (item.nip && cleanNip(r.nip) === item.nip) ||
+        (item.username && cleanNip(r.username) === item.username) ||
+        (sheetName === 'Master_Libur' && r.tanggal_libur === (cleanOrigLocal || item.tanggal_libur))
+      )
       if (existIdx >= 0) list[existIdx] = { ...list[existIdx], ...item }
       else list.push(item)
       setLocal(tableName, list)
@@ -1981,7 +2041,13 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
 
   // Local storage save
   const list = getLocal(tableName, [])
-  if (isEdit && rowIndex < list.length) {
+  if (sheetName === 'Master_Libur') {
+    const cleanOrigLocal = originalKey ? (toInputDate(originalKey) || String(originalKey).trim()) : ''
+    const matchKey = isEdit && cleanOrigLocal ? cleanOrigLocal : item.tanggal_libur
+    const existIdx = list.findIndex(r => r.tanggal_libur === matchKey)
+    if (existIdx >= 0) list[existIdx] = { ...list[existIdx], ...item }
+    else list.push(item)
+  } else if (isEdit && rowIndex < list.length) {
     list[rowIndex] = { ...list[rowIndex], ...item }
   } else {
     list.push(item)
@@ -2007,6 +2073,27 @@ export async function deleteCrudData(sheetName, rowIndex, targetIdentifier = nul
   }
 
   const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
+
+  if (sheetName === 'Master_Libur' && targetIdentifier) {
+    const targetTanggal = toInputDate(targetIdentifier) || String(targetIdentifier).trim()
+    if (isSupabaseConfigured()) {
+      try {
+        const { error } = await supabase.from(tableName).delete().eq('tanggal_libur', targetTanggal)
+        if (error) throw error
+        const localList = getLocal(tableName, []).filter(r => r.tanggal_libur !== targetTanggal)
+        setLocal(tableName, localList)
+        return { success: true, message: 'Data berhasil dihapus dari Supabase!' }
+      } catch (err) {
+        console.warn(`Supabase delete error on ${tableName}, trying local fallback:`, err.message)
+      }
+    }
+    const localList = getLocal(tableName, [])
+    const nextList = localList.filter(r => r.tanggal_libur !== targetTanggal)
+    if (nextList.length !== localList.length) {
+      setLocal(tableName, nextList)
+      return { success: true, message: 'Data berhasil dihapus!' }
+    }
+  }
 
   if (isSupabaseConfigured()) {
     try {

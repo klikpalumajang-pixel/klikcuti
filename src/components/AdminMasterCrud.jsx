@@ -13,7 +13,10 @@ import {
   BellRing,
   UserCheck,
   Phone,
-  Power
+  Power,
+  Calendar,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
@@ -23,19 +26,48 @@ import {
   getDaftarPegawai,
   toggleStatusPenerimaNotifikasi
 } from '../services/api'
-import { formatStrDate } from '../lib/utils'
+import { formatStrDate, toInputDate } from '../lib/utils'
+
+const NAMA_BULAN = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+]
+const NAMA_HARI_SINGKAT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+const NAMA_HARI_PANJANG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+function formatTanggalLengkapId(dateStr) {
+  const iso = toInputDate(dateStr)
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return ''
+  const dt = new Date(y, m - 1, d)
+  const namaHari = NAMA_HARI_PANJANG[dt.getDay()] || ''
+  const namaBulan = NAMA_BULAN[m - 1] || ''
+  return `${namaHari}, ${d} ${namaBulan} ${y}`
+}
+
+function buildCalendarCells(year, month) {
+  const firstDayOfMonth = new Date(year, month, 1).getDay() // 0=Min .. 6=Sab
+  const leadingEmpty = (firstDayOfMonth + 6) % 7 // Senin-first (0=Sen .. 6=Min)
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells = []
+  for (let idx = 0; idx < leadingEmpty; idx++) cells.push(null)
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dt = new Date(year, month, day)
+    const dow = dt.getDay()
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    cells.push({
+      day,
+      iso,
+      isWeekend: dow === 0 || dow === 6
+    })
+  }
+  while (cells.length % 7 !== 0) cells.push(null)
+  return cells
+}
 
 export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataChange, onNavigate }) {
-  if (user && user.role !== 'admin') {
-    return (
-      <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
-        <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
-        <p className="text-sm text-gray-600">
-          Kelola 10 Master Data hanya dapat diakses oleh Administrator Sistem.
-        </p>
-      </div>
-    )
-  }
+  const isUnauthorized = Boolean(user && user.role !== 'admin')
 
   const [currentSheet, setCurrentSheet] = useState(
     initialSheet === 'Master_KGB' ? 'Users' : initialSheet
@@ -49,7 +81,20 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
   // State Modal Form
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editIndex, setEditIndex] = useState(-1)
+  const [originalKey, setOriginalKey] = useState('')
   const [formData, setFormData] = useState([])
+  const [todayInfo] = useState(() => {
+    const now = new Date()
+    return {
+      year: now.getFullYear(),
+      month: now.getMonth(),
+      iso: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    }
+  })
+  const [calendarMonth, setCalendarMonth] = useState(() => ({
+    year: todayInfo.year,
+    month: todayInfo.month
+  }))
 
   const MASTER_TABLES = [
     { id: 'Users', label: '👥 Manajemen Akun (Users)' },
@@ -74,8 +119,9 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
 
   // Muat daftar pegawai untuk kemudahan auto-fill
   useEffect(() => {
+    if (isUnauthorized) return
     getDaftarPegawai().then((data) => setPegawaiList(data || []))
-  }, [])
+  }, [isUnauthorized])
 
   const loadTableData = async (sheetName) => {
     setLoading(true)
@@ -86,15 +132,27 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
   }
 
   useEffect(() => {
+    if (isUnauthorized) return
     loadTableData(currentSheet)
-  }, [currentSheet])
+  }, [currentSheet, isUnauthorized])
 
   const handleOpenForm = (targetRow = null) => {
+    const now = new Date()
     if (targetRow) {
       setFormData([...targetRow])
-      // Cari index asli di dataList berdasarkan kolom pertama (ID/NIP/Username)
+      // Cari index asli di dataList berdasarkan kolom pertama (ID/NIP/Username/Tanggal)
       const origIndex = dataList.findIndex((r) => String(r[0]) === String(targetRow[0]))
       setEditIndex(origIndex >= 0 ? origIndex : 0)
+      setOriginalKey(String(targetRow[0] || ''))
+      if (currentSheet === 'Master_Libur') {
+        const iso = toInputDate(targetRow[0])
+        if (iso) {
+          const [y, m] = iso.split('-').map(Number)
+          setCalendarMonth({ year: y, month: m - 1 })
+        } else {
+          setCalendarMonth({ year: now.getFullYear(), month: now.getMonth() })
+        }
+      }
     } else {
       const initialForm = new Array(headers.length).fill('')
       if (currentSheet === 'Penerima_Notif') {
@@ -109,14 +167,30 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
       }
       setFormData(initialForm)
       setEditIndex(-1)
+      setOriginalKey('')
+      if (currentSheet === 'Master_Libur') {
+        setCalendarMonth({ year: now.getFullYear(), month: now.getMonth() })
+      }
     }
     setIsModalOpen(true)
   }
 
   const handleSave = async (e) => {
     e.preventDefault()
+    if (currentSheet === 'Master_Libur') {
+      const tglIso = toInputDate(formData[0])
+      const ket = String(formData[1] || '').trim()
+      if (!tglIso) {
+        Swal.fire('Tanggal Belum Dipilih', 'Silakan pilih Tanggal Libur melalui kalender yang tersedia.', 'warning')
+        return
+      }
+      if (!ket) {
+        Swal.fire('Keterangan Kosong', 'Silakan isi keterangan hari libur nasional / cuti bersama.', 'warning')
+        return
+      }
+    }
     setLoading(true)
-    const res = await saveCrudData(currentSheet, formData, editIndex)
+    const res = await saveCrudData(currentSheet, formData, editIndex, originalKey)
     setLoading(false)
 
     if (res.success) {
@@ -186,14 +260,45 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
   // Filter Data
   const filteredData = dataList.filter((row) => {
     if (!search.trim()) return true
-    return row.some((cell) => String(cell || '').toLowerCase().includes(search.toLowerCase()))
+    const q = search.toLowerCase()
+    return row.some((cell, cIdx) => {
+      const raw = String(cell || '').toLowerCase()
+      if (raw.includes(q)) return true
+      if (currentSheet === 'Master_Libur' && headers[cIdx] === 'Tanggal_Libur') {
+        return formatStrDate(cell).toLowerCase().includes(q)
+      }
+      return false
+    })
   })
+
+  // Peta tanggal libur yang sudah terdaftar untuk penanda di kalender
+  const holidayMap = React.useMemo(() => {
+    const map = {}
+    if (currentSheet === 'Master_Libur') {
+      dataList.forEach((r) => {
+        const iso = toInputDate(r[0])
+        if (iso) map[iso] = r[1] || 'Hari Libur'
+      })
+    }
+    return map
+  }, [currentSheet, dataList])
 
   // Kolom yang dapat diedit di form
   let editableColCount = headers.length
   if (currentSheet === 'Master_Cuti') editableColCount = 18
   else if (currentSheet === 'Masa_Kerja') editableColCount = 5
   else if (currentSheet === 'Petugas_Cuti') editableColCount = 3
+
+  if (isUnauthorized) {
+    return (
+      <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
+        <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
+        <p className="text-sm text-gray-600">
+          Kelola 10 Master Data hanya dapat diakses oleh Administrator Sistem.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4 max-w-6xl mx-auto animate-fade-in">
@@ -443,6 +548,8 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                             </a>
                           ) : currentSheet === 'Users' && cIdx === 1 ? (
                             <span className="font-mono text-gray-400">••••••••</span>
+                          ) : currentSheet === 'Master_Libur' && headers[cIdx] === 'Tanggal_Libur' ? (
+                            <span className="font-mono font-bold text-gray-800">{formatStrDate(strCell)}</span>
                           ) : (
                             strCell
                           )}
@@ -466,7 +573,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
           }}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[85vh] flex flex-col"
+            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center border-b pb-3 shrink-0">
@@ -603,10 +710,257 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                   )
                 }
 
+                // Pemilih Kalender Visual untuk Tanggal Libur Nasional
+                if (currentSheet === 'Master_Libur' && h === 'Tanggal_Libur') {
+                  const selectedIso = toInputDate(formData[i])
+                  const todayIso = todayInfo.iso
+                  const cells = buildCalendarCells(calendarMonth.year, calendarMonth.month)
+                  const minYear = todayInfo.year - 5
+                  const yearOptions = Array.from({ length: 16 }, (_, idx) => minYear + idx)
+                  if (!yearOptions.includes(calendarMonth.year)) {
+                    yearOptions.push(calendarMonth.year)
+                    yearOptions.sort((a, b) => a - b)
+                  }
+
+                  const handleSelectIsoDate = (isoVal) => {
+                    const next = [...formData]
+                    next[i] = isoVal
+                    setFormData(next)
+                    if (isoVal) {
+                      const [y, m] = isoVal.split('-').map(Number)
+                      if (y && m) setCalendarMonth({ year: y, month: m - 1 })
+                    }
+                  }
+
+                  const shiftMonth = (delta) => {
+                    const d = new Date(calendarMonth.year, calendarMonth.month + delta, 1)
+                    setCalendarMonth({ year: d.getFullYear(), month: d.getMonth() })
+                  }
+
+                  return (
+                    <div key={i} className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <label className="block font-bold text-gray-700">
+                          Tanggal Libur <span className="text-red-500">*</span>
+                        </label>
+                        <span className="text-[10px] font-semibold text-[#B55A30] bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
+                          Pilih langsung dari kalender
+                        </span>
+                      </div>
+
+                      {/* Ringkasan Tanggal Terpilih + Native Date Picker Terintegrasi */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-8 h-8 rounded-xl bg-[#1A3B2B] text-white flex items-center justify-center shrink-0">
+                            <Calendar className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+                              Tanggal Dipilih
+                            </div>
+                            <div className="text-xs font-black text-gray-900 truncate">
+                              {selectedIso
+                                ? formatTanggalLengkapId(selectedIso)
+                                : 'Belum dipilih — klik tanggal di kalender'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <input
+                          type="date"
+                          aria-label="Pilih Tanggal Libur"
+                          value={selectedIso}
+                          onClick={(e) => {
+                            try {
+                              e.currentTarget.showPicker?.()
+                            } catch {}
+                          }}
+                          onKeyDown={(e) => {
+                            if (!['Tab', 'Escape', 'Enter'].includes(e.key)) {
+                              e.preventDefault()
+                            }
+                          }}
+                          onChange={(e) => handleSelectIsoDate(e.target.value)}
+                          required
+                          className="px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-gray-800 cursor-pointer focus:ring-2 focus:ring-[#1A3B2B] shrink-0"
+                          title="Klik untuk membuka kalender cepat"
+                        />
+                      </div>
+
+                      {/* Kalender Interaktif Bulanan */}
+                      <div className="rounded-2xl border border-gray-200 bg-white p-3 shadow-2xs space-y-2.5">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => shiftMonth(-1)}
+                            className="p-1.5 rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-700 transition cursor-pointer"
+                            title="Bulan sebelumnya"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+
+                          <div className="flex items-center gap-1.5 flex-1 justify-center">
+                            <select
+                              aria-label="Pilih Bulan"
+                              value={calendarMonth.month}
+                              onChange={(e) =>
+                                setCalendarMonth((prev) => ({ ...prev, month: Number(e.target.value) }))
+                              }
+                              className="px-2 py-1 rounded-lg border border-gray-200 bg-gray-50 font-bold text-xs text-gray-800 cursor-pointer focus:ring-1 focus:ring-[#1A3B2B]"
+                            >
+                              {NAMA_BULAN.map((nama, mIdx) => (
+                                <option key={nama} value={mIdx}>
+                                  {nama}
+                                </option>
+                              ))}
+                            </select>
+
+                            <select
+                              aria-label="Pilih Tahun"
+                              value={calendarMonth.year}
+                              onChange={(e) =>
+                                setCalendarMonth((prev) => ({ ...prev, year: Number(e.target.value) }))
+                              }
+                              className="px-2 py-1 rounded-lg border border-gray-200 bg-gray-50 font-bold text-xs text-gray-800 cursor-pointer focus:ring-1 focus:ring-[#1A3B2B]"
+                            >
+                              {yearOptions.map((yr) => (
+                                <option key={yr} value={yr}>
+                                  {yr}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setCalendarMonth({ year: todayInfo.year, month: todayInfo.month })}
+                            className="px-2 py-1 rounded-lg border border-gray-200 hover:bg-emerald-50 text-[10px] font-bold text-[#1A3B2B] transition cursor-pointer"
+                            title="Lihat bulan ini"
+                          >
+                            Hari Ini
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => shiftMonth(1)}
+                            className="p-1.5 rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-700 transition cursor-pointer"
+                            title="Bulan berikutnya"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        {/* Header Nama Hari */}
+                        <div className="grid grid-cols-7 gap-1 text-center">
+                          {NAMA_HARI_SINGKAT.map((hari, hIdx) => (
+                            <div
+                              key={hari}
+                              className={`text-[10px] font-black py-1 uppercase ${
+                                hIdx >= 5 ? 'text-red-500' : 'text-gray-500'
+                              }`}
+                            >
+                              {hari}
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Grid Tanggal */}
+                        <div className="grid grid-cols-7 gap-1">
+                          {cells.map((cell, cIdx) => {
+                            if (!cell) {
+                              return <div key={`empty-${cIdx}`} className="h-8" />
+                            }
+                            const isSelected = selectedIso === cell.iso
+                            const isToday = todayIso === cell.iso
+                            const registeredNote = holidayMap[cell.iso]
+                            const isRegistered = Boolean(registeredNote)
+
+                            return (
+                              <button
+                                key={cell.iso}
+                                type="button"
+                                onClick={() => handleSelectIsoDate(cell.iso)}
+                                title={
+                                  isRegistered
+                                    ? `${formatStrDate(cell.iso)} — Sudah terdaftar: ${registeredNote}`
+                                    : formatTanggalLengkapId(cell.iso)
+                                }
+                                className={`relative h-8 rounded-xl text-xs transition flex items-center justify-center cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[#1A3B2B] text-white font-black shadow-sm ring-2 ring-[#B55A30]/40'
+                                    : isRegistered
+                                    ? 'bg-orange-50 text-orange-900 font-bold border border-orange-200 hover:bg-orange-100'
+                                    : isToday
+                                    ? 'bg-emerald-50 text-[#1A3B2B] font-black border border-[#1A3B2B]/40 hover:bg-emerald-100'
+                                    : cell.isWeekend
+                                    ? 'text-red-500 font-semibold hover:bg-red-50'
+                                    : 'text-gray-700 font-semibold hover:bg-gray-100'
+                                }`}
+                              >
+                                <span>{cell.day}</span>
+                                {isRegistered && !isSelected && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#B55A30] absolute bottom-0.5" />
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-100 text-[10px] text-gray-500">
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-sm bg-[#1A3B2B] inline-block" />
+                            Tanggal dipilih
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-[#B55A30] inline-block" />
+                            Sudah terdaftar di Master Libur
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                }
+
+                // Input Tanggal Kalender untuk TMT di Masa_Kerja
+                if (currentSheet === 'Masa_Kerja' && h === 'TMT') {
+                  return (
+                    <div key={i}>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block font-bold text-gray-700">{h}</label>
+                        <span className="text-[10px] text-gray-400">Pilih via kalender</span>
+                      </div>
+                      <input
+                        type="date"
+                        value={toInputDate(formData[i])}
+                        onClick={(e) => {
+                          try {
+                            e.currentTarget.showPicker?.()
+                          } catch {}
+                        }}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          const next = [...formData]
+                          next[i] = val
+                          setFormData(next)
+                        }}
+                        className="w-full p-2.5 rounded-xl border text-xs focus:ring-2 focus:ring-[#B55A30] bg-white border-gray-300 cursor-pointer"
+                      />
+                    </div>
+                  )
+                }
+
                 return (
                   <div key={i}>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block font-bold text-gray-700">{h}</label>
+                      <label className="block font-bold text-gray-700">
+                        {currentSheet === 'Master_Libur' && h === 'Keterangan' ? (
+                          <>
+                            Keterangan <span className="text-red-500">*</span>
+                          </>
+                        ) : (
+                          h
+                        )}
+                      </label>
                     </div>
                     <input
                       type="text"
@@ -617,7 +971,12 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                         next[i] = val
                         setFormData(next)
                       }}
-                      placeholder={`Masukkan ${h}...`}
+                      required={currentSheet === 'Master_Libur' && h === 'Keterangan'}
+                      placeholder={
+                        currentSheet === 'Master_Libur' && h === 'Keterangan'
+                          ? 'Contoh: Hari Kemerdekaan RI / Cuti Bersama'
+                          : `Masukkan ${h}...`
+                      }
                       className="w-full p-2.5 rounded-xl border text-xs focus:ring-2 focus:ring-[#B55A30] bg-white border-gray-300"
                     />
                   </div>
