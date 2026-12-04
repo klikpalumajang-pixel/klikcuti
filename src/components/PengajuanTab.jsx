@@ -187,10 +187,19 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
     setNipPejabat(found ? found.nip : '')
   }
 
-  // 6. Handle File Upload (Maks 2MB)
+  // 6. Handle File Upload (Maks 2MB & tipe aman PDF/Gambar)
   const handleFileChange = (e) => {
     const file = e.target.files[0]
     if (!file) return
+
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+    const ext = (file.name.split('.').pop() || '').toLowerCase()
+    const allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp']
+    if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) {
+      Swal.fire('Format Tidak Didukung', 'Lampiran hanya boleh berupa file PDF atau gambar (JPG, PNG, WEBP).', 'warning')
+      e.target.value = ''
+      return
+    }
 
     if (file.size > 2 * 1024 * 1024) {
       Swal.fire('Ukuran Terlalu Besar', 'Maksimal ukuran lampiran adalah 2MB.', 'warning')

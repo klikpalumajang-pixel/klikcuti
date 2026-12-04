@@ -23,7 +23,8 @@ import {
   syncDatabaseFromSpreadsheet,
   getAppSettingsSync,
   getAppSettings,
-  saveAppSettings
+  saveAppSettings,
+  verifyUserSession
 } from './services/api'
 import { isSupabaseConfigured } from './lib/supabase'
 
@@ -46,7 +47,7 @@ export default function App() {
 
   // Pengalihan & Proteksi Hak Akses Tab Berbasis Peran
   const handleSelectTab = (tab) => {
-    const adminTabs = ['persetujuan', 'cetak', 'master', 'rekapitulasi']
+    const adminTabs = ['persetujuan', 'cetak', 'master', 'rekapitulasi', 'notifikasi']
     if (adminTabs.includes(tab) && user?.role !== 'admin') {
       Swal.fire({
         title: 'Akses Ditolak',
@@ -62,11 +63,34 @@ export default function App() {
 
   // Effect untuk memastikan Pegawai tidak berada di Tab Admin
   useEffect(() => {
-    const adminTabs = ['persetujuan', 'cetak', 'master', 'rekapitulasi']
+    const adminTabs = ['persetujuan', 'cetak', 'master', 'rekapitulasi', 'notifikasi']
     if (user && user.role !== 'admin' && adminTabs.includes(activeTab)) {
       setActiveTab('beranda')
     }
   }, [user, activeTab])
+
+  // Verifikasi ulang session dari localStorage terhadap database saat mount
+  useEffect(() => {
+    if (!user?.username) return
+    let mounted = true
+    verifyUserSession(user).then((res) => {
+      if (!mounted) return
+      if (!res.valid || !res.user) {
+        setUser(null)
+        try {
+          localStorage.removeItem('klikcuti_user_session')
+        } catch {}
+        return
+      }
+      if (!res.offlineFallback && res.user.role !== user.role) {
+        setUser(res.user)
+        try {
+          localStorage.setItem('klikcuti_user_session', JSON.stringify(res.user))
+        } catch {}
+      }
+    })
+    return () => { mounted = false }
+  }, [])
 
   // Data Kuota, Pengaturan Aplikasi & Status Database
   const [kuota, setKuota] = useState(null)
@@ -97,7 +121,7 @@ export default function App() {
     if (tampilkanAlert) {
       Swal.fire({
         title: status.isSupabase ? 'Status Supabase' : 'Status Database Demo',
-        html: `<p class="text-xs text-gray-600">${status.message}</p>`,
+        text: String(status.message || ''),
         icon: status.connected ? 'success' : 'info',
         confirmButtonText: 'Tutup'
       })
@@ -165,7 +189,7 @@ export default function App() {
         const msg = syncRes && syncRes.message ? syncRes.message : 'Data database telah diperbarui.'
         Swal.fire({
           title: syncRes?.success ? 'Sinkronisasi Selesai!' : 'Sinkronisasi Sebagian',
-          html: `<pre class="text-left text-xs bg-gray-50 p-2.5 rounded-xl border border-gray-200 overflow-x-auto whitespace-pre-wrap font-sans">${msg}</pre>`,
+          text: String(msg),
           icon: syncRes?.success ? 'success' : 'warning',
           confirmButtonColor: '#1A3B2B'
         })

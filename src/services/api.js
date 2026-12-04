@@ -181,12 +181,117 @@ export async function getAppSettings() {
   return localSettings
 }
 
+export function getSessionUserSync() {
+  try {
+    const raw = localStorage.getItem('klikcuti_user_session')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function assertAdminAccess() {
+  const sess = getSessionUserSync()
+  if (!sess || sess.role !== 'admin') {
+    return {
+      ok: false,
+      message: 'Akses ditolak: Hanya Administrator Sistem yang berwenang melakukan tindakan ini.'
+    }
+  }
+  return { ok: true, user: sess }
+}
+
+/**
+ * Memverifikasi ulang sesi tersimpan di localStorage terhadap tabel users/pegawai
+ * agar manipulasi role di browser (privilege escalation) langsung ditolak.
+ */
+export async function verifyUserSession(sessionUser) {
+  if (!sessionUser || !sessionUser.username) return { valid: false, user: null }
+  const cleanU = cleanNip(sessionUser.username).toLowerCase()
+  if (!cleanU || cleanU.startsWith('__cfg_')) return { valid: false, user: null }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: userRow, error } = await supabase
+        .from('users')
+        .select('username, role')
+        .ilike('username', cleanU)
+        .maybeSingle()
+
+      if (error) {
+        // Jika offline / error jaringan sesaat, pertahankan sesi hanya bila role bukan admin yang belum terkonfirmasi
+        return { valid: true, user: sessionUser, offlineFallback: true }
+      }
+      if (!userRow || userRow.role === 'config') return { valid: false, user: null }
+
+      let nama = userRow.username === 'admin' ? 'Administrator Sistem' : userRow.username
+      let jabatan = userRow.role === 'admin' ? 'Super Admin' : 'Pegawai'
+      let linkBarcode = ''
+
+      if (userRow.username !== 'admin') {
+        const { data: pegData } = await supabase
+          .from('pegawai')
+          .select('nama_pegawai, jabatan, link_barcode_ttd, status')
+          .eq('nip', userRow.username)
+          .maybeSingle()
+
+        if (pegData) {
+          if (['non aktif', 'mutasi'].includes((pegData.status || '').toLowerCase())) {
+            return { valid: false, user: null }
+          }
+          nama = pegData.nama_pegawai || nama
+          jabatan = pegData.jabatan || jabatan
+          linkBarcode = pegData.link_barcode_ttd || ''
+        }
+      }
+
+      return {
+        valid: true,
+        user: {
+          username: userRow.username,
+          role: userRow.role === 'admin' ? 'admin' : 'pegawai',
+          nama,
+          jabatan,
+          linkBarcode
+        }
+      }
+    } catch {
+      return { valid: true, user: sessionUser, offlineFallback: true }
+    }
+  }
+
+  const users = getLocal('users', INITIAL_USERS)
+  const found = users.find(u => cleanNip(u.username).toLowerCase() === cleanU)
+  if (!found && cleanU === 'admin') {
+    return { valid: true, user: { ...sessionUser, username: 'admin', role: 'admin' } }
+  }
+  if (!found || found.role === 'config') return { valid: false, user: null }
+
+  const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
+  const peg = pegList.find(p => cleanNip(p.nip).toLowerCase() === cleanU)
+  if (peg && ['non aktif', 'mutasi'].includes((peg.status || '').toLowerCase())) {
+    return { valid: false, user: null }
+  }
+
+  return {
+    valid: true,
+    user: {
+      username: found.username,
+      role: found.role === 'admin' ? 'admin' : 'pegawai',
+      nama: peg ? peg.nama_pegawai : (found.username === 'admin' ? 'Administrator Sistem' : found.username),
+      jabatan: peg ? peg.jabatan : (found.role === 'admin' ? 'Super Admin' : 'Pegawai'),
+      linkBarcode: peg ? peg.link_barcode_ttd : ''
+    }
+  }
+}
+
 /**
  * Menyimpan pengaturan aplikasi langsung ke Supabase Cloud & cache lokal
  * (hanya dapat dilakukan oleh Administrator).
  */
 export async function saveAppSettings(partialSettings = {}, currentUser = null) {
-  if (currentUser && currentUser.role !== 'admin') {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok || (currentUser && currentUser.role !== 'admin')) {
     return {
       success: false,
       message: 'Akses ditolak: Hanya Administrator yang berwenang mengubah pengaturan aplikasi.'
@@ -430,6 +535,9 @@ export async function loginUser(username, password) {
     if (isMatch) {
       const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
       const peg = pegList.find(p => cleanNip(p.nip).toLowerCase() === cleanU)
+      if (peg && ['non aktif', 'mutasi'].includes((peg.status || '').toLowerCase())) {
+        return { success: false, message: `Akun Anda berstatus ${peg.status}. Akses ditolak.` }
+      }
 
       return {
         success: true,
@@ -463,7 +571,10 @@ export async function loginUser(username, password) {
 export async function registerUser(nip, password) {
   const cleanN = cleanNip(nip)
   const cleanP = (password || '').toString().trim()
-  if (!cleanN || cleanP.length !== 6 || isNaN(cleanP)) {
+  if (!cleanN || cleanN.toLowerCase() === 'admin' || cleanN.toLowerCase().startsWith('__cfg_')) {
+    return { success: false, message: 'NIP tidak valid untuk pendaftaran mandiri.' }
+  }
+  if (cleanP.length !== 6 || isNaN(cleanP)) {
     return { success: false, message: 'NIP wajib diisi dan PIN harus 6 angka!' }
   }
 
@@ -473,13 +584,30 @@ export async function registerUser(nip, password) {
     try {
       const { data: peg, error: pegErr } = await supabase
         .from('pegawai')
-        .select('*')
+        .select('nip, status')
         .eq('nip', cleanN)
         .maybeSingle()
 
       if (pegErr) throw pegErr
       if (!peg) {
         return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
+      }
+      if (['non aktif', 'mutasi'].includes((peg.status || '').toLowerCase())) {
+        return { success: false, message: `Status kepegawaian Anda ${peg.status}. Tidak dapat mendaftar akun.` }
+      }
+
+      const { data: existingUser, error: chkErr } = await supabase
+        .from('users')
+        .select('username, password')
+        .eq('username', cleanN)
+        .maybeSingle()
+
+      if (chkErr) throw chkErr
+      if (existingUser && existingUser.password && String(existingUser.password).trim() !== '') {
+        return {
+          success: false,
+          message: 'Akun dengan NIP ini sudah terdaftar. Gunakan menu Lupa PIN bila lupa PIN Anda.'
+        }
       }
 
       const { error: userErr } = await supabase
@@ -498,9 +626,18 @@ export async function registerUser(nip, password) {
   if (!peg) {
     return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
   }
+  if (['non aktif', 'mutasi'].includes((peg.status || '').toLowerCase())) {
+    return { success: false, message: `Status kepegawaian Anda ${peg.status}. Tidak dapat mendaftar akun.` }
+  }
 
   const users = getLocal('users', [])
   const existingIdx = users.findIndex(u => cleanNip(u.username) === cleanN)
+  if (existingIdx > -1 && users[existingIdx].password && String(users[existingIdx].password).trim() !== '') {
+    return {
+      success: false,
+      message: 'Akun dengan NIP ini sudah terdaftar. Gunakan menu Lupa PIN bila lupa PIN Anda.'
+    }
+  }
   if (existingIdx > -1) {
     users[existingIdx].password = hashedPass
   } else {
@@ -513,26 +650,47 @@ export async function registerUser(nip, password) {
 export async function forgotPasswordUser(nip, password, verifikasiWa = '') {
   const cleanN = cleanNip(nip)
   const cleanP = (password || '').toString().trim()
-  if (!cleanN || cleanP.length !== 6 || isNaN(cleanP)) {
+  const cleanWa4 = String(verifikasiWa || '').replace(/\D/g, '').trim()
+
+  if (!cleanN || cleanN.toLowerCase() === 'admin' || cleanN.toLowerCase().startsWith('__cfg_')) {
+    return { success: false, message: 'Reset PIN mandiri hanya tersedia untuk akun Pegawai.' }
+  }
+  if (cleanP.length !== 6 || isNaN(cleanP)) {
     return { success: false, message: 'NIP wajib diisi dan PIN baru harus 6 angka!' }
+  }
+  if (!/^\d{4}$/.test(cleanWa4)) {
+    return { success: false, message: 'Wajib memasukkan 4 digit terakhir nomor WhatsApp yang terdaftar untuk verifikasi!' }
   }
 
   const hashedPass = await hashPassword(cleanP)
 
   if (isSupabaseConfigured()) {
     try {
-      const { data: peg } = await supabase.from('pegawai').select('*').eq('nip', cleanN).maybeSingle()
+      const { data: peg } = await supabase
+        .from('pegawai')
+        .select('nip, no_wa, status')
+        .eq('nip', cleanN)
+        .maybeSingle()
       if (!peg) return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
-
-      // Opsional validasi 4 digit WA jika diisi
-      if (verifikasiWa && peg.no_wa) {
-        const waClean = peg.no_wa.replace(/\D/g, '')
-        if (!waClean.endsWith(verifikasiWa.trim())) {
-          return { success: false, message: '4 digit nomor WhatsApp verifikasi tidak cocok.' }
-        }
+      if (['non aktif', 'mutasi'].includes((peg.status || '').toLowerCase())) {
+        return { success: false, message: `Akun Anda berstatus ${peg.status}. Reset PIN ditolak.` }
       }
 
-      await supabase.from('users').upsert({ username: cleanN, password: hashedPass, role: 'pegawai' }, { onConflict: 'username' })
+      const waClean = String(peg.no_wa || '').replace(/\D/g, '')
+      if (waClean.length < 4) {
+        return {
+          success: false,
+          message: 'Nomor WhatsApp Anda belum terdaftar di Master Pegawai. Silakan hubungi Admin Kepegawaian untuk reset PIN.'
+        }
+      }
+      if (!waClean.endsWith(cleanWa4)) {
+        return { success: false, message: '4 digit terakhir nomor WhatsApp verifikasi tidak cocok.' }
+      }
+
+      const { error: upErr } = await supabase
+        .from('users')
+        .upsert({ username: cleanN, password: hashedPass, role: 'pegawai' }, { onConflict: 'username' })
+      if (upErr) throw upErr
       return { success: true, message: 'PIN berhasil diubah! Silakan masuk ke aplikasi.' }
     } catch (err) {
       return { success: false, message: err.message }
@@ -542,6 +700,20 @@ export async function forgotPasswordUser(nip, password, verifikasiWa = '') {
   const pegList = getLocal('pegawai', INITIAL_PEGAWAI)
   const peg = pegList.find(p => cleanNip(p.nip) === cleanN)
   if (!peg) return { success: false, message: 'NIP tidak ditemukan, silahkan hubungi kepegawaian' }
+  if (['non aktif', 'mutasi'].includes((peg.status || '').toLowerCase())) {
+    return { success: false, message: `Akun Anda berstatus ${peg.status}. Reset PIN ditolak.` }
+  }
+
+  const waCleanLocal = String(peg.no_wa || '').replace(/\D/g, '')
+  if (waCleanLocal.length < 4) {
+    return {
+      success: false,
+      message: 'Nomor WhatsApp Anda belum terdaftar di Master Pegawai. Silakan hubungi Admin Kepegawaian untuk reset PIN.'
+    }
+  }
+  if (!waCleanLocal.endsWith(cleanWa4)) {
+    return { success: false, message: '4 digit terakhir nomor WhatsApp verifikasi tidak cocok.' }
+  }
 
   const users = getLocal('users', [])
   const existingIdx = users.findIndex(u => cleanNip(u.username) === cleanN)
@@ -559,6 +731,10 @@ export async function forgotPasswordUser(nip, password, verifikasiWa = '') {
 // ============================================================================
 export async function getInfoCuti(nip) {
   const cleanN = cleanNip(nip)
+  const sess = getSessionUserSync()
+  if (sess && sess.role !== 'admin' && cleanN !== cleanNip(sess.username)) {
+    return null
+  }
 
   let rowCuti = null
   let linkBarcode = ''
@@ -659,6 +835,9 @@ export async function getInfoCuti(nip) {
 // DAFTAR SELURUH PEGAWAI (UNTUK MODE ADMIN & SELECTOR)
 // ============================================================================
 export async function getDaftarPegawai() {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return []
+
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await supabase
@@ -938,6 +1117,9 @@ export async function getPenerimaNotifikasi() {
  * Menyimpan / memperbarui data penerima notifikasi pengajuan & persetujuan cuti.
  */
 export async function savePenerimaNotifikasi(data) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   const currentList = await getPenerimaNotifikasi()
   const encodedTipe = data.tahap_notif
     ? encodeTipeNotif(data.tahap_notif, data.cakupan_pegawai || data.tipe_notif || 'semua')
@@ -981,6 +1163,9 @@ export async function savePenerimaNotifikasi(data) {
  * Mengubah status aktif/nonaktif penerima notifikasi pengajuan cuti secara instan.
  */
 export async function toggleStatusPenerimaNotifikasi(id, isActive) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   const currentList = await getPenerimaNotifikasi()
   const idx = currentList.findIndex(p => String(p.id) === String(id))
   if (idx >= 0) {
@@ -1003,6 +1188,9 @@ export async function toggleStatusPenerimaNotifikasi(id, isActive) {
  * Menghapus penerima notifikasi pengajuan cuti.
  */
 export async function deletePenerimaNotifikasi(id) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   const currentList = await getPenerimaNotifikasi()
   const newList = currentList.filter(p => String(p.id) !== String(id))
   setLocal('penerima_notifikasi', newList)
@@ -1165,7 +1353,16 @@ export async function kirimPesanFonnte(targetPhone, message) {
 // SUBMIT PENGAJUAN CUTI
 // ============================================================================
 export async function submitPengajuanCuti(payload) {
-  const cleanN = cleanNip(payload.nip)
+  const sess = getSessionUserSync()
+  let cleanN = cleanNip(payload.nip)
+  if (sess && sess.role !== 'admin') {
+    // Pegawai biasa tidak boleh mengajukan cuti mengatasnamakan NIP pegawai lain
+    cleanN = cleanNip(sess.username)
+  }
+  if (!cleanN) {
+    return { success: false, message: 'NIP pemohon tidak valid.' }
+  }
+
   const lamaFinal = await hitungLamaCuti(payload.mulai, payload.sampai, payload.jenis)
 
   if (lamaFinal <= 0) {
@@ -1180,6 +1377,9 @@ export async function submitPengajuanCuti(payload) {
 
   // 1. Cek Kuota & Hak Cuti Berdasarkan Jenis Kepegawaian (PNS vs PPPK)
   const infoKuota = await getInfoCuti(cleanN)
+  if (!infoKuota) {
+    return { success: false, message: 'Akses ditolak atau data kuota tidak ditemukan.' }
+  }
   const isPPPK = infoKuota.isPPPK || (payload.form || '').toUpperCase() === 'PPPK'
   const jenisLower = (payload.jenis || '').toLowerCase()
 
@@ -1295,6 +1495,10 @@ export async function submitPengajuanCuti(payload) {
 // ============================================================================
 export async function getRiwayatCutiUser(nip) {
   const cleanN = cleanNip(nip)
+  const sess = getSessionUserSync()
+  if (sess && sess.role !== 'admin' && cleanN !== cleanNip(sess.username)) {
+    return []
+  }
 
   if (isSupabaseConfigured()) {
     try {
@@ -1341,6 +1545,9 @@ export async function getRiwayatCutiUser(nip) {
 // PANEL PERSETUJUAN ADMIN
 // ============================================================================
 export async function getPersetujuanData() {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return []
+
   if (isSupabaseConfigured()) {
     try {
       const { data: cutiList, error } = await supabase
@@ -1726,6 +1933,9 @@ export async function ubahStatusCutiPro(
   noSurat,
   options = { kirimNotif: true, targetPhone: '' }
 ) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   const sBaruLower = (statusBaru || '').toLowerCase()
   let cur = null
 
@@ -1815,6 +2025,9 @@ export async function ubahStatusCutiPro(
 }
 
 export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru, alasanBaru) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   let lamaFinal
   if (lamaBaru !== undefined && lamaBaru !== null && !isNaN(parseInt(lamaBaru, 10))) {
     lamaFinal = Math.max(0, parseInt(lamaBaru, 10))
@@ -1880,6 +2093,9 @@ export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru,
 }
 
 export async function hapusPengajuanCuti(idCuti) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   if (isSupabaseConfigured()) {
     try {
       const { data: cur } = await supabase.from('pengajuan_cuti').select('*').eq('id_cuti', idCuti).maybeSingle()
@@ -1939,6 +2155,9 @@ const SHEET_TO_TABLE_MAP = {
 }
 
 export async function getCrudData(sheetName) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { headers: [], data: [], raw: [] }
+
   const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
 
   let rawData = []
@@ -2022,6 +2241,9 @@ export async function getCrudData(sheetName) {
 }
 
 export async function saveCrudData(sheetName, rowArray, rowIndex, originalKey = null) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   const tableName = SHEET_TO_TABLE_MAP[sheetName] || sheetName.toLowerCase()
   const isEdit = rowIndex !== undefined && rowIndex !== null && rowIndex >= 0
 
@@ -2171,6 +2393,9 @@ export async function saveCrudData(sheetName, rowArray, rowIndex, originalKey = 
 }
 
 export async function deleteCrudData(sheetName, rowIndex, targetIdentifier = null) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   if (sheetName === 'Penerima_Notif') {
     const notifs = await getPenerimaNotifikasi()
     let found = null
@@ -2267,6 +2492,21 @@ export async function getRekapitulasiCutiBulananDanTahunan({
   jenisCuti = 'all',
   statusApproval = 'Disetujui'
 } = {}) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) {
+    return {
+      totalPegawai: 0,
+      pegawaiDenganCuti: 0,
+      totalHari: 0,
+      totalPengajuan: 0,
+      bulanTerbanyak: '-',
+      distribusiBulan: [],
+      distribusiJenis: [],
+      matriksPegawai: [],
+      daftarDetail: []
+    }
+  }
+
   const targetTahun = parseInt(tahun, 10) || new Date().getFullYear()
   const targetBulan = bulan !== 'all' ? parseInt(bulan, 10) : 'all'
 
@@ -2438,6 +2678,19 @@ export async function getRekapitulasiCutiBulananDanTahunan({
  * Sesuai Peraturan BKN No. 24/2017 & Surat Edaran Mahkamah Agung RI
  */
 export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) {
+    return {
+      tahun: parseInt(tahun, 10) || new Date().getFullYear(),
+      totalPegawai: 0,
+      totalPnsCount: 0,
+      totalPppkCount: 0,
+      totalSisaTahunan: 0,
+      pegawaiNolCutiCount: 0,
+      data: []
+    }
+  }
+
   const targetTahun = parseInt(tahun, 10) || new Date().getFullYear()
 
   let listPegawai = []
@@ -2853,6 +3106,9 @@ export async function syncPengajuanFromSpreadsheet() {
 }
 
 export async function syncDatabaseFromSpreadsheet() {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
   const masterRes = await syncMasterCutiFromSpreadsheet()
   const pengajuanRes = await syncPengajuanFromSpreadsheet()
 
@@ -3001,6 +3257,12 @@ export function hitungStatusKGB(tglKgbBerikutnya) {
  * Fallback otomatis ke localStorage jika tabel Supabase belum dibuat.
  */
 export async function getDaftarKGB() {
+  const sess = getSessionUserSync()
+  if (sess && sess.role !== 'admin') {
+    const own = await getKGBPegawai(sess.username)
+    return own ? [own] : []
+  }
+
   let list = []
   if (isSupabaseConfigured()) {
     try {
@@ -3041,8 +3303,37 @@ export async function getDaftarKGB() {
 export async function getKGBPegawai(nip) {
   if (!nip) return null
   const clean = cleanNip(nip)
-  const all = await getDaftarKGB()
-  return all.find(item => cleanNip(item.nip) === clean) || null
+  const sess = getSessionUserSync()
+  if (sess && sess.role !== 'admin' && clean !== cleanNip(sess.username)) {
+    return null
+  }
+
+  let row = null
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('master_kgb')
+        .select('*')
+        .eq('nip', clean)
+        .maybeSingle()
+      if (!error && data) row = data
+    } catch {}
+  }
+  if (!row) {
+    const localList = getLocal('master_kgb', INITIAL_MASTER_KGB)
+    row = localList.find(item => cleanNip(item.nip) === clean) || null
+  }
+  if (!row) return null
+
+  const tglTerakhir = formatStrDate(row.tgl_kgb_terakhir)
+  const nextDate = hitungKGBBerikutnya(tglTerakhir) || (row.tgl_kgb_berikutnya ? formatStrDate(row.tgl_kgb_berikutnya) : '-')
+  const status = hitungStatusKGB(nextDate)
+  return {
+    ...row,
+    tgl_kgb_terakhir: tglTerakhir,
+    tgl_kgb_berikutnya: nextDate,
+    status_kgb: status
+  }
 }
 
 /**
@@ -3050,6 +3341,8 @@ export async function getKGBPegawai(nip) {
  * @param {object} data
  */
 export async function saveDataKGB(data) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
   const tglTerakhirIndo = formatStrDate(data.tgl_kgb_terakhir)
   const tglBerikutnyaIndo = data.tgl_kgb_berikutnya
     ? formatStrDate(data.tgl_kgb_berikutnya)

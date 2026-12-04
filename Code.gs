@@ -32,20 +32,21 @@ function kirimNotifikasiFonnteGS(targetPhone, message) {
 }
 
 function kirimNotifikasiOtomatisSDM(pesan) {
-  // Target Pejabat SDM PA Lumajang: Sekretaris (6285232575331) & Analis SDMA (6285755866177)
-  const targets = '6285232575331,6285755866177';
+  // Isi nomor WA pejabat SDM instansi Anda (pisahkan koma), misal: '62812xxxxxxx1,62812xxxxxxx2'
+  const targets = '';
+  if (!targets) return { success: false, message: 'Target WA Pejabat SDM belum disetel.' };
   return kirimNotifikasiFonnteGS(targets, pesan);
 }
 
 const DAFTAR_PETUGAS_CUTI_FALLBACK = [
   { 
-    nip: '197011061994032004', 
-    nama: 'Mas Khabibah Nur, S.H.', 
+    nip: '198001012005011001', 
+    nama: 'Nama Kasubag Kepegawaian', 
     jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana' 
   },
   { 
-    nip: '199411262019032008', 
-    nama: 'Nindyra Ayu Sagita, S.Sos.', 
+    nip: '198501012010012002', 
+    nama: 'Nama Analis SDMA', 
     jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda' 
   }
 ];

@@ -90,6 +90,11 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb, appSett
       setAlertInfo({ type: 'warning', text: 'NIP wajib diisi dan PIN baru harus 6 angka!' })
       return
     }
+    const cleanWa4 = String(forgotWa || '').replace(/\D/g, '').trim()
+    if (!/^\d{4}$/.test(cleanWa4)) {
+      setAlertInfo({ type: 'warning', text: 'Wajib masukkan 4 digit terakhir nomor WhatsApp terdaftar!' })
+      return
+    }
 
     setLoading(true)
     setAlertInfo(null)
@@ -351,16 +356,19 @@ export default function LoginView({ onLoginSuccess, dbStatus, onCheckDb, appSett
 
               <div>
                 <label className="flex items-center justify-between text-[10px] sm:text-[11px] font-extrabold tracking-wider text-[#3D372E] uppercase mb-1">
-                  <span>VERIFIKASI NO. WA</span>
-                  <span className="text-[9px] text-gray-400 font-normal lowercase">(4 digit akhir nomor)</span>
+                  <span>VERIFIKASI NO. WA *</span>
+                  <span className="text-[9px] text-gray-400 font-normal lowercase">(wajib 4 digit akhir nomor)</span>
                 </label>
                 <input
                   type="tel"
                   inputMode="numeric"
+                  minLength={4}
+                  maxLength={4}
                   value={forgotWa}
                   onChange={(e) => setForgotWa(e.target.value)}
                   placeholder="Contoh: 6789"
                   className="w-full px-3.5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#EEF4FB] text-gray-800 font-semibold text-xs sm:text-sm border-2 border-[#B55A30]/50 focus:border-[#B55A30] focus:bg-white focus:outline-hidden transition shadow-xs"
+                  required
                 />
               </div>
 

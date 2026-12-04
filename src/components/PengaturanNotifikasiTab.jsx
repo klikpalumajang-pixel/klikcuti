@@ -41,6 +41,7 @@ import {
 import { formatStrDate } from '../lib/utils'
 
 export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings }) {
+  const isUnauthorized = Boolean(user && user.role !== 'admin')
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
   const [penerimaList, setPenerimaList] = useState([])
   const [pegawaiList, setPegawaiList] = useState([])
@@ -139,9 +140,10 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   }
 
   useEffect(() => {
+    if (isUnauthorized) return
     loadData()
     loadFonnteStatus()
-  }, [])
+  }, [isUnauthorized])
 
   // Statistik KPI
   const stats = useMemo(() => {
@@ -371,6 +373,17 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     } finally {
       setTestingWa(false)
     }
+  }
+
+  if (isUnauthorized) {
+    return (
+      <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
+        <h2 className="text-xl font-black text-red-600 mb-2">Akses Terbatas</h2>
+        <p className="text-sm text-gray-600">
+          Pengaturan Notifikasi WhatsApp hanya dapat diakses oleh Administrator Sistem.
+        </p>
+      </div>
+    )
   }
 
   return (

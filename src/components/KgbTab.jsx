@@ -23,7 +23,7 @@ import {
   Sparkles
 } from 'lucide-react'
 import Swal from 'sweetalert2'
-import { getDaftarKGB, saveDataKGB, hitungKGBBerikutnya, hitungStatusKGB } from '../services/api'
+import { getDaftarKGB, getKGBPegawai, saveDataKGB, hitungKGBBerikutnya, hitungStatusKGB } from '../services/api'
 import { formatStrDate, toInputDate } from '../lib/utils'
 
 export default function KgbTab({ user, onNavigate }) {
@@ -47,21 +47,21 @@ export default function KgbTab({ user, onNavigate }) {
   })
   const [saving, setSaving] = useState(false)
 
-  // Muat data KGB
+  // Muat data KGB (Pegawai hanya memuat datanya sendiri untuk mencegah cross-data)
   const loadData = async () => {
     setLoading(true)
     try {
-      const list = await getDaftarKGB()
-      setDataKgb(list)
-
-      // Jika bukan admin, cari data pegawai login
       if (!isAdmin && user?.username) {
-        const cleanUserNip = (user.username || '').replace(/\D/g, '')
-        const myData = list.find((item) => (item.nip || '').replace(/\D/g, '') === cleanUserNip)
+        const myData = await getKGBPegawai(user.username)
+        setDataKgb(myData ? [myData] : [])
         setSelectedPegawai(myData || null)
-      } else if (isAdmin && list.length > 0 && !selectedPegawai) {
-        // Default preview pegawai pertama untuk admin jika ingin melihat kartu
-        setSelectedPegawai(list[0])
+      } else {
+        const list = await getDaftarKGB()
+        setDataKgb(list)
+        if (isAdmin && list.length > 0 && !selectedPegawai) {
+          // Default preview pegawai pertama untuk admin jika ingin melihat kartu
+          setSelectedPegawai(list[0])
+        }
       }
     } catch (err) {
       console.error('Error load KGB:', err)
