@@ -44,6 +44,9 @@ Instansi penerima **wajib membuat Project Supabase baru** di [supabase.com](http
    - `penerima_notifikasi`
 3. Pastikan *trigger* `handle_new_pegawai` dan `handle_update_pegawai_nama` aktif agar setiap penambahan pegawai otomatis membuatkan akun login, baris masa kerja, dan kuota cuti.
 4. Salin **Project URL** dan **Anon Public Key** dari menu **Project Settings → API** pada Supabase milik instansi tujuan.
+5. **Impor Massal Lebih Cepat via Excel (`TEMPLATE_DATABASE_KLIKCUTI.xls`):**
+   - Gunakan file **`TEMPLATE_DATABASE_KLIKCUTI.xls`** yang sudah tersedia di root proyek (berisi 12 sheet lengkap sesuai tabel Supabase dengan format kolom Text `@` untuk NIP 18 digit & No. WA `08xx`).
+   - Ikuti petunjuk pada sheet **`PANDUAN_PENGISIAN`**, simpan setiap sheet yang telah diisi sebagai **CSV UTF-8**, lalu impor lewat **Supabase Dashboard → Table Editor → Insert → Import data from CSV** (mulai dari sheet `pegawai` terlebih dahulu).
 
 ---
 
