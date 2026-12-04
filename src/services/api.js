@@ -778,8 +778,14 @@ export function getAppSettingsSync() {
   }
 }
 
+const APP_CFG_USERNAMES = {
+  tahunKuota: '__cfg_tahun_kuota',
+  namaInstansi: '__cfg_nama_instansi'
+}
+
 /**
- * Mengambil pengaturan aplikasi dari Supabase ('pengaturan_aplikasi') dengan fallback localStorage.
+ * Mengambil pengaturan aplikasi langsung dari Supabase ('users' config rows)
+ * dengan fallback cache lokal agar sinkron di seluruh perangkat.
  */
 export async function getAppSettings() {
   const localSettings = getAppSettingsSync()
@@ -787,17 +793,17 @@ export async function getAppSettings() {
 
   try {
     const { data, error } = await supabase
-      .from('pengaturan_aplikasi')
-      .select('key, value')
-      .in('key', ['tahun_kuota', 'nama_instansi'])
+      .from('users')
+      .select('username, password')
+      .in('username', [APP_CFG_USERNAMES.tahunKuota, APP_CFG_USERNAMES.namaInstansi])
 
     if (!error && Array.isArray(data) && data.length > 0) {
       const merged = { ...localSettings }
       for (const row of data) {
-        if (row.key === 'tahun_kuota' && row.value) {
-          merged.tahunKuota = String(row.value).trim()
-        } else if (row.key === 'nama_instansi' && row.value) {
-          merged.namaInstansi = String(row.value).trim()
+        if (row.username === APP_CFG_USERNAMES.tahunKuota && row.password) {
+          merged.tahunKuota = String(row.password).trim()
+        } else if (row.username === APP_CFG_USERNAMES.namaInstansi && row.password) {
+          merged.namaInstansi = String(row.password).trim()
         }
       }
       setLocal('app_settings', merged)
@@ -811,7 +817,8 @@ export async function getAppSettings() {
 }
 
 /**
- * Menyimpan pengaturan aplikasi (hanya dapat dilakukan oleh Administrator).
+ * Menyimpan pengaturan aplikasi langsung ke Supabase Cloud & cache lokal
+ * (hanya dapat dilakukan oleh Administrator).
  */
 export async function saveAppSettings(partialSettings = {}, currentUser = null) {
   if (currentUser && currentUser.role !== 'admin') {
@@ -851,21 +858,41 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
   let cloudSynced = false
   if (isSupabaseConfigured()) {
     try {
+      const nowIso = new Date().toISOString()
       const rows = []
       if (partialSettings.tahunKuota !== undefined) {
-        rows.push({ key: 'tahun_kuota', value: next.tahunKuota, updated_at: new Date().toISOString() })
+        rows.push({
+          username: APP_CFG_USERNAMES.tahunKuota,
+          password: next.tahunKuota,
+          role: 'config',
+          updated_at: nowIso
+        })
       }
       if (partialSettings.namaInstansi !== undefined) {
-        rows.push({ key: 'nama_instansi', value: next.namaInstansi, updated_at: new Date().toISOString() })
+        rows.push({
+          username: APP_CFG_USERNAMES.namaInstansi,
+          password: next.namaInstansi,
+          role: 'config',
+          updated_at: nowIso
+        })
       }
       if (rows.length > 0) {
         const { error } = await supabase
-          .from('pengaturan_aplikasi')
-          .upsert(rows, { onConflict: 'key' })
-        if (!error) cloudSynced = true
+          .from('users')
+          .upsert(rows, { onConflict: 'username' })
+        if (error) {
+          return {
+            success: false,
+            message: `Gagal menyimpan ke Supabase: ${error.message}`
+          }
+        }
+        cloudSynced = true
       }
     } catch (e) {
-      console.warn('saveAppSettings supabase fallback local:', e)
+      return {
+        success: false,
+        message: `Gagal menghubungi Supabase: ${e.message}`
+      }
     }
   }
 
@@ -873,7 +900,9 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
     success: true,
     settings: next,
     cloudSynced,
-    message: 'Pengaturan aplikasi berhasil diperbarui!'
+    message: cloudSynced
+      ? 'Pengaturan berhasil disimpan langsung ke Supabase Cloud!'
+      : 'Pengaturan aplikasi berhasil diperbarui!'
   }
 }
 
@@ -925,43 +954,45 @@ export async function loginUser(username, password) {
       if (error) throw error
 
       if (userRows && userRows.length > 0) {
-        const user = userRows[0]
-        const isMatch =
-          user.password === hashedInput ||
-          user.password === cleanP ||
-          (user.password === '' && cleanP === '123456')
+        const user = userRows.find(u => u.role !== 'config' && !String(u.username || '').startsWith('__cfg_'))
+        if (user) {
+          const isMatch =
+            user.password === hashedInput ||
+            user.password === cleanP ||
+            (user.password === '' && cleanP === '123456')
 
-        if (isMatch) {
-          // Ambil nama & jabatan
-          let nama = user.username === 'admin' ? 'Administrator Sistem' : user.username
-          let jabatan = user.role === 'admin' ? 'Super Admin' : 'Pegawai'
-          let linkBarcode = ''
+          if (isMatch) {
+            // Ambil nama & jabatan
+            let nama = user.username === 'admin' ? 'Administrator Sistem' : user.username
+            let jabatan = user.role === 'admin' ? 'Super Admin' : 'Pegawai'
+            let linkBarcode = ''
 
-          if (user.username !== 'admin') {
-            const { data: pegData } = await supabase
-              .from('pegawai')
-              .select('*')
-              .eq('nip', user.username)
-              .maybeSingle()
+            if (user.username !== 'admin') {
+              const { data: pegData } = await supabase
+                .from('pegawai')
+                .select('*')
+                .eq('nip', user.username)
+                .maybeSingle()
 
-            if (pegData) {
-              nama = pegData.nama_pegawai || nama
-              jabatan = pegData.jabatan || jabatan
-              linkBarcode = pegData.link_barcode_ttd || ''
-              if (['non aktif', 'mutasi'].includes((pegData.status || '').toLowerCase())) {
-                return { success: false, message: `Akun Anda berstatus ${pegData.status}. Akses ditolak.` }
+              if (pegData) {
+                nama = pegData.nama_pegawai || nama
+                jabatan = pegData.jabatan || jabatan
+                linkBarcode = pegData.link_barcode_ttd || ''
+                if (['non aktif', 'mutasi'].includes((pegData.status || '').toLowerCase())) {
+                  return { success: false, message: `Akun Anda berstatus ${pegData.status}. Akses ditolak.` }
+                }
               }
             }
-          }
 
-          return {
-            success: true,
-            user: {
-              username: user.username,
-              role: user.role || 'pegawai',
-              nama,
-              jabatan,
-              linkBarcode
+            return {
+              success: true,
+              user: {
+                username: user.username,
+                role: user.role || 'pegawai',
+                nama,
+                jabatan,
+                linkBarcode
+              }
             }
           }
         }
@@ -2370,6 +2401,7 @@ export async function getCrudData(sheetName) {
 
   if (sheetName === 'Users') {
     headers = ['Username', 'Password', 'Role']
+    rawData = rawData.filter(r => r.role !== 'config' && !String(r.username || '').startsWith('__cfg_'))
     formattedData = rawData.map(r => [r.username, '••••••••', r.role || 'pegawai'])
   } else if (sheetName === 'Pegawai') {
     headers = ['NIP', 'Nama_Pegawai', 'No_WA', 'Jabatan', 'Golongan', 'Unit_Kerja', 'Link_Barcode_TTD', 'Jenis_Kepegawaian', 'Status']
@@ -2577,8 +2609,11 @@ export async function deleteCrudData(sheetName, rowIndex, targetIdentifier = nul
 
   if (isSupabaseConfigured()) {
     try {
-      const { data, error } = await supabase.from(tableName).select('*')
+      const { data: rawSbData, error } = await supabase.from(tableName).select('*')
       if (error) throw error
+      const data = sheetName === 'Users'
+        ? (rawSbData || []).filter(r => r.role !== 'config' && !String(r.username || '').startsWith('__cfg_'))
+        : (rawSbData || [])
       if (data && rowIndex < data.length) {
         const row = data[rowIndex]
         if (row.id) {

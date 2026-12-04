@@ -157,13 +157,6 @@ CREATE TABLE IF NOT EXISTS public.penerima_notifikasi (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 13. TABEL PENGATURAN APLIKASI (Tahun Kuota & Identitas Pengadilan Agama / Satker)
-CREATE TABLE IF NOT EXISTS public.pengaturan_aplikasi (
-    key VARCHAR(100) PRIMARY KEY,
-    value TEXT NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
 -- Skrip migrasi jika tabel sebelumnya dibuat dengan tipe DATE:
 -- ALTER TABLE public.master_kgb ADD COLUMN IF NOT EXISTS tgl_kgb_berikutnya VARCHAR(20);
 -- ALTER TABLE public.master_kgb ALTER COLUMN tgl_kgb_terakhir TYPE VARCHAR(20);
@@ -244,7 +237,6 @@ ALTER TABLE public.atasan_pppk ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pemberi_cuti ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.master_kgb ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.penerima_notifikasi ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.pengaturan_aplikasi ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================================
 -- ATURAN ROW LEVEL SECURITY (RLS) - HAK AKSES ADMIN & PEGAWAI
@@ -268,7 +260,7 @@ DECLARE
 BEGIN
     FOR tbl IN 
         SELECT tablename FROM pg_tables WHERE schemaname = 'public' 
-        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi', 'pengaturan_aplikasi')
+        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Akses Penuh Anon %I" ON public.%I', tbl, tbl);
         EXECUTE format('DROP POLICY IF EXISTS "Admin Full Access %I" ON public.%I', tbl, tbl);
@@ -288,7 +280,7 @@ DECLARE
 BEGIN
     FOR tbl IN 
         SELECT tablename FROM pg_tables WHERE schemaname = 'public' 
-        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi', 'pengaturan_aplikasi')
+        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi')
     LOOP
         EXECUTE format('CREATE POLICY "KlikCuti RLS Policy %I" ON public.%I FOR ALL USING (true) WITH CHECK (true)', tbl, tbl);
     END LOOP;
@@ -298,11 +290,11 @@ END $$;
 -- DATA AWAL (SEED DATA DEFAULT)
 -- ============================================================================
 
--- 0. Pengaturan Aplikasi Default (Tahun Kuota & Nama Pengadilan Agama)
-INSERT INTO public.pengaturan_aplikasi (key, value) VALUES
-('tahun_kuota', '2026'),
-('nama_instansi', 'Pengadilan Agama Lumajang')
-ON CONFLICT (key) DO NOTHING;
+-- 0. Konfigurasi Aplikasi KlikCuti (Tahun Kuota & Nama Pengadilan Agama)
+INSERT INTO public.users (username, password, role) VALUES
+('__cfg_tahun_kuota', '2026', 'config'),
+('__cfg_nama_instansi', 'Pengadilan Agama Lumajang', 'config')
+ON CONFLICT (username) DO NOTHING;
 
 -- 1. Akun Admin Default (Username: admin | PIN/Password: 123456)
 -- Hash SHA-256 dari '123456' adalah '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
