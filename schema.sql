@@ -1,6 +1,6 @@
 -- ============================================================================
 -- SKRIP DATABASE SUPABASE - APLIKASI KLIKCUTI
--- Kanal Layanan Informasi Kepegawaian untuk Cuti (Pengadilan Agama Lumajang)
+-- Kanal Layanan Informasi Kepegawaian untuk Cuti (Multi-Instansi Bersih)
 -- ============================================================================
 -- Jalankan seluruh skrip ini di SQL Editor Supabase Dashboard Anda.
 -- ============================================================================
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS public.pegawai (
     no_wa VARCHAR(30),
     jabatan VARCHAR(255) DEFAULT 'Pegawai / Aparatur',
     golongan VARCHAR(50) DEFAULT '-',
-    unit_kerja VARCHAR(255) DEFAULT 'Pengadilan Agama Lumajang',
+    unit_kerja VARCHAR(255) DEFAULT 'Pengadilan Agama',
     link_barcode_ttd TEXT,
     jenis_kepegawaian VARCHAR(20) DEFAULT 'PNS', -- PNS atau PPPK
     status VARCHAR(50) DEFAULT 'Aktif', -- Aktif, Non Aktif, Mutasi
@@ -287,47 +287,26 @@ BEGIN
 END $$;
 
 -- ============================================================================
--- DATA AWAL (SEED DATA DEFAULT)
+-- DATA AWAL BERSIH (SEED DATA DEFAULT TANPA DATA PEGAWAI SATKER TERTENTU)
 -- ============================================================================
 
--- 0. Konfigurasi Aplikasi KlikCuti (Tahun Kuota & Nama Pengadilan Agama)
+-- 0. Konfigurasi Aplikasi KlikCuti Default (Dapat diubah Admin langsung di UI)
 INSERT INTO public.users (username, password, role) VALUES
 ('__cfg_tahun_kuota', '2026', 'config'),
-('__cfg_nama_instansi', 'Pengadilan Agama Lumajang', 'config')
+('__cfg_nama_instansi', 'Pengadilan Agama', 'config'),
+('__cfg_kode_satker', 'WXX-AX', 'config'),
+('__cfg_nama_pta', 'Pengadilan Tinggi Agama', 'config'),
+('__cfg_alamat_instansi', 'Alamat Satuan Kerja Pengadilan Agama', 'config')
 ON CONFLICT (username) DO NOTHING;
 
 -- 1. Akun Admin Default (Username: admin | PIN/Password: 123456)
 -- Hash SHA-256 dari '123456' adalah '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
+-- Segera ubah PIN default ini setelah login pertama di Panel Admin!
 INSERT INTO public.users (username, password, role)
 VALUES ('admin', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 'admin')
 ON CONFLICT (username) DO NOTHING;
 
--- 2. Master Petugas Cuti Default
-INSERT INTO public.petugas_cuti (nip, nama_pegawai, jabatan) VALUES
-('197011061994032004', 'Mas Khabibah Nur, S.H.', 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana'),
-('199411262019032008', 'Nindyra Ayu Sagita, S.Sos.', 'Analis Sumber Daya Manusia Aparatur Ahli Muda')
-ON CONFLICT DO NOTHING;
-
--- 3. Master Atasan PNS Default
-INSERT INTO public.atasan_pns (nama_pegawai, nip) VALUES
-('Dra. Nur Baiti, M.H. (Wakil Ketua)', '196810231994032001'),
-('Kholid Darmawan, S.H., M.H. (Panitera)', '197607122001121002'),
-('Achmad Chozin, S.H. (Sekretaris)', '197805142006041014')
-ON CONFLICT DO NOTHING;
-
--- 4. Master Atasan PPPK Default
-INSERT INTO public.atasan_pppk (nama_pegawai, nip) VALUES
-('Achmad Chozin, S.H. (Sekretaris)', '197805142006041014'),
-('Kholid Darmawan, S.H., M.H. (Panitera)', '197607122001121002')
-ON CONFLICT DO NOTHING;
-
--- 5. Master Pejabat Pemberi Cuti Default
-INSERT INTO public.pemberi_cuti (nama_pegawai, nip) VALUES
-('Drs. H. Faiq, M.H. (Ketua)', '196603121992031003'),
-('Achmad Chozin, S.H. (Sekretaris)', '197805142006041014')
-ON CONFLICT DO NOTHING;
-
--- 6. Contoh Hari Libur Nasional 2026 (Opsional)
+-- 2. Hari Libur Nasional Tahun Berjalan
 INSERT INTO public.master_libur (tanggal_libur, keterangan) VALUES
 ('2026-01-01', 'Tahun Baru 2026 Masehi'),
 ('2026-02-17', 'Tahun Baru Imlek 2577 Kongzili'),
@@ -342,58 +321,7 @@ INSERT INTO public.master_libur (tanggal_libur, keterangan) VALUES
 ('2026-12-25', 'Hari Raya Natal')
 ON CONFLICT (tanggal_libur) DO NOTHING;
 
--- 7. Contoh Data Pegawai Default untuk Uji Coba Langsung
-INSERT INTO public.pegawai (nip, nama_pegawai, no_wa, jabatan, golongan, unit_kerja, jenis_kepegawaian, status)
-VALUES
-('197805142006041014', 'Achmad Chozin, S.H.', '081234567890', 'Sekretaris', 'IV/a', 'Pengadilan Agama Lumajang', 'PNS', 'Aktif'),
-('199411262019032008', 'Nindyra Ayu Sagita, S.Sos.', '081398765432', 'Analis Sumber Daya Manusia Aparatur Ahli Muda', 'III/c', 'Pengadilan Agama Lumajang', 'PNS', 'Aktif'),
-('199001012022031005', 'Budi Santoso, S.Kom.', '085712345678', 'Pranata Komputer Ahli Pertama', 'III/a', 'Pengadilan Agama Lumajang', 'PNS', 'Aktif')
-ON CONFLICT (nip) DO NOTHING;
-
--- Inisialisasi data masa kerja & kuota untuk pegawai contoh
-UPDATE public.masa_kerja SET masa_kerja_tahun = 18, masa_kerja_bulan = 2, tmt = '2006-04-01' WHERE nip = '197805142006041014';
-UPDATE public.masa_kerja SET masa_kerja_tahun = 5, masa_kerja_bulan = 9, tmt = '2019-03-01' WHERE nip = '199411262019032008';
-UPDATE public.masa_kerja SET masa_kerja_tahun = 2, masa_kerja_bulan = 6, tmt = '2022-03-01' WHERE nip = '199001012022031005';
-
-UPDATE public.master_cuti SET n = 12, n_1 = 6, n_2 = 0, diambil_n = 2 WHERE nip = '197805142006041014';
-UPDATE public.master_cuti SET n = 12, n_1 = 4, n_2 = 2, diambil_n = 0 WHERE nip = '199411262019032008';
-UPDATE public.master_cuti SET n = 12, n_1 = 0, n_2 = 0, diambil_n = 0 WHERE nip = '199001012022031005';
-
--- 8. Data Kenaikan Gaji Berkala (KGB) PNS (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
-INSERT INTO public.master_kgb (nip, nama_pegawai, jabatan, golongan, tgl_kgb_terakhir, tgl_kgb_berikutnya, no_sk_terakhir, keterangan)
-VALUES
-('197011061994032004', 'Mas Khabibah Nur, S.H.', 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana', 'III/d', '01-03-2025', '01-03-2027', 'W13-A8/289/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197302151998031005', 'Khadimul Huda, S.H., M.H.', 'Panitera', 'IV/b', '01-03-2026', '01-03-2028', 'W13-A8/291/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197303221998031004', 'Abdul Kodir, S.Ag., M.M.', 'Sekretaris', 'IV/b', '01-03-2026', '01-03-2028', 'W13-A8/292/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197405202014052001', 'Hana Nurul Khoironi Andritama, S.H.', 'Panitera Pengganti', 'III/c', '01-05-2025', '01-05-2027', 'W13-A8/294/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('197602262014052001', 'Darliana Farikhah Rahmantari, S.H.', 'Juru Sita Pengganti', 'III/b', '01-05-2026', '01-05-2028', 'W13-A8/012/KP.04.1/I/2025', 'KGB PNS 2 Tahun Sekali'),
-('197603031998031002', 'Fatkur Rosyad, S.Ag., M.H., M.HES.', 'Ketua', 'IV/c', '01-04-2025', '01-04-2027', 'W13-A8/118/KP.04.1/IV/2024', 'KGB PNS 2 Tahun Sekali'),
-('197905282007041001', 'Moch. Syah Ariyanto, S.H.I.', 'Hakim', 'IV/b', '01-04-2025', '01-04-2027', 'W13-A8/312/KP.04.1/X/2025', 'KGB PNS 2 Tahun Sekali'),
-('198109142006041002', 'Samsul Bahri, S.H.I., M.H.', 'Wakil Ketua', 'IV/b', '01-04-2026', '01-04-2028', 'W13-A8/280/KP.04.1/X/2023', 'KGB PNS 2 Tahun Sekali'),
-('198311282014051001', 'Andik Wicaksono, S.H., M.H.', 'Panitera Muda Gugatan', 'III/d', '01-02-2026', '01-02-2028', 'W13-A8/045/KP.04.1/II/2024', 'KGB PNS 2 Tahun Sekali'),
-('198412272006041001', 'Mochammad Nur Prehantoro, S.H., M.H.', 'Panitera Muda Hukum', 'IV/a', '01-04-2026', '01-04-2028', 'W13-A8/295/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('198709082006042001', 'Zubaidah, S.H., M.H.', 'Panitera Pengganti', 'III/d', '01-03-2025', '01-03-2027', 'W13-A8/120/KP.04.1/IV/2024', 'KGB PNS 2 Tahun Sekali'),
-('198807132015031001', 'Dr. Rozy Alifian Mukhtar, S.H., M.Kn.', 'Kepala Sub Bagian Umum dan Keuangan', 'III/d', '01-03-2025', '01-03-2027', 'W13-A8/296/KP.04.1/X/2024', 'KGB PNS 2 Tahun Sekali'),
-('196807081989032001', 'Mustiyah, S.H., M.H.', 'Panitera Muda Permohonan', 'IV/a', '01-03-2026', '01-03-2028', 'W13-A8/112/KP.04.1/IV/2023', 'KGB PNS 2 Tahun Sekali'),
-('196912092014052001', 'Nur Aini, S.H.', 'Panitera Pengganti', 'III/b', '01-09-2026', '01-09-2028', 'W13-A8/115/KP.04.1/IV/2025', 'KGB PNS 2 Tahun Sekali'),
-('199411262019032008', 'Nindyra Ayu Sagita, S.Sos.', 'Analis Sumber Daya Manusia Aparatur Ahli Muda', 'III/c', '01-03-2025', '01-03-2027', 'W13-A8/125/KP.04.1/IV/2025', 'KGB PNS 2 Tahun Sekali'),
-('199607052022032008', 'Jamiah, A.Md.Ak.', 'Pengolah Data dan Informasi', 'II/d', '01-03-2026', '01-03-2028', 'W13-A8/088/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199708102022032013', 'Qonitah Bakhitah, S.EI.', 'Kepala Sub Bagian Perencanaan, Teknologi Informasi dan Pelaporan', 'III/b', '01-03-2026', '01-03-2028', 'W13-A8/089/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199808232022032009', 'Elsa Dwi Agustina, A.Md', 'Juru Sita Pengganti', 'II/d', '01-03-2026', '01-03-2028', 'W13-A8/090/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199812102024052001', 'Dyna Wahyu Rahmalya, S.H.', 'Analis Perkara Peradilan', 'III/a', '01-05-2026', '01-05-2028', 'W13-A8/145/KP.04.1/V/2025', 'KGB PNS 2 Tahun Sekali'),
-('199904192025062011', 'Dewi Citra Resmi Andaningrum, S.H.', 'Analis Perkara Peradilan', 'III/a', '01-06-2025', '01-06-2027', 'W13-A8/172/KP.04.1/VI/2024', 'KGB PNS 2 Tahun Sekali'),
-('199905292022032009', 'Prima Murni Bekti, A.Md.', 'Juru Sita Pengganti', 'II/d', '01-03-2026', '01-03-2028', 'W13-A8/092/KP.04.1/III/2024', 'KGB PNS 2 Tahun Sekali'),
-('199912102024052001', 'Luthfi Nugraheni, S.H.', 'Analis Perkara Peradilan', 'III/a', '01-05-2026', '01-05-2028', 'W13-A8/048/KP.04.1/II/2025', 'KGB PNS 2 Tahun Sekali'),
-('200102152024052001', 'Nuri Fery Prasetyanti, S.H.', 'Analis Perkara Peradilan', 'III/a', '01-05-2026', '01-05-2028', 'W13-A8/047/KP.04.1/II/2025', 'KGB PNS 2 Tahun Sekali')
-ON CONFLICT (nip) DO UPDATE SET
-    nama_pegawai = EXCLUDED.nama_pegawai,
-    jabatan = EXCLUDED.jabatan,
-    golongan = EXCLUDED.golongan,
-    tgl_kgb_terakhir = EXCLUDED.tgl_kgb_terakhir,
-    tgl_kgb_berikutnya = EXCLUDED.tgl_kgb_berikutnya,
-    no_sk_terakhir = EXCLUDED.no_sk_terakhir,
-    keterangan = EXCLUDED.keterangan;
-
 -- ============================================================================
--- SELESAI
+-- SELESAI — Silakan lengkapi Data Pegawai, Atasan, Petugas, & Pemberi Cuti
+-- melalui Panel Admin KlikCuti setelah login.
 -- ============================================================================

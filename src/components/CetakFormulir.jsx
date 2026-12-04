@@ -11,12 +11,9 @@ export default function CetakFormulir({
   appSettings,
   onBack
 }) {
-  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
   const kotaInstansi = getNamaKotaInstansi(namaInstansi)
-  const unitKerjaDisplay =
-    !dataPegawai?.unit || dataPegawai.unit === 'Pengadilan Agama Lumajang'
-      ? namaInstansi
-      : dataPegawai.unit
+  const unitKerjaDisplay = dataPegawai?.unit || namaInstansi
   const [formType, setFormType] = useState((initialJenisForm || 'PNS').toUpperCase())
 
   useEffect(() => {
@@ -55,7 +52,7 @@ export default function CetakFormulir({
       const urlAtasan = await createQRCodeDataUrl(atasanText, { width: 70 })
 
       // 3. QR Petugas Cuti
-      const petugasText = `Paraf Petugas Cuti: ${petugasCuti?.nama_pegawai || 'Mas Khabibah Nur, S.H.'} | NIP: ${petugasCuti?.nip || '197011061994032004'} | ${namaInstansi}`
+      const petugasText = `Paraf Petugas Cuti: ${petugasCuti?.nama_pegawai || '-'} | NIP: ${petugasCuti?.nip || '-'} | ${namaInstansi}`
       const urlPetugas = await createQRCodeDataUrl(petugasText, { width: 65 })
 
       // 4. QR Pejabat Pemberi Cuti
@@ -571,7 +568,7 @@ export default function CetakFormulir({
             <tr>
               <td colSpan={3} className="p-1 border border-black"></td>
               <td className="p-1.5 border border-black text-center align-bottom">
-                <p className="text-[9px]">Lumajang, {tglAtasanStr}</p>
+                <p className="text-[9px]">{kotaInstansi}, {tglAtasanStr}</p>
                 {qrAtasan ? (
                   <img src={qrAtasan} alt="TTD Atasan" className="w-11 h-11 mx-auto object-contain my-1" />
                 ) : (
@@ -615,7 +612,7 @@ export default function CetakFormulir({
             <tr>
               <td colSpan={3} className="p-1 border border-black"></td>
               <td className="p-1.5 border border-black text-center align-bottom">
-                <p className="text-[9px]">Lumajang, {tglPejabatStr}</p>
+                <p className="text-[9px]">{kotaInstansi}, {tglPejabatStr}</p>
                 {qrPejabat ? (
                   <img src={qrPejabat} alt="TTD Pejabat" className="w-11 h-11 mx-auto object-contain my-1" />
                 ) : (

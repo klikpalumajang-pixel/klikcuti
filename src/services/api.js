@@ -9,78 +9,19 @@ import {
 } from '../lib/utils.js'
 
 // ============================================================================
-// INITIAL SEED DATA UNTUK LOCAL STORAGE FALLBACK (JIKA SUPABASE BELUM DIISI)
+// INITIAL SEED DATA BERSIH UNTUK LOCAL STORAGE FALLBACK (TANPA DATA SATKER TERTENTU)
 // ============================================================================
 const DEFAULT_HASH_123456 = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
 
-const INITIAL_PEGAWAI = [
-  {
-    nip: '197805142006041014',
-    nama_pegawai: 'Achmad Chozin, S.H.',
-    no_wa: '081234567890',
-    jabatan: 'Sekretaris',
-    golongan: 'IV/a',
-    unit_kerja: 'Pengadilan Agama Lumajang',
-    link_barcode_ttd: '',
-    jenis_kepegawaian: 'PNS',
-    status: 'Aktif'
-  },
-  {
-    nip: '199411262019032008',
-    nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.',
-    no_wa: '081398765432',
-    jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda',
-    golongan: 'III/c',
-    unit_kerja: 'Pengadilan Agama Lumajang',
-    link_barcode_ttd: '',
-    jenis_kepegawaian: 'PNS',
-    status: 'Aktif'
-  },
-  {
-    nip: '197011061994032004',
-    nama_pegawai: 'Mas Khabibah Nur, S.H.',
-    no_wa: '081287654321',
-    jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana',
-    golongan: 'IV/a',
-    unit_kerja: 'Pengadilan Agama Lumajang',
-    link_barcode_ttd: '',
-    jenis_kepegawaian: 'PNS',
-    status: 'Aktif'
-  },
-  {
-    nip: '199001012022031005',
-    nama_pegawai: 'Budi Santoso, S.Kom.',
-    no_wa: '085712345678',
-    jabatan: 'Pranata Komputer Ahli Pertama',
-    golongan: 'III/a',
-    unit_kerja: 'Pengadilan Agama Lumajang',
-    link_barcode_ttd: '',
-    jenis_kepegawaian: 'PNS',
-    status: 'Aktif'
-  }
-]
+const INITIAL_PEGAWAI = []
 
 const INITIAL_USERS = [
-  { username: 'admin', password: DEFAULT_HASH_123456, role: 'admin' },
-  { username: '197805142006041014', password: DEFAULT_HASH_123456, role: 'pegawai' },
-  { username: '199411262019032008', password: DEFAULT_HASH_123456, role: 'pegawai' },
-  { username: '197011061994032004', password: DEFAULT_HASH_123456, role: 'pegawai' },
-  { username: '199001012022031005', password: DEFAULT_HASH_123456, role: 'pegawai' }
+  { username: 'admin', password: DEFAULT_HASH_123456, role: 'admin' }
 ]
 
-const INITIAL_MASA_KERJA = [
-  { nip: '197805142006041014', nama_pegawai: 'Achmad Chozin, S.H.', masa_kerja_tahun: 18, masa_kerja_bulan: 2, tmt: '2006-04-01' },
-  { nip: '199411262019032008', nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.', masa_kerja_tahun: 5, masa_kerja_bulan: 9, tmt: '2019-03-01' },
-  { nip: '197011061994032004', nama_pegawai: 'Mas Khabibah Nur, S.H.', masa_kerja_tahun: 30, masa_kerja_bulan: 4, tmt: '1994-03-01' },
-  { nip: '199001012022031005', nama_pegawai: 'Budi Santoso, S.Kom.', masa_kerja_tahun: 2, masa_kerja_bulan: 6, tmt: '2022-03-01' }
-]
+const INITIAL_MASA_KERJA = []
 
-const INITIAL_MASTER_CUTI = [
-  { nip: '197805142006041014', nama_pegawai: 'Achmad Chozin, S.H.', n: 12, n_1: 6, n_2: 0, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 2, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 },
-  { nip: '199411262019032008', nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.', n: 12, n_1: 4, n_2: 2, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 },
-  { nip: '197011061994032004', nama_pegawai: 'Mas Khabibah Nur, S.H.', n: 12, n_1: 3, n_2: 0, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 },
-  { nip: '199001012022031005', nama_pegawai: 'Budi Santoso, S.Kom.', n: 12, n_1: 0, n_2: 0, kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 30, kuota_cltn: 1096, diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0, diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0 }
-]
+const INITIAL_MASTER_CUTI = []
 
 const INITIAL_MASTER_LIBUR = [
   { id: 1, tanggal_libur: '2026-01-01', keterangan: 'Tahun Baru 2026 Masehi' },
@@ -92,609 +33,19 @@ const INITIAL_MASTER_LIBUR = [
   { id: 7, tanggal_libur: '2026-08-17', keterangan: 'Hari Kemerdekaan RI' }
 ]
 
-const INITIAL_PETUGAS_CUTI = [
-  { id: 1, nip: '197011061994032004', nama_pegawai: 'Mas Khabibah Nur, S.H.', jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana' },
-  { id: 2, nip: '199411262019032008', nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.', jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda' }
-]
+const INITIAL_PETUGAS_CUTI = []
 
-const INITIAL_ATASAN_PNS = [
-  { id: 1, nama_pegawai: 'Dra. Nur Baiti, M.H. (Wakil Ketua)', nip: '196810231994032001' },
-  { id: 2, nama_pegawai: 'Kholid Darmawan, S.H., M.H. (Panitera)', nip: '197607122001121002' },
-  { id: 3, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
-]
+const INITIAL_ATASAN_PNS = []
 
-const INITIAL_ATASAN_PPPK = [
-  { id: 1, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' },
-  { id: 2, nama_pegawai: 'Kholid Darmawan, S.H., M.H. (Panitera)', nip: '197607122001121002' }
-]
+const INITIAL_ATASAN_PPPK = []
 
-const INITIAL_PEMBERI_CUTI = [
-  { id: 1, nama_pegawai: 'Drs. H. Faiq, M.H. (Ketua)', nip: '196603121992031003' },
-  { id: 2, nama_pegawai: 'Achmad Chozin, S.H. (Sekretaris)', nip: '197805142006041014' }
-]
+const INITIAL_PEMBERI_CUTI = []
 
-// Penerima Notifikasi Pengajuan Cuti (WhatsApp Fonnte & Direct)
-const INITIAL_PENERIMA_NOTIFIKASI = [
-  {
-    id: 1,
-    nip: '197303221998031004',
-    nama: 'Abdul Kodir, S.Ag., M.M.',
-    jabatan: 'Sekretaris',
-    no_hp: '085232575331',
-    is_active: true,
-    tipe_notif: 'semua',
-    keterangan: 'Pejabat Verifikator / Sekretaris PA Lumajang'
-  },
-  {
-    id: 2,
-    nip: '199411262019032008',
-    nama: 'Nindyra Ayu Sagita, S.Sos.',
-    jabatan: 'Analis SDM Aparatur Ahli Muda',
-    no_hp: '085755866177',
-    is_active: true,
-    tipe_notif: 'semua',
-    keterangan: 'Pengelola Kepegawaian & Verifikator Cuti'
-  },
-  {
-    id: 3,
-    nip: '197011061994032004',
-    nama: 'Mas Khabibah Nur, S.H.',
-    jabatan: 'Kasubag Kepegawaian, Organisasi & Tata Laksana',
-    no_hp: '081233205097',
-    is_active: true,
-    tipe_notif: 'semua',
-    keterangan: 'Kasubag Kepegawaian & Ortala PA Lumajang'
-  }
-]
+const INITIAL_PENERIMA_NOTIFIKASI = []
 
-// Master Data Kenaikan Gaji Berkala (KGB) PNS & PPPK (Format Tanggal Indonesia: DD-MM-YYYY, 2 Tahun Sekali)
-const INITIAL_MASTER_KGB = [
-  {
-    nip: '197011061994032004',
-    nama_pegawai: 'Mas Khabibah Nur, S.H.',
-    jabatan: 'Kepala Sub Bagian Kepegawaian, Organisasi dan Tata Laksana',
-    golongan: 'III/d',
-    tgl_kgb_terakhir: '01-03-2025',
-    tgl_kgb_berikutnya: '01-03-2027',
-    no_sk_terakhir: 'W13-A8/289/KP.04.1/X/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '197302151998031005',
-    nama_pegawai: 'Khadimul Huda, S.H., M.H.',
-    jabatan: 'Panitera',
-    golongan: 'IV/b',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/291/KP.04.1/X/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '197303221998031004',
-    nama_pegawai: 'Abdul Kodir, S.Ag., M.M.',
-    jabatan: 'Sekretaris',
-    golongan: 'IV/b',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/292/KP.04.1/X/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '197405202014052001',
-    nama_pegawai: 'Hana Nurul Khoironi Andritama, S.H.',
-    jabatan: 'Panitera Pengganti',
-    golongan: 'III/c',
-    tgl_kgb_terakhir: '01-05-2025',
-    tgl_kgb_berikutnya: '01-05-2027',
-    no_sk_terakhir: 'W13-A8/294/KP.04.1/X/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '197602262014052001',
-    nama_pegawai: 'Darliana Farikhah Rahmantari, S.H.',
-    jabatan: 'Juru Sita Pengganti',
-    golongan: 'III/b',
-    tgl_kgb_terakhir: '01-05-2026',
-    tgl_kgb_berikutnya: '01-05-2028',
-    no_sk_terakhir: 'W13-A8/012/KP.04.1/I/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '197603031998031002',
-    nama_pegawai: 'Fatkur Rosyad, S.Ag., M.H., M.HES.',
-    jabatan: 'Ketua',
-    golongan: 'IV/c',
-    tgl_kgb_terakhir: '01-04-2025',
-    tgl_kgb_berikutnya: '01-04-2027',
-    no_sk_terakhir: 'W13-A8/118/KP.04.1/IV/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '197905282007041001',
-    nama_pegawai: 'Moch. Syah Ariyanto, S.H.I.',
-    jabatan: 'Hakim',
-    golongan: 'IV/b',
-    tgl_kgb_terakhir: '01-04-2025',
-    tgl_kgb_berikutnya: '01-04-2027',
-    no_sk_terakhir: 'W13-A8/312/KP.04.1/X/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '198109142006041002',
-    nama_pegawai: 'Samsul Bahri, S.H.I., M.H.',
-    jabatan: 'Wakil Ketua',
-    golongan: 'IV/b',
-    tgl_kgb_terakhir: '01-04-2026',
-    tgl_kgb_berikutnya: '01-04-2028',
-    no_sk_terakhir: 'W13-A8/280/KP.04.1/X/2023',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '198311282014051001',
-    nama_pegawai: 'Andik Wicaksono, S.H., M.H.',
-    jabatan: 'Panitera Muda Gugatan',
-    golongan: 'III/d',
-    tgl_kgb_terakhir: '01-02-2026',
-    tgl_kgb_berikutnya: '01-02-2028',
-    no_sk_terakhir: 'W13-A8/045/KP.04.1/II/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '198412272006041001',
-    nama_pegawai: 'Mochammad Nur Prehantoro, S.H., M.H.',
-    jabatan: 'Panitera Muda Hukum',
-    golongan: 'IV/a',
-    tgl_kgb_terakhir: '01-04-2026',
-    tgl_kgb_berikutnya: '01-04-2028',
-    no_sk_terakhir: 'W13-A8/295/KP.04.1/X/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '198709082006042001',
-    nama_pegawai: 'Zubaidah, S.H., M.H.',
-    jabatan: 'Panitera Pengganti',
-    golongan: 'III/d',
-    tgl_kgb_terakhir: '01-03-2025',
-    tgl_kgb_berikutnya: '01-03-2027',
-    no_sk_terakhir: 'W13-A8/120/KP.04.1/IV/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '198807132015031001',
-    nama_pegawai: 'Dr. Rozy Alifian Mukhtar, S.H., M.Kn.',
-    jabatan: 'Kepala Sub Bagian Umum dan Keuangan',
-    golongan: 'III/d',
-    tgl_kgb_terakhir: '01-03-2025',
-    tgl_kgb_berikutnya: '01-03-2027',
-    no_sk_terakhir: 'W13-A8/296/KP.04.1/X/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '196807081989032001',
-    nama_pegawai: 'Mustiyah, S.H., M.H.',
-    jabatan: 'Panitera Muda Permohonan',
-    golongan: 'IV/a',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/112/KP.04.1/IV/2023',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '196912092014052001',
-    nama_pegawai: 'Nur Aini, S.H.',
-    jabatan: 'Panitera Pengganti',
-    golongan: 'III/b',
-    tgl_kgb_terakhir: '01-09-2026',
-    tgl_kgb_berikutnya: '01-09-2028',
-    no_sk_terakhir: 'W13-A8/115/KP.04.1/IV/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199411262019032008',
-    nama_pegawai: 'Nindyra Ayu Sagita, S.Sos.',
-    jabatan: 'Analis Sumber Daya Manusia Aparatur Ahli Muda',
-    golongan: 'III/c',
-    tgl_kgb_terakhir: '01-03-2025',
-    tgl_kgb_berikutnya: '01-03-2027',
-    no_sk_terakhir: 'W13-A8/125/KP.04.1/IV/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199607052022032008',
-    nama_pegawai: 'Jamiah, A.Md.Ak.',
-    jabatan: 'Pengolah Data dan Informasi',
-    golongan: 'II/d',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/088/KP.04.1/III/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199708102022032013',
-    nama_pegawai: 'Qonitah Bakhitah, S.EI.',
-    jabatan: 'Kepala Sub Bagian Perencanaan, Teknologi Informasi dan Pelaporan',
-    golongan: 'III/b',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/089/KP.04.1/III/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199808232022032009',
-    nama_pegawai: 'Elsa Dwi Agustina, A.Md',
-    jabatan: 'Juru Sita Pengganti',
-    golongan: 'II/d',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/090/KP.04.1/III/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199812102024052001',
-    nama_pegawai: 'Dyna Wahyu Rahmalya, S.H.',
-    jabatan: 'Analis Perkara Peradilan',
-    golongan: 'III/a',
-    tgl_kgb_terakhir: '01-05-2026',
-    tgl_kgb_berikutnya: '01-05-2028',
-    no_sk_terakhir: 'W13-A8/145/KP.04.1/V/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199904192025062011',
-    nama_pegawai: 'Dewi Citra Resmi Andaningrum, S.H.',
-    jabatan: 'Analis Perkara Peradilan',
-    golongan: 'III/a',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'W13-A8/172/KP.04.1/VI/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199905292022032009',
-    nama_pegawai: 'Prima Murni Bekti, A.Md.',
-    jabatan: 'Juru Sita Pengganti',
-    golongan: 'II/d',
-    tgl_kgb_terakhir: '01-03-2026',
-    tgl_kgb_berikutnya: '01-03-2028',
-    no_sk_terakhir: 'W13-A8/092/KP.04.1/III/2024',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199912102024052001',
-    nama_pegawai: 'Luthfi Nugraheni, S.H.',
-    jabatan: 'Analis Perkara Peradilan',
-    golongan: 'III/a',
-    tgl_kgb_terakhir: '01-05-2026',
-    tgl_kgb_berikutnya: '01-05-2028',
-    no_sk_terakhir: 'W13-A8/048/KP.04.1/II/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '200102152024052001',
-    nama_pegawai: 'Nuri Fery Prasetyanti, S.H.',
-    jabatan: 'Analis Perkara Peradilan',
-    golongan: 'III/a',
-    tgl_kgb_terakhir: '01-05-2026',
-    tgl_kgb_berikutnya: '01-05-2028',
-    no_sk_terakhir: 'W13-A8/047/KP.04.1/II/2025',
-    keterangan: 'KGB PNS 2 Tahun Sekali'
-  },
-  {
-    nip: '199105012025212049',
-    nama_pegawai: 'Afifah Khoirun Nisa, S.H.I.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '197804072025211029',
-    nama_pegawai: 'Sholihin, S.H.I.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '198712072025211046',
-    nama_pegawai: 'Muhammad Wahyudi, S.H.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '199611272025211028',
-    nama_pegawai: 'M. Faiqul Hammam Novriyansyah, S.H.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '198111102025211048',
-    nama_pegawai: 'Nofendra',
-    jabatan: 'Operator Layanan Operasional',
-    golongan: 'V',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '197611292025211007',
-    nama_pegawai: 'Ahmad Hasan',
-    jabatan: 'Operator Layanan Operasional',
-    golongan: 'V',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '199103142025211032',
-    nama_pegawai: 'Firman Kurniawan',
-    jabatan: 'Operator Layanan Operasional',
-    golongan: 'V',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '199105072025211041',
-    nama_pegawai: 'Gilang Jaya Pramana, S.H.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '198802222025212046',
-    nama_pegawai: 'Nur Hidayatul Islamiyah, S.H.I.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '198405272025211033',
-    nama_pegawai: 'Nasrul Abyad, S.H.',
-    jabatan: 'Penata Layanan Operasional',
-    golongan: 'IX',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '199711272025211024',
-    nama_pegawai: 'Achmal Fairuz Shobhi',
-    jabatan: 'Operator Layanan Operasional',
-    golongan: 'V',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  },
-  {
-    nip: '197511112025211027',
-    nama_pegawai: 'Sony Sahuri',
-    jabatan: 'Operator Layanan Operasional',
-    golongan: 'V',
-    tgl_kgb_terakhir: '01-06-2025',
-    tgl_kgb_berikutnya: '01-06-2027',
-    no_sk_terakhir: 'SK-PPPK/W13-A8/VI/2025',
-    keterangan: 'KGB PPPK 2 Tahun Sekali (PermenPAN-RB No. 7/2023)'
-  }
-]
+const INITIAL_MASTER_KGB = []
 
-const INITIAL_PENGAJUAN = [
-  {
-    id_cuti: 'CT-1729812001000',
-    tanggal_pengajuan: '2026-10-20',
-    nip: '197805142006041014',
-    mulai: '2026-11-02',
-    sampai: '2026-11-03',
-    lama_cuti: 2,
-    jenis_cuti: 'Tahunan',
-    alasan: 'Keperluan keluarga di luar kota',
-    alamat_cuti: 'Jl. Ahmad Yani No. 45, Malang',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-10-21',
-    catatan_approval: 'Disetujui sesuai permohonan',
-    no_hp: '081234567890',
-    nama_atasan: 'Dra. Nur Baiti, M.H. (Wakil Ketua)',
-    nip_atasan: '196810231994032001',
-    tanggal_disetujui_atasan: '2026-10-21',
-    nama_pemberi_cuti: 'Drs. H. Faiq, M.H. (Ketua)',
-    nip_pemberi_cuti: '196603121992031003',
-    tanggal_disetujui_pemberi_cuti: '2026-10-21',
-    no_surat: 'W13-A8/123/KP5.3/X/2026'
-  },
-  {
-    id_cuti: 'CT-1729812002000',
-    tanggal_pengajuan: '2026-03-08',
-    nip: '197805142006041014',
-    mulai: '2026-03-09',
-    sampai: '2026-03-10',
-    lama_cuti: 2,
-    jenis_cuti: 'Sakit',
-    alasan: 'Pemulihan pasca rawat jalan demam berdarah',
-    alamat_cuti: 'Perum Grand Tompokersan C-12, Lumajang',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-03-08',
-    catatan_approval: 'Disetujui surat dokter terlampir',
-    no_hp: '081234567890',
-    nama_atasan: 'Dra. Nur Baiti, M.H. (Wakil Ketua)',
-    nip_atasan: '196810231994032001',
-    tanggal_disetujui_atasan: '2026-03-08',
-    nama_pemberi_cuti: 'Drs. H. Faiq, M.H. (Ketua)',
-    nip_pemberi_cuti: '196603121992031003',
-    tanggal_disetujui_pemberi_cuti: '2026-03-08',
-    no_surat: 'W13-A8/045/KP5.3/III/2026'
-  },
-  {
-    id_cuti: 'CT-1729812003000',
-    tanggal_pengajuan: '2026-04-10',
-    nip: '199411262019032008',
-    mulai: '2026-04-14',
-    sampai: '2026-04-16',
-    lama_cuti: 3,
-    jenis_cuti: 'Tahunan',
-    alasan: 'Acara wisuda saudara kandung di Surabaya',
-    alamat_cuti: 'Jl. Kutai No. 12, Wonokromo, Surabaya',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-04-11',
-    catatan_approval: 'Disetujui',
-    no_hp: '081398765432',
-    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_atasan: '197805142006041014',
-    tanggal_disetujui_atasan: '2026-04-11',
-    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_pemberi_cuti: '197805142006041014',
-    tanggal_disetujui_pemberi_cuti: '2026-04-11',
-    no_surat: 'W13-A8/062/KP5.3/IV/2026'
-  },
-  {
-    id_cuti: 'CT-1729812004000',
-    tanggal_pengajuan: '2026-08-05',
-    nip: '199411262019032008',
-    mulai: '2026-08-10',
-    sampai: '2026-08-11',
-    lama_cuti: 2,
-    jenis_cuti: 'Alasan Penting',
-    alasan: 'Mendampingi orang tua kontrol kesehatan di RS Saiful Anwar',
-    alamat_cuti: 'Jl. Jaksa Agung Suprapto No. 2, Malang',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-08-06',
-    catatan_approval: 'Disetujui sesuai alasan penting',
-    no_hp: '081398765432',
-    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_atasan: '197805142006041014',
-    tanggal_disetujui_atasan: '2026-08-06',
-    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_pemberi_cuti: '197805142006041014',
-    tanggal_disetujui_pemberi_cuti: '2026-08-06',
-    no_surat: 'W13-A8/098/KP5.3/VIII/2026'
-  },
-  {
-    id_cuti: 'CT-1729812005000',
-    tanggal_pengajuan: '2026-01-28',
-    nip: '197011061994032004',
-    mulai: '2026-02-02',
-    sampai: '2026-02-04',
-    lama_cuti: 3,
-    jenis_cuti: 'Tahunan',
-    alasan: 'Pernikahan kerabat keluarga di Jember',
-    alamat_cuti: 'Jl. Hayam Wuruk No. 88, Kaliwates, Jember',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-01-29',
-    catatan_approval: 'Disetujui',
-    no_hp: '081287654321',
-    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_atasan: '197805142006041014',
-    tanggal_disetujui_atasan: '2026-01-29',
-    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_pemberi_cuti: '197805142006041014',
-    tanggal_disetujui_pemberi_cuti: '2026-01-29',
-    no_surat: 'W13-A8/019/KP5.3/I/2026'
-  },
-  {
-    id_cuti: 'CT-1729812006000',
-    tanggal_pengajuan: '2026-06-10',
-    nip: '197011061994032004',
-    mulai: '2026-06-15',
-    sampai: '2026-06-16',
-    lama_cuti: 2,
-    jenis_cuti: 'Tahunan',
-    alasan: 'Dinas urusan keluarga pribadi',
-    alamat_cuti: 'Lumajang',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-06-11',
-    catatan_approval: 'Disetujui',
-    no_hp: '081287654321',
-    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_atasan: '197805142006041014',
-    tanggal_disetujui_atasan: '2026-06-11',
-    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_pemberi_cuti: '197805142006041014',
-    tanggal_disetujui_pemberi_cuti: '2026-06-11',
-    no_surat: 'W13-A8/077/KP5.3/VI/2026'
-  },
-  {
-    id_cuti: 'CT-1729812007000',
-    tanggal_pengajuan: '2026-05-14',
-    nip: '199001012022031005',
-    mulai: '2026-05-18',
-    sampai: '2026-05-20',
-    lama_cuti: 3,
-    jenis_cuti: 'Tahunan',
-    alasan: 'Keperluan keluarga di Banyuwangi',
-    alamat_cuti: 'Jl. Piere Tendean No. 10, Banyuwangi',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-05-15',
-    catatan_approval: 'Disetujui',
-    no_hp: '085712345678',
-    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_atasan: '197805142006041014',
-    tanggal_disetujui_atasan: '2026-05-15',
-    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_pemberi_cuti: '197805142006041014',
-    tanggal_disetujui_pemberi_cuti: '2026-05-15',
-    no_surat: 'W13-A8/071/KP5.3/V/2026'
-  },
-  {
-    id_cuti: 'CT-1729812008000',
-    tanggal_pengajuan: '2026-10-09',
-    nip: '199001012022031005',
-    mulai: '2026-10-12',
-    sampai: '2026-10-13',
-    lama_cuti: 2,
-    jenis_cuti: 'Sakit',
-    alasan: 'Gejala tifus dan disarankan istirahat dokter',
-    alamat_cuti: 'Jl. Imam Bonjol No. 25, Lumajang',
-    formulir: 'PNS',
-    lampiran_file: '',
-    status_approval: 'Disetujui',
-    tgl_approval: '2026-10-09',
-    catatan_approval: 'Disetujui',
-    no_hp: '085712345678',
-    nama_atasan: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_atasan: '197805142006041014',
-    tanggal_disetujui_atasan: '2026-10-09',
-    nama_pemberi_cuti: 'Achmad Chozin, S.H. (Sekretaris)',
-    nip_pemberi_cuti: '197805142006041014',
-    tanggal_disetujui_pemberi_cuti: '2026-10-09',
-    no_surat: 'W13-A8/119/KP5.3/X/2026'
-  }
-]
+const INITIAL_PENGAJUAN = []
 
 // LocalStorage Persistence Helpers
 function getLocal(key, defaultData) {
@@ -713,6 +64,17 @@ function setLocal(key, data) {
   } catch (e) {
     console.error(e)
   }
+}
+
+// ============================================================================
+// PENGATURAN APLIKASI (TAHUN KUOTA, NAMA PA, KODE SATKER, PTA & ALAMAT)
+// ============================================================================
+export const DEFAULT_APP_SETTINGS = {
+  tahunKuota: '2026',
+  namaInstansi: 'Pengadilan Agama',
+  kodeSatker: 'WXX-AX',
+  namaPta: 'Pengadilan Tinggi Agama',
+  alamatInstansi: 'Alamat Satuan Kerja Pengadilan Agama'
 }
 
 // Inisialisasi awal localStorage
@@ -750,22 +112,11 @@ function initLocalDb() {
   if (!localStorage.getItem('klikcuti_pengajuan_cuti')) setLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
   if (!localStorage.getItem('klikcuti_penerima_notifikasi')) setLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
   if (!localStorage.getItem('klikcuti_app_settings')) {
-    setLocal('app_settings', {
-      tahunKuota: '2026',
-      namaInstansi: 'Pengadilan Agama Lumajang'
-    })
+    setLocal('app_settings', DEFAULT_APP_SETTINGS)
   }
 }
 
 initLocalDb()
-
-// ============================================================================
-// PENGATURAN APLIKASI (TAHUN KUOTA & NAMA PENGADILAN AGAMA / SATKER)
-// ============================================================================
-export const DEFAULT_APP_SETTINGS = {
-  tahunKuota: '2026',
-  namaInstansi: 'Pengadilan Agama Lumajang'
-}
 
 /**
  * Mengambil pengaturan aplikasi secara sinkron dari cache lokal.
@@ -773,14 +124,20 @@ export const DEFAULT_APP_SETTINGS = {
 export function getAppSettingsSync() {
   const stored = getLocal('app_settings', {})
   return {
-    tahunKuota: String(stored?.tahunKuota || DEFAULT_APP_SETTINGS.tahunKuota).trim() || '2026',
-    namaInstansi: String(stored?.namaInstansi || DEFAULT_APP_SETTINGS.namaInstansi).trim() || 'Pengadilan Agama Lumajang'
+    tahunKuota: String(stored?.tahunKuota || DEFAULT_APP_SETTINGS.tahunKuota).trim() || DEFAULT_APP_SETTINGS.tahunKuota,
+    namaInstansi: String(stored?.namaInstansi || DEFAULT_APP_SETTINGS.namaInstansi).trim() || DEFAULT_APP_SETTINGS.namaInstansi,
+    kodeSatker: String(stored?.kodeSatker || DEFAULT_APP_SETTINGS.kodeSatker).trim() || DEFAULT_APP_SETTINGS.kodeSatker,
+    namaPta: String(stored?.namaPta || DEFAULT_APP_SETTINGS.namaPta).trim() || DEFAULT_APP_SETTINGS.namaPta,
+    alamatInstansi: String(stored?.alamatInstansi || DEFAULT_APP_SETTINGS.alamatInstansi).trim() || DEFAULT_APP_SETTINGS.alamatInstansi
   }
 }
 
 const APP_CFG_USERNAMES = {
   tahunKuota: '__cfg_tahun_kuota',
-  namaInstansi: '__cfg_nama_instansi'
+  namaInstansi: '__cfg_nama_instansi',
+  kodeSatker: '__cfg_kode_satker',
+  namaPta: '__cfg_nama_pta',
+  alamatInstansi: '__cfg_alamat_instansi'
 }
 
 /**
@@ -792,10 +149,11 @@ export async function getAppSettings() {
   if (!isSupabaseConfigured()) return localSettings
 
   try {
+    const cfgKeys = Object.values(APP_CFG_USERNAMES)
     const { data, error } = await supabase
       .from('users')
       .select('username, password')
-      .in('username', [APP_CFG_USERNAMES.tahunKuota, APP_CFG_USERNAMES.namaInstansi])
+      .in('username', cfgKeys)
 
     if (!error && Array.isArray(data) && data.length > 0) {
       const merged = { ...localSettings }
@@ -804,6 +162,12 @@ export async function getAppSettings() {
           merged.tahunKuota = String(row.password).trim()
         } else if (row.username === APP_CFG_USERNAMES.namaInstansi && row.password) {
           merged.namaInstansi = String(row.password).trim()
+        } else if (row.username === APP_CFG_USERNAMES.kodeSatker && row.password) {
+          merged.kodeSatker = String(row.password).trim()
+        } else if (row.username === APP_CFG_USERNAMES.namaPta && row.password) {
+          merged.namaPta = String(row.password).trim()
+        } else if (row.username === APP_CFG_USERNAMES.alamatInstansi && row.password) {
+          merged.alamatInstansi = String(row.password).trim()
         }
       }
       setLocal('app_settings', merged)
@@ -853,6 +217,39 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
     next.namaInstansi = cleanInstansi
   }
 
+  if (partialSettings.kodeSatker !== undefined) {
+    const cleanKode = String(partialSettings.kodeSatker).trim().toUpperCase()
+    if (!cleanKode) {
+      return {
+        success: false,
+        message: 'Kode Satker surat tidak boleh kosong (contoh: W13-A8).'
+      }
+    }
+    next.kodeSatker = cleanKode
+  }
+
+  if (partialSettings.namaPta !== undefined) {
+    const cleanPta = String(partialSettings.namaPta).trim()
+    if (!cleanPta) {
+      return {
+        success: false,
+        message: 'Nama Pengadilan Tinggi Agama tidak boleh kosong.'
+      }
+    }
+    next.namaPta = cleanPta
+  }
+
+  if (partialSettings.alamatInstansi !== undefined) {
+    const cleanAlamat = String(partialSettings.alamatInstansi).trim()
+    if (!cleanAlamat) {
+      return {
+        success: false,
+        message: 'Alamat satuan kerja tidak boleh kosong.'
+      }
+    }
+    next.alamatInstansi = cleanAlamat
+  }
+
   setLocal('app_settings', next)
 
   let cloudSynced = false
@@ -860,22 +257,22 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
     try {
       const nowIso = new Date().toISOString()
       const rows = []
-      if (partialSettings.tahunKuota !== undefined) {
-        rows.push({
-          username: APP_CFG_USERNAMES.tahunKuota,
-          password: next.tahunKuota,
-          role: 'config',
-          updated_at: nowIso
-        })
+      const pushRow = (field, username) => {
+        if (partialSettings[field] !== undefined) {
+          rows.push({
+            username,
+            password: next[field],
+            role: 'config',
+            updated_at: nowIso
+          })
+        }
       }
-      if (partialSettings.namaInstansi !== undefined) {
-        rows.push({
-          username: APP_CFG_USERNAMES.namaInstansi,
-          password: next.namaInstansi,
-          role: 'config',
-          updated_at: nowIso
-        })
-      }
+      pushRow('tahunKuota', APP_CFG_USERNAMES.tahunKuota)
+      pushRow('namaInstansi', APP_CFG_USERNAMES.namaInstansi)
+      pushRow('kodeSatker', APP_CFG_USERNAMES.kodeSatker)
+      pushRow('namaPta', APP_CFG_USERNAMES.namaPta)
+      pushRow('alamatInstansi', APP_CFG_USERNAMES.alamatInstansi)
+
       if (rows.length > 0) {
         const { error } = await supabase
           .from('users')
@@ -1611,7 +1008,11 @@ export async function getKontakPejabatSDM(formulir = 'PNS') {
 // ============================================================================
 // WHATSAPP GATEWAY (FONNTE API)
 // ============================================================================
-const FONNTE_TOKEN = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FONNTE_TOKEN) || (typeof process !== 'undefined' && process.env?.VITE_FONNTE_TOKEN) || '18Tk5JjYXQxCpeGBuDZT'
+const FONNTE_TOKEN = (
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FONNTE_TOKEN) ||
+  (typeof process !== 'undefined' && process.env?.VITE_FONNTE_TOKEN) ||
+  ''
+).trim()
 
 export async function cekStatusFonnte() {
   if (!FONNTE_TOKEN) return { status: false, reason: 'Token Fonnte belum disetel' }
@@ -2482,7 +1883,7 @@ export async function saveCrudData(sheetName, rowArray, rowIndex) {
     item.no_wa = rowArray[2] || ''
     item.jabatan = rowArray[3] || 'Pegawai'
     item.golongan = rowArray[4] || '-'
-    item.unit_kerja = rowArray[5] || 'Pengadilan Agama Lumajang'
+    item.unit_kerja = rowArray[5] || getAppSettingsSync().namaInstansi
     item.link_barcode_ttd = rowArray[6] || ''
     item.jenis_kepegawaian = rowArray[7] || 'PNS'
     item.status = rowArray[8] || 'Aktif'
@@ -2962,7 +2363,7 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
       nama: p.nama_pegawai,
       jabatan: p.jabatan || '-',
       golongan: p.golongan || '-',
-      unitKerja: p.unit_kerja || 'Pengadilan Agama Lumajang',
+      unitKerja: p.unit_kerja || getAppSettingsSync().namaInstansi,
       jenisKepegawaian: p.jenis_kepegawaian || 'PNS',
       statusPegawai: p.status || 'Aktif',
       masaKerjaTahun: mk.masa_kerja_tahun || 0,
@@ -3033,7 +2434,11 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
 // ============================================================================
 // SINKRONISASI DATABASE DARI GOOGLE SPREADSHEETS KE SUPABASE
 // ============================================================================
-const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc'
+const SPREADSHEET_ID = (
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SPREADSHEET_ID) ||
+  (typeof process !== 'undefined' && process.env?.VITE_SPREADSHEET_ID) ||
+  ''
+).trim()
 
 function parseCSV(text) {
   const lines = text.trim().split(/\r?\n/)
@@ -3065,6 +2470,13 @@ function parseCSV(text) {
 }
 
 export async function syncMasterCutiFromSpreadsheet() {
+  if (!SPREADSHEET_ID) {
+    return {
+      success: false,
+      count: 0,
+      message: 'Sinkronisasi Google Spreadsheet tidak diaktifkan (VITE_SPREADSHEET_ID belum disetel pada .env).'
+    }
+  }
   const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Master_Cuti`
   try {
     const res = await fetch(url)
@@ -3138,6 +2550,13 @@ export async function syncMasterCutiFromSpreadsheet() {
 }
 
 export async function syncPengajuanFromSpreadsheet() {
+  if (!SPREADSHEET_ID) {
+    return {
+      success: false,
+      count: 0,
+      message: 'Sinkronisasi Google Spreadsheet tidak diaktifkan (VITE_SPREADSHEET_ID belum disetel pada .env).'
+    }
+  }
   const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pengajuan_Cuti`
 
   try {

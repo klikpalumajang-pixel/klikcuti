@@ -17,12 +17,16 @@ import {
 } from 'lucide-react'
 import {
   getRekapitulasiCutiBulananDanTahunan,
-  getRekapitulasiSisaCutiDesember
+  getRekapitulasiSisaCutiDesember,
+  getOptionsPersetujuan,
+  getDaftarPetugasCuti
 } from '../services/api'
 import { getNamaKotaInstansi } from '../lib/utils'
 
 export default function AdminRekapitulasi({ appSettings }) {
-  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
+  const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
+  const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
   const kotaInstansi = getNamaKotaInstansi(namaInstansi)
   // Tab Aktif: 'bulanan' atau 'sisa_desember'
   const [activeSubTab, setActiveSubTab] = useState('bulanan')
@@ -38,6 +42,11 @@ export default function AdminRekapitulasi({ appSettings }) {
   const [loading, setLoading] = useState(true)
   const [dataBulanan, setDataBulanan] = useState(null)
   const [dataSisaDesember, setDataSisaDesember] = useState(null)
+  const [penandatangan, setPenandatangan] = useState({
+    sekretaris: { nama: '.........................', nip: '-' },
+    kasubbag: { nama: '.........................', nip: '-' },
+    analis: { nama: '.........................', nip: '-' }
+  })
 
   // Tanggal cetak tetap di render
   const tanggalHariIniFormatted = useMemo(() => {
@@ -79,6 +88,43 @@ export default function AdminRekapitulasi({ appSettings }) {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  // Muat penandatangan dinamis dari master pejabat & petugas cuti
+  useEffect(() => {
+    let mounted = true
+    const loadSignatories = async () => {
+      try {
+        const [opts, petugas] = await Promise.all([
+          getOptionsPersetujuan(),
+          getDaftarPetugasCuti()
+        ])
+        if (!mounted) return
+
+        const pejabatList = [...(opts?.pejabat || []), ...(opts?.atasanPNS || [])]
+        const sekRaw = pejabatList.find((p) => (p.nama || '').toLowerCase().includes('sekretaris'))
+        const sekNama = sekRaw?.nama ? sekRaw.nama.replace(/\s*\([^)]*\)\s*/g, '').trim() : '.........................'
+
+        const petugasArr = Array.isArray(petugas) ? petugas : []
+        const kasubRaw =
+          petugasArr.find((p) => (p.jabatan || '').toLowerCase().includes('kepala sub bagian') || (p.jabatan || '').toLowerCase().includes('kasubbag')) ||
+          petugasArr[0]
+        const analisRaw =
+          petugasArr.find((p) => (p.jabatan || '').toLowerCase().includes('analis')) ||
+          petugasArr[1] ||
+          petugasArr[0]
+
+        setPenandatangan({
+          sekretaris: { nama: sekNama, nip: sekRaw?.nip || '-' },
+          kasubbag: { nama: kasubRaw?.nama_pegawai || '.........................', nip: kasubRaw?.nip || '-' },
+          analis: { nama: analisRaw?.nama_pegawai || '.........................', nip: analisRaw?.nip || '-' }
+        })
+      } catch (err) {
+        console.warn('loadSignatories:', err)
+      }
+    }
+    loadSignatories()
+    return () => { mounted = false }
+  }, [])
 
   // Filter Matriks Pegawai berdasarkan Search Query
   const filteredMatriks = useMemo(() => {
@@ -1281,14 +1327,13 @@ export default function AdminRekapitulasi({ appSettings }) {
               Direktorat Jenderal Badan Peradilan Agama
             </h3>
             <h3 className="text-xs font-bold uppercase tracking-wider">
-              Pengadilan Tinggi Agama Surabaya
+              {namaPta}
             </h3>
             <h2 className="text-base font-black uppercase tracking-wide">
               {namaInstansi}
             </h2>
             <p className="text-[9px] text-gray-600">
-              Jl. KH. Wachid Hasyim No. 68, Tompokersan, Kec. Lumajang, Kabupaten Lumajang, Jawa
-              Timur 67316
+              {alamatInstansi}
             </p>
           </div>
         </div>
@@ -1471,24 +1516,24 @@ export default function AdminRekapitulasi({ appSettings }) {
             <p>Mengetahui,</p>
             <p className="font-bold">Sekretaris {namaInstansi}</p>
             <div className="h-16" />
-            <p className="font-bold underline">Achmad Chozin, S.H.</p>
-            <p>NIP. 197805142006041014</p>
+            <p className="font-bold underline">{penandatangan.sekretaris.nama}</p>
+            <p>NIP. {penandatangan.sekretaris.nip}</p>
           </div>
 
           <div>
             <p>&nbsp;</p>
             <p className="font-bold">Kasubbag Kepegawaian & Ortala</p>
             <div className="h-16" />
-            <p className="font-bold underline">Mas Khabibah Nur, S.H.</p>
-            <p>NIP. 197011061994032004</p>
+            <p className="font-bold underline">{penandatangan.kasubbag.nama}</p>
+            <p>NIP. {penandatangan.kasubbag.nip}</p>
           </div>
 
           <div>
             <p>{kotaInstansi}, {activeSubTab === 'sisa_desember' ? `31 Desember ${tahun}` : tanggalHariIniFormatted}</p>
             <p className="font-bold">Pengelola Cuti / Analis SDM Aparatur</p>
             <div className="h-16" />
-            <p className="font-bold underline">Nindyra Ayu Sagita, S.Sos.</p>
-            <p>NIP. 199411262019032008</p>
+            <p className="font-bold underline">{penandatangan.analis.nama}</p>
+            <p>NIP. {penandatangan.analis.nip}</p>
           </div>
         </div>
       </div>

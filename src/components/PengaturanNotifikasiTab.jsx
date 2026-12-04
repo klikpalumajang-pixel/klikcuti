@@ -41,7 +41,7 @@ import {
 import { formatStrDate } from '../lib/utils'
 
 export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings }) {
-  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
   const [penerimaList, setPenerimaList] = useState([])
   const [pegawaiList, setPegawaiList] = useState([])
   const [loading, setLoading] = useState(true)
@@ -952,7 +952,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                     : 'text-gray-500 hover:text-gray-800'
                 }`}
               >
-                Pilih dari Pegawai PA Lumajang
+                Pilih dari Master Pegawai
               </button>
               <button
                 type="button"
@@ -979,7 +979,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                     onChange={handleSelectPegawai}
                     className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs"
                   >
-                    <option value="">-- Pilih Pegawai PA Lumajang --</option>
+                    <option value="">-- Pilih Pegawai dari Master Data --</option>
                     {pegawaiList.map(p => (
                       <option key={p.nip} value={p.nip}>
                         {p.nama_pegawai} ({p.jabatan}) - {p.jenis_kepegawaian}

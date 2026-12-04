@@ -28,7 +28,7 @@ import { cleanNip, toInputDate, formatStrDate } from '../lib/utils'
 
 export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const isAdmin = user?.role === 'admin'
-  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
   const today = toInputDate(new Date())
 
   // State Form
@@ -101,11 +101,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
       setNama(data.nama)
       setJabatan(data.jabatan)
       setGolongan(data.golongan)
-      setUnit(
-        !data.unit || data.unit === 'Pengadilan Agama Lumajang'
-          ? namaInstansi
-          : data.unit
-      )
+      setUnit(data.unit || namaInstansi)
       setMk(data.mk)
       if (data.hp) setHp(data.hp)
       const jk = (data.jenis_kepegawaian || '').toUpperCase()
@@ -677,7 +673,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
                       .join(' & ')}
                   </span>
                 ) : (
-                  <span>Notifikasi otomatis ke Pejabat Verifikator SDM PA Lumajang</span>
+                  <span>Notifikasi otomatis ke Pejabat Verifikator SDM</span>
                 )}
               </span>
             </>

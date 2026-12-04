@@ -10,9 +10,10 @@ import {
   LogOut,
   Download
 } from 'lucide-react'
-import { createQRCodeDataUrl } from '../lib/utils'
+import { createQRCodeDataUrl, getNamaSingkatInstansi } from '../lib/utils'
 
-export default function ProfilTab({ user, kuota, onSyncDb, onLogout }) {
+export default function ProfilTab({ user, kuota, onSyncDb, onLogout, appSettings }) {
+  const shortInstansi = getNamaSingkatInstansi(appSettings?.namaInstansi)
   const isAdmin = user?.role === 'admin'
   const inisial = (user?.nama || 'P').charAt(0).toUpperCase()
   const [qrUrl, setQrUrl] = useState('')
@@ -20,13 +21,13 @@ export default function ProfilTab({ user, kuota, onSyncDb, onLogout }) {
   useEffect(() => {
     let isMounted = true
     const gen = async () => {
-      const text = `TTE Resmi: ${user?.nama} | NIP: ${user?.username} | PA Lumajang | KlikCuti`
+      const text = `TTE Resmi: ${user?.nama} | NIP: ${user?.username} | ${shortInstansi} | KlikCuti`
       const url = await createQRCodeDataUrl(text, { width: 180 })
       if (isMounted) setQrUrl(url)
     }
     gen()
     return () => { isMounted = false }
-  }, [user])
+  }, [user, shortInstansi])
 
   const handleDownloadQr = () => {
     if (!qrUrl) return

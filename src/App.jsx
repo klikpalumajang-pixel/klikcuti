@@ -263,6 +263,7 @@ export default function App() {
                 kuota={kuota}
                 onSyncDb={handleSyncDatabase}
                 onLogout={handleLogout}
+                appSettings={appSettings}
               />
             )}
 
@@ -270,6 +271,7 @@ export default function App() {
             {user?.role === 'admin' && activeTab === 'persetujuan' && (
               <AdminPersetujuan
                 user={user}
+                appSettings={appSettings}
                 onNavigateToCetak={(id) => {
                   setCetakInitialId(id)
                   handleSelectTab('cetak')

@@ -157,20 +157,20 @@ export function hitungMasaKerja(tmtStr, tglPengajuanStr, mkTahunDasar = 0, mkBul
 }
 
 // Singkatan Nama Pengadilan Agama (misal: "Pengadilan Agama Lumajang" -> "PA Lumajang")
-export function getNamaSingkatInstansi(namaInstansi = 'Pengadilan Agama Lumajang') {
-  const clean = String(namaInstansi || 'Pengadilan Agama Lumajang').trim()
-  if (/^pengadilan agama\s+/i.test(clean)) {
+export function getNamaSingkatInstansi(namaInstansi = 'Pengadilan Agama') {
+  const clean = String(namaInstansi || 'Pengadilan Agama').trim()
+  if (/^pengadilan agama\s+.+/i.test(clean)) {
     return clean.replace(/^pengadilan agama\s+/i, 'PA ')
   }
-  return clean || 'PA Lumajang'
+  return clean || 'PA'
 }
 
 // Ambil Nama Kota/Wilayah Instansi (misal: "Pengadilan Agama Lumajang" -> "Lumajang")
-export function getNamaKotaInstansi(namaInstansi = 'Pengadilan Agama Lumajang') {
-  const clean = String(namaInstansi || 'Pengadilan Agama Lumajang').trim()
+export function getNamaKotaInstansi(namaInstansi = 'Pengadilan Agama') {
+  const clean = String(namaInstansi || '').trim()
   const stripped = clean
-    .replace(/^pengadilan agama\s+/i, '')
-    .replace(/^pa\.?\s+/i, '')
+    .replace(/^pengadilan agama\s*/i, '')
+    .replace(/^pa\.?\s*/i, '')
     .trim()
-  return stripped || 'Lumajang'
+  return stripped || 'Tempat'
 }

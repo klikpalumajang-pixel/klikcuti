@@ -39,15 +39,24 @@ const PRESET_PENGADILAN_AGAMA = [
 
 export default function DashboardTab({ user, kuota, onNavigate, appSettings, onUpdateAppSettings }) {
   const isAdmin = user?.role === 'admin'
-  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
+  const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
+  const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
+  const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
   const shortInstansi = getNamaSingkatInstansi(namaInstansi)
 
   const [isEditInstansiOpen, setIsEditInstansiOpen] = useState(false)
   const [inputInstansi, setInputInstansi] = useState(namaInstansi)
+  const [inputKodeSatker, setInputKodeSatker] = useState(kodeSatker)
+  const [inputNamaPta, setInputNamaPta] = useState(namaPta)
+  const [inputAlamat, setInputAlamat] = useState(alamatInstansi)
   const [savingInstansi, setSavingInstansi] = useState(false)
 
   const handleOpenEditInstansi = () => {
     setInputInstansi(namaInstansi)
+    setInputKodeSatker(kodeSatker)
+    setInputNamaPta(namaPta)
+    setInputAlamat(alamatInstansi)
     setIsEditInstansiOpen(true)
   }
 
@@ -56,26 +65,35 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
     if (!isAdmin || !onUpdateAppSettings) return
 
     const cleanName = String(inputInstansi || '').trim()
-    if (!cleanName) {
-      Swal.fire('Nama Instansi Kosong', 'Masukkan nama Pengadilan Agama yang valid.', 'warning')
+    const cleanKode = String(inputKodeSatker || '').trim().toUpperCase()
+    const cleanPta = String(inputNamaPta || '').trim()
+    const cleanAlamat = String(inputAlamat || '').trim()
+
+    if (!cleanName || !cleanKode || !cleanPta || !cleanAlamat) {
+      Swal.fire('Data Belum Lengkap', 'Nama Pengadilan Agama, Kode Satker, Nama PTA, dan Alamat wajib diisi.', 'warning')
       return
     }
 
     setSavingInstansi(true)
-    const res = await onUpdateAppSettings({ namaInstansi: cleanName })
+    const res = await onUpdateAppSettings({
+      namaInstansi: cleanName,
+      kodeSatker: cleanKode,
+      namaPta: cleanPta,
+      alamatInstansi: cleanAlamat
+    })
     setSavingInstansi(false)
 
     if (res?.success) {
       setIsEditInstansiOpen(false)
       Swal.fire({
         icon: 'success',
-        title: 'Nama Instansi Diperbarui!',
-        text: `Identitas satuan kerja kini diubah menjadi ${cleanName}.`,
+        title: 'Identitas Satuan Kerja Diperbarui!',
+        text: `Identitas aplikasi kini diubah menjadi ${cleanName} (${cleanKode}).`,
         confirmButtonColor: '#1A3B2B',
         timer: 2300
       })
     } else {
-      Swal.fire('Gagal', res?.message || 'Tidak dapat menyimpan perubahan nama instansi.', 'error')
+      Swal.fire('Gagal', res?.message || 'Tidak dapat menyimpan perubahan identitas satker.', 'error')
     }
   }
 
@@ -332,23 +350,13 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
               </button>
             </div>
 
-            <form onSubmit={handleSimpanInstansi} className="space-y-4 text-xs">
+            <form onSubmit={handleSimpanInstansi} className="space-y-3.5 text-xs">
               <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-[11px] text-emerald-950 leading-relaxed">
-                Administrator berwenang mengganti nama satuan kerja <strong>Pengadilan Agama</strong> untuk menyesuaikan tampilan Dashboard, QR Code, formulir cetak, rekapitulasi, dan notifikasi WhatsApp.
+                Administrator berwenang mengatur identitas <strong>Pengadilan Agama</strong>, <strong>Kode Satker Nomor Surat</strong>, <strong>Pengadilan Tinggi Agama</strong>, dan <strong>Alamat</strong> untuk seluruh tampilan Dashboard, Formulir Cetak, Kop Laporan, dan Notifikasi WhatsApp.
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block font-bold text-gray-700">Nama Pengadilan Agama / Satuan Kerja *</label>
-                  <button
-                    type="button"
-                    onClick={() => setInputInstansi('Pengadilan Agama Lumajang')}
-                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#B55A30] hover:underline cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Default PA Lumajang</span>
-                  </button>
-                </div>
+                <label className="block font-bold text-gray-700 mb-1">Nama Pengadilan Agama / Satuan Kerja *</label>
                 <input
                   type="text"
                   value={inputInstansi}
@@ -359,15 +367,52 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
                 />
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Kode Satker Surat *</label>
+                  <input
+                    type="text"
+                    value={inputKodeSatker}
+                    onChange={(e) => setInputKodeSatker(e.target.value)}
+                    placeholder="Contoh: W13-A8"
+                    className="w-full p-2.5 rounded-xl border border-gray-300 font-mono font-bold text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Pengadilan Tinggi Agama *</label>
+                  <input
+                    type="text"
+                    value={inputNamaPta}
+                    onChange={(e) => setInputNamaPta(e.target.value)}
+                    placeholder="Contoh: Pengadilan Tinggi Agama Surabaya"
+                    className="w-full p-2.5 rounded-xl border border-gray-300 font-bold text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+                    required
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block font-bold text-gray-700 mb-1.5">Atau Pilih Cepat dari Daftar Pengadilan Agama:</label>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scrollbar p-1">
+                <label className="block font-bold text-gray-700 mb-1">Alamat Lengkap (Kop Laporan) *</label>
+                <textarea
+                  rows={2}
+                  value={inputAlamat}
+                  onChange={(e) => setInputAlamat(e.target.value)}
+                  placeholder="Contoh: Jl. KH. Wachid Hasyim No. 68..."
+                  className="w-full p-2.5 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1.5">Atau Pilih Cepat Nama PA:</label>
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scrollbar p-1">
                   {PRESET_PENGADILAN_AGAMA.map((pa) => (
                     <button
                       key={pa}
                       type="button"
                       onClick={() => setInputInstansi(pa)}
-                      className={`px-2.5 py-1.5 rounded-xl font-semibold text-[11px] transition cursor-pointer border ${
+                      className={`px-2.5 py-1 rounded-xl font-semibold text-[11px] transition cursor-pointer border ${
                         inputInstansi.trim().toLowerCase() === pa.toLowerCase()
                           ? 'bg-[#1A3B2B] text-white border-[#1A3B2B] shadow-xs font-bold'
                           : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'

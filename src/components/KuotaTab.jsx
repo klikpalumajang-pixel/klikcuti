@@ -22,7 +22,7 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
   const [qrDataUrl, setQrDataUrl] = useState('')
   const isAdmin = user?.role === 'admin'
   const tahunKuota = appSettings?.tahunKuota || '2026'
-  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama Lumajang'
+  const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
 
   const [selectedNip, setSelectedNip] = useState(user?.username || '')
   const [selectedPegawai, setSelectedPegawai] = useState(null)

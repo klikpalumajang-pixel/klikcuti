@@ -26,9 +26,11 @@ import {
   hapusPengajuanCuti,
   hitungLamaCuti
 } from '../services/api'
-import { formatStrDate, toInputDate } from '../lib/utils'
+import { formatStrDate, toInputDate, getNamaSingkatInstansi } from '../lib/utils'
 
-export default function AdminPersetujuan({ onNavigateToCetak, user }) {
+export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings }) {
+  const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
+  const shortInstansi = getNamaSingkatInstansi(appSettings?.namaInstansi)
   if (user && user.role !== 'admin') {
     return (
       <div className="bg-white p-8 rounded-3xl shadow-lg border border-red-200 text-center max-w-lg mx-auto my-12 animate-fade-in">
@@ -115,7 +117,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
     const d = new Date()
     const blnRom = romawi[d.getMonth()]
     const thn = d.getFullYear()
-    const defaultNo = row.noSurat || `xxxx/KPA.W13-A8/KP5.3/${blnRom}/${thn}`
+    const defaultNo = row.noSurat || `xxxx/KPA.${kodeSatker}/KP5.3/${blnRom}/${thn}`
     setNoSuratVal(defaultNo)
 
     setModalKeputusan(true)
@@ -343,7 +345,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                     {row.hp && row.hp !== '-' && (
                       <a
                         href={`https://wa.me/${row.hp.replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(
-                          `Halo Bapak/Ibu ${row.nama}, ini informasi dari Kepegawaian PA Lumajang mengenai permohonan Cuti ${row.jenis} Anda.`
+                          `Halo Bapak/Ibu ${row.nama}, ini informasi dari Kepegawaian ${shortInstansi} mengenai permohonan Cuti ${row.jenis} Anda.`
                         )}`}
                         target="_blank"
                         rel="noreferrer"
@@ -530,7 +532,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                     onClick={() => {
                       const romawi = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII']
                       const d = new Date()
-                      setNoSuratVal(`xxxx/KPA.W13-A8/KP5.3/${romawi[d.getMonth()]}/${d.getFullYear()}`)
+                      setNoSuratVal(`xxxx/KPA.${kodeSatker}/KP5.3/${romawi[d.getMonth()]}/${d.getFullYear()}`)
                     }}
                     className="px-2.5 py-1 bg-white border border-green-300 text-green-800 rounded-lg text-[10px] font-bold cursor-pointer"
                   >
@@ -541,7 +543,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user }) {
                     onClick={() => {
                       const romawi = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII']
                       const d = new Date()
-                      setNoSuratVal(`xxxx/SEK.W13-A8/KP5.3/${romawi[d.getMonth()]}/${d.getFullYear()}`)
+                      setNoSuratVal(`xxxx/SEK.${kodeSatker}/KP5.3/${romawi[d.getMonth()]}/${d.getFullYear()}`)
                     }}
                     className="px-2.5 py-1 bg-white border border-green-300 text-green-800 rounded-lg text-[10px] font-bold cursor-pointer"
                   >

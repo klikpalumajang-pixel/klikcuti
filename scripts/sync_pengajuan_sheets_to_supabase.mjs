@@ -1,8 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc';
-const SUPABASE_URL = 'https://aprnwkeamcgivihtkacv.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_LBn8Do3F_Mwkrz3fgSEIOg_ftB4ZWLR';
+const SPREADSHEET_ID = process.env.VITE_SPREADSHEET_ID || '';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || '';
+
+if (!SPREADSHEET_ID || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  console.error('Error: Setel VITE_SPREADSHEET_ID, VITE_SUPABASE_URL, dan VITE_SUPABASE_ANON_KEY (mis. node --env-file=.env scripts/sync_pengajuan_sheets_to_supabase.mjs)');
+  process.exit(1);
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 

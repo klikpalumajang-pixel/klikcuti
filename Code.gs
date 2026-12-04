@@ -1,10 +1,10 @@
 // =========================================================================
 // KONFIGURASI UTAMA DATABASE & TEMPLATE
 // =========================================================================
-const SPREADSHEET_ID = '1kHU6IrXLAsd1nrfObgtaubBy2lrioM4hChhS1GOFlHc';
-const TEMPLATE_PNS_ID = '1URKES3yHfXP60XBn1dWochlSCeKu7-7tihiOKa3qx6Y'; 
-const TEMPLATE_PPPK_ID = '1158W8mdb5wH7LFwZlbpJjsUbMM0aPJdCpn2bkXOW6js';
-const WA_API_KEY = '18Tk5JjYXQxCpeGBuDZT';
+const SPREADSHEET_ID = '<ISI_SPREADSHEET_ID_ANDA>';
+const TEMPLATE_PNS_ID = '<ISI_TEMPLATE_PNS_ID>'; 
+const TEMPLATE_PPPK_ID = '<ISI_TEMPLATE_PPPK_ID>';
+const WA_API_KEY = '<ISI_TOKEN_FONNTE_ANDA>';
 const WA_API_URL = 'https://api.fonnte.com/send';
 
 function kirimNotifikasiFonnteGS(targetPhone, message) {

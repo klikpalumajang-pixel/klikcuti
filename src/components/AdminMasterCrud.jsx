@@ -405,7 +405,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
                                 {strCell && strCell !== '-' && (
                                   <a
                                     href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
-                                      'Halo Bapak/Ibu, ini adalah pesan uji verifikasi penerima notifikasi KlikCuti PA Lumajang.'
+                                      'Halo Bapak/Ibu, ini adalah pesan uji verifikasi penerima notifikasi KlikCuti.'
                                     )}`}
                                     target="_blank"
                                     rel="noreferrer"
@@ -487,7 +487,7 @@ export default function AdminMasterCrud({ initialSheet = 'Users', user, onDataCh
               {currentSheet === 'Penerima_Notif' && (
                 <div className="bg-orange-50/70 p-3 rounded-2xl border border-orange-200 mb-3 space-y-1.5">
                   <label className="block text-[11px] font-black text-gray-700">
-                    ⚡ Pilih Pegawai PA Lumajang (Otomatis Mengisi Form):
+                    ⚡ Pilih Pegawai dari Master Data (Otomatis Mengisi Form):
                   </label>
                   <select
                     onChange={(e) => {
