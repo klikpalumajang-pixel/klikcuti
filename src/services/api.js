@@ -1338,46 +1338,73 @@ const FONNTE_TOKEN = (
 ).trim()
 
 export async function cekStatusFonnte() {
-  if (!FONNTE_TOKEN) return { status: false, reason: 'Token Fonnte belum disetel' }
+  if (DEMO_ACTIVE) {
+    return { status: false, reason: 'Gateway WA dinonaktifkan pada Versi Demo' }
+  }
   try {
-    const res = await fetch('https://api.fonnte.com/device', {
+    if (FONNTE_TOKEN) {
+      const res = await fetch('https://api.fonnte.com/device', {
+        method: 'POST',
+        headers: {
+          Authorization: FONNTE_TOKEN
+        }
+      })
+      return await res.json()
+    }
+
+    const res = await fetch('/api/fonnte', {
       method: 'POST',
-      headers: {
-        Authorization: FONNTE_TOKEN
-      }
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'device' })
     })
-    const data = await res.json()
-    return data
+    if (!res.ok) return { status: false, reason: 'Endpoint Gateway WA belum tersedia' }
+    return await res.json()
   } catch (err) {
     return { status: false, reason: err.message }
   }
 }
 
 export async function kirimPesanFonnte(targetPhone, message) {
-  if (!FONNTE_TOKEN || !targetPhone || !message) {
-    return { success: false, reason: 'Token atau parameter tidak lengkap' }
+  if (DEMO_ACTIVE) {
+    return { success: false, reason: 'Mode Demo: Gunakan WhatsApp Direct' }
+  }
+  if (!targetPhone || !message) {
+    return { success: false, reason: 'Nomor tujuan atau pesan belum lengkap' }
   }
 
   try {
-    const formData = new FormData()
-    formData.append('target', targetPhone)
-    formData.append('message', message)
-    formData.append('countryCode', '62')
+    let data
+    if (FONNTE_TOKEN) {
+      const formData = new FormData()
+      formData.append('target', targetPhone)
+      formData.append('message', message)
+      formData.append('countryCode', '62')
 
-    const res = await fetch('https://api.fonnte.com/send', {
-      method: 'POST',
-      headers: {
-        Authorization: FONNTE_TOKEN
-      },
-      body: formData
-    })
+      const res = await fetch('https://api.fonnte.com/send', {
+        method: 'POST',
+        headers: {
+          Authorization: FONNTE_TOKEN
+        },
+        body: formData
+      })
+      data = await res.json()
+    } else {
+      const res = await fetch('/api/fonnte', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send',
+          target: targetPhone,
+          message
+        })
+      })
+      data = await res.json()
+    }
 
-    const data = await res.json()
     if (data && data.status === true) {
       return { success: true, data }
-    } else {
-      return { success: false, reason: data?.reason || 'Gagal mengirim via Fonnte', data }
     }
+    return { success: false, reason: data?.reason || 'Gagal mengirim via Fonnte', data }
   } catch (err) {
     return { success: false, reason: err.message }
   }
@@ -3139,23 +3166,51 @@ export async function syncPengajuanFromSpreadsheet() {
   }
 }
 
-export async function syncDatabaseFromSpreadsheet() {
+export async function syncDatabaseFromCloud() {
   const adminCheck = assertAdminAccess()
   if (!adminCheck.ok) return { success: false, message: adminCheck.message }
 
-  const masterRes = await syncMasterCutiFromSpreadsheet()
-  const pengajuanRes = await syncPengajuanFromSpreadsheet()
+  if (!isSupabaseConfigured()) {
+    const pegawaiList = getLocal('pegawai', INITIAL_PEGAWAI)
+    const pengajuanList = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+    return {
+      success: true,
+      message: DEMO_ACTIVE
+        ? `Mode Demo aktif: ${pegawaiList.length} pegawai dan ${pengajuanList.length} pengajuan cuti simulasi dimuat ulang.`
+        : `Database lokal dimuat ulang (${pegawaiList.length} pegawai, ${pengajuanList.length} pengajuan cuti).`
+    }
+  }
 
-  const msgs = []
-  if (masterRes.success) msgs.push(`✅ ${masterRes.count} Kuota Cuti diperbarui`)
-  else msgs.push(`⚠️ Kuota Cuti: ${masterRes.message}`)
+  try {
+    const [pegRes, cutiRes, pengajuanRes, liburRes, notifRes] = await Promise.all([
+      supabase.from('pegawai').select('*').order('nama_pegawai', { ascending: true }),
+      supabase.from('master_cuti').select('*').order('nip', { ascending: true }),
+      supabase.from('pengajuan_cuti').select('*').order('tanggal_pengajuan', { ascending: false }),
+      supabase.from('master_libur').select('*').order('tanggal_libur', { ascending: true }),
+      supabase.from('penerima_notifikasi').select('*').order('id', { ascending: true })
+    ])
 
-  if (pengajuanRes.success) msgs.push(`✅ ${pengajuanRes.count} Pengajuan Cuti diperbarui`)
-  else msgs.push(`⚠️ Pengajuan Cuti: ${pengajuanRes.message}`)
+    if (pegRes.error) throw pegRes.error
+    if (cutiRes.error) throw cutiRes.error
+    if (pengajuanRes.error) throw pengajuanRes.error
 
-  return {
-    success: masterRes.success || pengajuanRes.success,
-    message: msgs.join('\n')
+    if (Array.isArray(pegRes.data)) setLocal('pegawai', pegRes.data)
+    if (Array.isArray(cutiRes.data)) setLocal('master_cuti', cutiRes.data)
+    if (Array.isArray(pengajuanRes.data)) setLocal('pengajuan_cuti', pengajuanRes.data)
+    if (!liburRes.error && Array.isArray(liburRes.data)) setLocal('master_libur', liburRes.data)
+    if (!notifRes.error && Array.isArray(notifRes.data)) setLocal('penerima_notifikasi', notifRes.data)
+
+    await getAppSettings()
+
+    return {
+      success: true,
+      message: `Sinkronisasi Supabase Cloud berhasil: ${pegRes.data?.length || 0} Pegawai, ${cutiRes.data?.length || 0} Kuota Cuti, dan ${pengajuanRes.data?.length || 0} Pengajuan Cuti diperbarui.`
+    }
+  } catch (err) {
+    return {
+      success: false,
+      message: `Gagal menyinkronkan dari Supabase Cloud: ${err.message}`
+    }
   }
 }
 

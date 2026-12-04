@@ -1066,7 +1066,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
             </div>
             <div className="px-3 py-1 rounded-xl bg-orange-50 border border-orange-200 text-[11px] text-[#B55A30] flex items-center gap-2">
               <span>Token Gateway:</span>
-              <span className="font-bold font-mono">.env (VITE_FONNTE_TOKEN)</span>
+              <span className="font-bold font-mono">Vercel Secret / .env (FONNTE_TOKEN)</span>
             </div>
           </div>
 

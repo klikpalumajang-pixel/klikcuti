@@ -20,7 +20,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import {
   checkDatabaseConnection,
   getInfoCuti,
-  syncDatabaseFromSpreadsheet,
+  syncDatabaseFromCloud,
   getAppSettingsSync,
   getAppSettings,
   saveAppSettings,
@@ -47,6 +47,7 @@ export default function App() {
   const [activeCrudSheet, setActiveCrudSheet] = useState('Users')
   const [cetakInitialId, setCetakInitialId] = useState('')
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [syncVersion, setSyncVersion] = useState(0)
 
   // Pengalihan & Proteksi Hak Akses Tab Berbasis Peran
   const handleSelectTab = (tab) => {
@@ -201,24 +202,27 @@ export default function App() {
     })
   }
 
-  // Sinkronisasi Database (Sync DB)
+  // Sinkronisasi & Segarkan Data Supabase Cloud (Sync DB)
   const handleSyncDatabase = () => {
     Swal.fire({
-      title: 'Sinkronisasi Database?',
-      text: 'Sistem akan menyinkronkan data Kuota Cuti (Master_Cuti) dan Pengajuan Cuti dari Google Spreadsheet ke Supabase Cloud.',
+      title: 'Sinkronisasi Data Cloud?',
+      text: 'Sistem akan memeriksa koneksi dan menyegarkan seluruh data terbaru langsung dari database Supabase Cloud.',
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Ya, Sinkronkan',
-      cancelButtonText: 'Batal'
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#1A3B2B'
     }).then(async (r) => {
       if (r.isConfirmed) {
         Swal.showLoading()
         await handleCheckDatabase(false)
-        const syncRes = await syncDatabaseFromSpreadsheet()
+        const syncRes = await syncDatabaseFromCloud()
+        await refreshAppSettings()
         await refreshKuota()
+        setSyncVersion((v) => v + 1)
         const msg = syncRes && syncRes.message ? syncRes.message : 'Data database telah diperbarui.'
         Swal.fire({
-          title: syncRes?.success ? 'Sinkronisasi Selesai!' : 'Sinkronisasi Sebagian',
+          title: syncRes?.success ? 'Sinkronisasi Selesai!' : 'Sinkronisasi Gagal',
           text: String(msg),
           icon: syncRes?.success ? 'success' : 'warning',
           confirmButtonColor: '#1A3B2B'
@@ -270,7 +274,7 @@ export default function App() {
 
         {/* Konten Utama */}
         <main className="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-5 md:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-6">
-          <ErrorBoundary>
+          <ErrorBoundary key={syncVersion}>
             {activeTab === 'beranda' && (
               <DashboardTab
                 user={user}
