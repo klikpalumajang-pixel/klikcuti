@@ -662,7 +662,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
                     const v = e.target.value
                     setEditMulai(v)
                     if (v && editSampai) {
-                      const h = await hitungLamaCuti(v, editSampai)
+                      const h = await hitungLamaCuti(v, editSampai, selectedRow?.jenis)
                       setEditLama(h > 0 ? h : 0)
                     }
                   }}
@@ -680,7 +680,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
                     const v = e.target.value
                     setEditSampai(v)
                     if (editMulai && v) {
-                      const h = await hitungLamaCuti(editMulai, v)
+                      const h = await hitungLamaCuti(editMulai, v, selectedRow?.jenis)
                       setEditLama(h > 0 ? h : 0)
                     }
                   }}

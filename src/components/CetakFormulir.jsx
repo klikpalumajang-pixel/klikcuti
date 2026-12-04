@@ -100,7 +100,7 @@ export default function CetakFormulir({
   const sBesar = kuotaPegawai?.sisaBesar ?? kuotaPegawai?.kuotaBesar ?? 90
   const sSakit = kuotaPegawai?.sisaSakit ?? kuotaPegawai?.kuotaSakit ?? 14
   const sMelahirkan = kuotaPegawai?.sisaMelahirkan ?? kuotaPegawai?.kuotaMelahirkan ?? 90
-  const sPenting = kuotaPegawai?.sisaPenting ?? kuotaPegawai?.kuotaPenting ?? 30
+  const sPenting = kuotaPegawai?.sisaPenting ?? kuotaPegawai?.kuotaPenting ?? 10
   const sCLTN = kuotaPegawai?.sisaCLTN ?? kuotaPegawai?.kuotaCLTN ?? 1096
 
   return (

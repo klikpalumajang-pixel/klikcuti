@@ -139,15 +139,16 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
     }
   }, [user])
 
-  // 3. Perhitungan Hari Kerja otomatis saat Mulai atau Sampai berubah
+  // 3. Perhitungan Hari Kerja / Hari Kalender otomatis saat Mulai, Sampai, atau Jenis Cuti berubah
   useEffect(() => {
     let isMounted = true
     const hitung = async () => {
       if (mulai && sampai) {
-        const detail = await hitungDetailHariCuti(mulai, sampai)
+        const detail = await hitungDetailHariCuti(mulai, sampai, jenisCuti)
         if (isMounted) {
-          setLamaCuti(detail.hariKerja)
+          setLamaCuti(detail.jumlahDihitung)
           setDetailHariCuti({
+            mode: detail.mode,
             totalKalender: detail.totalKalender,
             akhirPekan: detail.akhirPekan,
             liburNasional: detail.liburNasional
@@ -156,13 +157,13 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
       } else {
         if (isMounted) {
           setLamaCuti(0)
-          setDetailHariCuti({ totalKalender: 0, akhirPekan: 0, liburNasional: [] })
+          setDetailHariCuti({ mode: 'kerja', totalKalender: 0, akhirPekan: 0, liburNasional: [] })
         }
       }
     }
     hitung()
     return () => { isMounted = false }
-  }, [mulai, sampai])
+  }, [mulai, sampai, jenisCuti])
 
   // Sinkronisasi jenis cuti jika status PPPK aktif (PPPK hanya berhak 3 jenis cuti: Tahunan, Sakit, Melahirkan)
   useEffect(() => {
@@ -535,13 +536,19 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
               />
             </div>
 
-            {/* Hasil Perhitungan Hari Kerja */}
+            {/* Hasil Perhitungan Hari Cuti */}
             <div className="sm:col-span-2 bg-amber-50 border border-amber-200 p-3 rounded-2xl space-y-2">
               <div className="flex justify-between items-center gap-3">
                 <div>
-                  <span className="text-xs font-extrabold text-amber-950 block">Total Hari Kerja Dihitung:</span>
+                  <span className="text-xs font-extrabold text-amber-950 block">
+                    {detailHariCuti.mode === 'kalender'
+                      ? 'Total Hari Kalender Dihitung:'
+                      : 'Total Hari Kerja Dihitung:'}
+                  </span>
                   <span className="text-[10px] text-amber-800">
-                    Tidak menghitung Sabtu, Minggu & tanggal pada Master Hari Libur Nasional
+                    {detailHariCuti.mode === 'kalender'
+                      ? `Cuti ${jenisCuti} terhitung hari kalender (Sabtu, Minggu & Hari Libur tetap dihitung)`
+                      : `Cuti ${jenisCuti} terhitung hari kerja (Sabtu, Minggu & Hari Libur Nasional tidak dihitung)`}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -552,7 +559,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
                 </div>
               </div>
 
-              {detailHariCuti.liburNasional.length > 0 && (
+              {detailHariCuti.mode !== 'kalender' && detailHariCuti.liburNasional.length > 0 && (
                 <div className="bg-white/80 border border-amber-200/80 rounded-xl px-2.5 py-2 text-[11px] text-amber-950">
                   <span className="font-extrabold">
                     Hari Libur Nasional tidak dihitung ({detailHariCuti.liburNasional.length} hari):{' '}
@@ -567,7 +574,9 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
 
               {mulai && sampai && lamaCuti === 0 && (
                 <div className="bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-red-700">
-                  Seluruh tanggal terpilih jatuh pada akhir pekan / Hari Libur Nasional atau rentang tanggal tidak valid.
+                  {detailHariCuti.mode === 'kalender'
+                    ? 'Rentang tanggal tidak valid (Tanggal selesai tidak boleh sebelum tanggal mulai).'
+                    : 'Seluruh tanggal terpilih jatuh pada akhir pekan / Hari Libur Nasional atau rentang tanggal tidak valid.'}
                 </div>
               )}
             </div>

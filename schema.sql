@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS public.master_cuti (
     kuota_besar INTEGER DEFAULT 90,     -- Kuota Cuti Besar
     kuota_sakit INTEGER DEFAULT 14,     -- Kuota Cuti Sakit
     kuota_melahirkan INTEGER DEFAULT 90,-- Kuota Cuti Melahirkan
-    kuota_penting INTEGER DEFAULT 30,   -- Kuota Cuti Alasan Penting
+    kuota_penting INTEGER DEFAULT 10,   -- Kuota Cuti Alasan Penting
     kuota_cltn INTEGER DEFAULT 1096,    -- Kuota Cuti Di Luar Tanggungan Negara (3 tahun)
     diambil_n INTEGER DEFAULT 0,
     diambil_n_1 INTEGER DEFAULT 0,
@@ -192,7 +192,7 @@ BEGIN
 
     -- Inisialisasi Kuota Cuti
     INSERT INTO public.master_cuti (nip, nama_pegawai, n, n_1, n_2, kuota_besar, kuota_sakit, kuota_melahirkan, kuota_penting, kuota_cltn)
-    VALUES (NEW.nip, NEW.nama_pegawai, 12, 0, 0, 90, 14, 90, 30, 1096)
+    VALUES (NEW.nip, NEW.nama_pegawai, 12, 0, 0, 90, 14, 90, 10, 1096)
     ON CONFLICT (nip) DO UPDATE SET nama_pegawai = EXCLUDED.nama_pegawai;
 
     RETURN NEW;

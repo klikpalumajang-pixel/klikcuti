@@ -615,7 +615,7 @@ export async function getInfoCuti(nip) {
   const kuotaBesar = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_besar ?? 90) : 90)
   const kuotaSakit = rowCuti ? Number(rowCuti.kuota_sakit ?? 14) : 14
   const kuotaMelahirkan = rowCuti ? Number(rowCuti.kuota_melahirkan ?? 90) : 90
-  const kuotaPenting = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_penting ?? 30) : 30)
+  const kuotaPenting = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_penting ?? 10) : 10)
   const kuotaCLTN = isPPPK ? 0 : (rowCuti ? Number(rowCuti.kuota_cltn ?? 1096) : 1096)
 
   const dBesar = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_besar ?? 0) : 0)
@@ -731,11 +731,23 @@ function toLocalIsoDate(dt) {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 }
 
+// Menentukan apakah jenis cuti dihitung berdasarkan Hari Kalender (hari libur ikut dihitung)
+// Aturan:
+// - Hari Kerja (libur tidak dihitung): Cuti Tahunan, Cuti Sakit, Cuti Alasan Penting
+// - Hari Kalender (libur dihitung): Cuti Melahirkan, Cuti Besar, Cuti Di Luar Tanggungan Negara
+export function isJenisCutiHariKalender(jenisCuti = '') {
+  const j = String(jenisCuti || '').toLowerCase()
+  return j.includes('melahirkan') || j.includes('besar') || j.includes('tanggungan') || j.includes('cltn')
+}
+
 // ============================================================================
-// PERHITUNGAN HARI KERJA (EKSKLUD SABTU, MINGGU, DAN HARI LIBUR NASIONAL)
+// PERHITUNGAN HARI CUTI (HARI KERJA VS HARI KALENDER SESUAI JENIS CUTI)
 // ============================================================================
-export async function hitungDetailHariCuti(startStr, endStr) {
+export async function hitungDetailHariCuti(startStr, endStr, jenisCuti = 'Tahunan') {
+  const isKalender = isJenisCutiHariKalender(jenisCuti)
   const emptyResult = {
+    mode: isKalender ? 'kalender' : 'kerja',
+    jumlahDihitung: 0,
     hariKerja: 0,
     totalKalender: 0,
     akhirPekan: 0,
@@ -800,12 +812,20 @@ export async function hitungDetailHariCuti(startStr, endStr) {
     cur.setDate(cur.getDate() + 1)
   }
 
-  return { hariKerja, totalKalender, akhirPekan, liburNasional }
+  const jumlahDihitung = isKalender ? totalKalender : hariKerja
+  return {
+    mode: isKalender ? 'kalender' : 'kerja',
+    jumlahDihitung,
+    hariKerja,
+    totalKalender,
+    akhirPekan,
+    liburNasional
+  }
 }
 
-export async function hitungLamaCuti(startStr, endStr) {
-  const detail = await hitungDetailHariCuti(startStr, endStr)
-  return detail.hariKerja
+export async function hitungLamaCuti(startStr, endStr, jenisCuti = 'Tahunan') {
+  const detail = await hitungDetailHariCuti(startStr, endStr, jenisCuti)
+  return detail.jumlahDihitung
 }
 
 // ============================================================================
@@ -1146,12 +1166,15 @@ export async function kirimPesanFonnte(targetPhone, message) {
 // ============================================================================
 export async function submitPengajuanCuti(payload) {
   const cleanN = cleanNip(payload.nip)
-  const lamaFinal = await hitungLamaCuti(payload.mulai, payload.sampai)
+  const lamaFinal = await hitungLamaCuti(payload.mulai, payload.sampai, payload.jenis)
 
   if (lamaFinal <= 0) {
+    const isKal = isJenisCutiHariKalender(payload.jenis)
     return {
       success: false,
-      message: 'Lama cuti minimal 1 hari kerja (Tanggal yang dipilih jatuh pada akhir pekan atau Hari Libur Nasional).'
+      message: isKal
+        ? 'Lama cuti minimal 1 hari kalender (Periksa rentang tanggal mulai & selesai).'
+        : 'Lama cuti minimal 1 hari kerja (Tanggal yang dipilih jatuh pada akhir pekan atau Hari Libur Nasional).'
     }
   }
 
@@ -2040,7 +2063,7 @@ export async function saveCrudData(sheetName, rowArray, rowIndex, originalKey = 
     item.kuota_besar = parseNumVal(rowArray[5], 90)
     item.kuota_sakit = parseNumVal(rowArray[6], 14)
     item.kuota_melahirkan = parseNumVal(rowArray[7], 90)
-    item.kuota_penting = parseNumVal(rowArray[8], 30)
+    item.kuota_penting = parseNumVal(rowArray[8], 10)
     item.kuota_cltn = parseNumVal(rowArray[9], 1096)
     item.diambil_n = parseNumVal(rowArray[10], 0)
     item.diambil_n_1 = parseNumVal(rowArray[11], 0)
@@ -2493,7 +2516,7 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
     const diambilSakit = Number(mc.diambil_sakit ?? 0)
     const sisaSakit = Math.max(0, kuotaSakit - diambilSakit)
 
-    const kuotaPenting = isPPPK ? 0 : Number(mc.kuota_penting ?? 30)
+    const kuotaPenting = isPPPK ? 0 : Number(mc.kuota_penting ?? 10)
     const diambilPenting = isPPPK ? 0 : Number(mc.diambil_penting ?? 0)
     const sisaPenting = Math.max(0, kuotaPenting - diambilPenting)
 
@@ -2691,7 +2714,7 @@ export async function syncMasterCutiFromSpreadsheet() {
         kuota_besar: isPPPK ? 0 : parseNum(r[5], 90),
         kuota_sakit: parseNum(r[6], 14),
         kuota_melahirkan: parseNum(r[7], 90),
-        kuota_penting: isPPPK ? 0 : parseNum(r[8], 30),
+        kuota_penting: isPPPK ? 0 : parseNum(r[8], 10),
         kuota_cltn: isPPPK ? 0 : parseNum(r[9], 1096),
         diambil_n: parseNum(r[10], 0),
         diambil_n_1: isPPPK ? 0 : parseNum(r[11], 0),

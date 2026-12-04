@@ -122,12 +122,12 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
     kuotaBesar: 90,
     kuotaSakit: 14,
     kuotaMelahirkan: 90,
-    kuotaPenting: 30,
+    kuotaPenting: 10,
     kuotaCLTN: 1096,
     sisaBesar: 90,
     sisaSakit: 14,
     sisaMelahirkan: 90,
-    sisaPenting: 30,
+    sisaPenting: 10,
     sisaCLTN: 1096
   }
 
@@ -343,6 +343,43 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
             <strong className="font-bold">Ketentuan Regulasi Cuti PPPK:</strong> Sesuai PP No. 49 Tahun 2018 (Pasal 77-85), Pegawai Pemerintah dengan Perjanjian Kerja hanya berhak atas <strong>3 jenis cuti</strong> dalam 1 tahun: <em>Cuti Tahunan</em>, <em>Cuti Sakit</em>, dan <em>Cuti Melahirkan</em>. PPPK tidak memperoleh hak Cuti Alasan Penting, Cuti Besar, maupun Cuti di Luar Tanggungan Negara (CLTN).
           </div>
         )}
+      </div>
+
+      {/* ATURAN PERHITUNGAN HARI CUTI */}
+      <div className="bg-white rounded-2xl p-4 md:p-5 shadow-xs border border-gray-100 space-y-3">
+        <div className="flex items-center gap-2 border-b border-gray-100 pb-2.5">
+          <Info className="w-4 h-4 text-[#B55A30]" />
+          <h3 className="text-xs font-black text-gray-600 uppercase tracking-wider">
+            Aturan Perhitungan Hari Cuti
+          </h3>
+        </div>
+
+        <div className="divide-y divide-gray-100 text-xs">
+          {[
+            { nama: 'Cuti Tahunan', mode: 'kerja', ket: 'Terhitung hari kerja (hari libur tidak dihitung)' },
+            { nama: 'Cuti Sakit', mode: 'kerja', ket: 'Terhitung hari kerja (hari libur tidak dihitung)' },
+            { nama: 'Cuti Melahirkan', mode: 'kalender', ket: 'Terhitung hari kalender (hari libur dihitung)' },
+            { nama: 'Cuti Alasan Penting', mode: 'kerja', ket: 'Terhitung hari kerja (hari libur tidak dihitung)' },
+            { nama: 'Cuti Besar', mode: 'kalender', ket: 'Terhitung hari kalender (hari libur dihitung)' },
+            { nama: 'Cuti Di Luar Tanggungan Negara', mode: 'kalender', ket: 'Terhitung hari kalender (hari libur dihitung)' }
+          ].map((rule) => (
+            <div key={rule.nama} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+              <div>
+                <span className="font-bold text-gray-800 block">{rule.nama}</span>
+                <span className="text-[11px] text-gray-500">{rule.ket}</span>
+              </div>
+              <span
+                className={`inline-flex items-center self-start sm:self-auto px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border shrink-0 ${
+                  rule.mode === 'kerja'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                {rule.mode === 'kerja' ? 'Hari Kerja' : 'Hari Kalender'}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* BARCODE TANDA TANGAN DIGITAL PEGAWAI */}
