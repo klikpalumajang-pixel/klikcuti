@@ -26,7 +26,11 @@ import {
   Clock,
   Sparkles,
   Zap,
-  Check
+  Check,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Lock
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
@@ -36,7 +40,10 @@ import {
   deletePenerimaNotifikasi,
   kirimUjiNotifikasi,
   cekStatusFonnte,
-  getDaftarPegawai
+  getDaftarPegawai,
+  getFonnteConfigStatus,
+  saveFonnteTokenConfig,
+  deleteFonnteTokenConfig
 } from '../services/api'
 import { formatStrDate } from '../lib/utils'
 
@@ -75,7 +82,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   })
   const [saving, setSaving] = useState(false)
 
-  // State Modal Uji Coba WA
+  // State Modal Uji Coba WA & Pengaturan Token Gateway
   const [isTestModalOpen, setIsTestModalOpen] = useState(false)
   const [testTarget, setTestTarget] = useState(null)
   const [testingWa, setTestingWa] = useState(false)
@@ -84,6 +91,20 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   const [previewTime] = useState(() =>
     new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
   )
+  const [tokenConfig, setTokenConfig] = useState({
+    loading: true,
+    configured: false,
+    source: 'none',
+    maskedToken: '',
+    canManageInPanel: false,
+    isDemo: false
+  })
+  const [isTokenModalOpen, setIsTokenModalOpen] = useState(false)
+  const [tokenInput, setTokenInput] = useState('')
+  const [showTokenInput, setShowTokenInput] = useState(false)
+  const [adminPinInput, setAdminPinInput] = useState('')
+  const [savingToken, setSavingToken] = useState(false)
+  const [tokenModalError, setTokenModalError] = useState('')
 
   // Muat data awal
   const loadData = async () => {
@@ -139,10 +160,89 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     }
   }
 
+  const loadFonnteConfig = async () => {
+    setTokenConfig(prev => ({ ...prev, loading: true }))
+    try {
+      const cfg = await getFonnteConfigStatus()
+      setTokenConfig({
+        loading: false,
+        configured: Boolean(cfg?.configured),
+        source: cfg?.source || 'none',
+        maskedToken: cfg?.maskedToken || '',
+        canManageInPanel: Boolean(cfg?.canManageInPanel),
+        isDemo: Boolean(cfg?.isDemo)
+      })
+    } catch {
+      setTokenConfig(prev => ({ ...prev, loading: false }))
+    }
+  }
+
+  const handleOpenTokenModal = () => {
+    setTokenInput('')
+    setShowTokenInput(false)
+    setAdminPinInput('')
+    setTokenModalError('')
+    setIsTokenModalOpen(true)
+  }
+
+  const handleSaveToken = async (e) => {
+    e.preventDefault()
+    setTokenModalError('')
+    setSavingToken(true)
+    const res = await saveFonnteTokenConfig({
+      token: tokenInput,
+      adminUsername: user?.username || 'admin',
+      adminPin: adminPinInput
+    })
+    setSavingToken(false)
+    if (!res.success) {
+      setTokenModalError(res.message || 'Gagal menyimpan token.')
+      return
+    }
+    setIsTokenModalOpen(false)
+    setTokenInput('')
+    setAdminPinInput('')
+    await Promise.all([loadFonnteConfig(), loadFonnteStatus()])
+    Swal.fire({
+      icon: 'success',
+      title: 'Token Gateway Tersimpan!',
+      text: res.message,
+      confirmButtonColor: '#1A3B2B'
+    })
+  }
+
+  const handleDeleteToken = async () => {
+    setTokenModalError('')
+    if (!adminPinInput.trim()) {
+      setTokenModalError('Masukkan PIN Administrator untuk menghapus Token Panel Admin.')
+      return
+    }
+    setSavingToken(true)
+    const res = await deleteFonnteTokenConfig({
+      adminUsername: user?.username || 'admin',
+      adminPin: adminPinInput
+    })
+    setSavingToken(false)
+    if (!res.success) {
+      setTokenModalError(res.message || 'Gagal menghapus token.')
+      return
+    }
+    setIsTokenModalOpen(false)
+    setAdminPinInput('')
+    await Promise.all([loadFonnteConfig(), loadFonnteStatus()])
+    Swal.fire({
+      icon: 'success',
+      title: 'Token Diperbarui',
+      text: res.message,
+      confirmButtonColor: '#1A3B2B'
+    })
+  }
+
   useEffect(() => {
     if (isUnauthorized) return
     loadData()
     loadFonnteStatus()
+    loadFonnteConfig()
   }, [isUnauthorized])
 
   // Statistik KPI
@@ -439,6 +539,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
               onClick={() => {
                 loadData()
                 loadFonnteStatus()
+                loadFonnteConfig()
               }}
               disabled={loading}
               className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition border border-white/15 cursor-pointer active:scale-95"
@@ -487,9 +588,20 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
             </div>
           </div>
 
-          <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-gray-500 flex items-center justify-between">
+          <div className="mt-3 pt-2 border-t border-gray-100 text-[10px] text-gray-500 flex items-center justify-between gap-2">
             <span className="truncate">Perangkat: {fonnteStatus.device}</span>
-            <span className="font-bold text-[#B55A30] shrink-0">Sisa: {fonnteStatus.quota}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-bold text-[#B55A30]">Sisa: {fonnteStatus.quota}</span>
+              <button
+                type="button"
+                onClick={handleOpenTokenModal}
+                className="px-2 py-0.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#B55A30] border border-orange-200 font-extrabold transition cursor-pointer inline-flex items-center gap-1"
+                title="Atur Token Gateway Fonnte Terenkripsi"
+              >
+                <KeyRound className="w-3 h-3" />
+                <span>Token</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1064,10 +1176,20 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 Cara Kerja Pengiriman Notifikasi KlikCuti
               </span>
             </div>
-            <div className="px-3 py-1 rounded-xl bg-orange-50 border border-orange-200 text-[11px] text-[#B55A30] flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleOpenTokenModal}
+              className="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[11px] text-[#B55A30] flex items-center gap-2 transition cursor-pointer"
+              title="Klik untuk mengatur atau mengganti Token Gateway Fonnte"
+            >
+              <KeyRound className="w-3.5 h-3.5 shrink-0" />
               <span>Token Gateway:</span>
-              <span className="font-bold font-mono">Vercel Secret / .env (FONNTE_TOKEN)</span>
-            </div>
+              <span className="font-bold font-mono">
+                {tokenConfig.configured
+                  ? `${tokenConfig.source === 'panel_admin' ? 'Panel Admin (Terenkripsi)' : 'Server Secret'} • ${tokenConfig.maskedToken}`
+                  : 'Belum Disetel — Atur Sekarang'}
+              </span>
+            </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-gray-600 pt-1">
@@ -1465,6 +1587,147 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 )}
               </div>
             </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* 8. MODAL PENGATURAN TOKEN GATEWAY FONNTE (TERENKRIPSI SERVER-SIDE) */}
+      {isTokenModalOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsTokenModalOpen(false)
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-gray-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b pb-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-[#B55A30]" />
+                <h3 className="text-base font-black text-gray-800">
+                  Pengaturan Token Gateway Fonnte
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTokenModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-[#FCF9EE] to-[#F7F0DC] border border-[#E5DCC2] text-xs space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#1A3B2B]">Status Token Saat Ini:</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                    tokenConfig.configured
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {tokenConfig.configured ? 'Terpasang' : 'Belum Disetel'}
+                </span>
+              </div>
+              {tokenConfig.configured && (
+                <p className="text-[11px] text-stone-600 font-mono">
+                  Sumber:{' '}
+                  <strong>
+                    {tokenConfig.source === 'panel_admin'
+                      ? 'Panel Admin (Terenkripsi AES-256)'
+                      : tokenConfig.source === 'server_env'
+                        ? 'Server Secret Vercel'
+                        : 'Local .env'}
+                  </strong>{' '}
+                  • {tokenConfig.maskedToken}
+                </p>
+              )}
+              <p className="text-[11px] text-stone-600 leading-relaxed pt-1 flex items-start gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#1A3B2B] shrink-0 mt-0.5" />
+                <span>
+                  Token dienkripsi AES-256-GCM di server (`/api/fonnte`) dan tidak pernah dikirim ulang ke browser.
+                </span>
+              </p>
+            </div>
+
+            {tokenConfig.isDemo && (
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                Pengaturan Token Gateway dinonaktifkan pada <strong>Versi Demo</strong> untuk keamanan.
+              </div>
+            )}
+
+            {tokenModalError && (
+              <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{tokenModalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveToken} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">
+                  Token API Fonnte Baru *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showTokenInput ? 'text' : 'password'}
+                    value={tokenInput}
+                    onChange={(e) => setTokenInput(e.target.value)}
+                    placeholder="Tempel Token Device dari fonnte.com..."
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-[#B55A30] focus:outline-hidden font-mono"
+                    disabled={tokenConfig.isDemo || savingToken}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowTokenInput(!showTokenInput)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+                  >
+                    {showTokenInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-gray-700 block mb-1">
+                  Konfirmasi PIN Administrator *
+                </label>
+                <input
+                  type="password"
+                  value={adminPinInput}
+                  onChange={(e) => setAdminPinInput(e.target.value)}
+                  placeholder="Masukkan PIN Admin Anda untuk otorisasi..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-[#1A3B2B] focus:outline-hidden"
+                  disabled={tokenConfig.isDemo || savingToken}
+                  required
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={tokenConfig.isDemo || savingToken}
+                  className="flex-1 bg-[#1A3B2B] hover:bg-[#25523c] text-white py-2.5 px-4 rounded-xl font-black transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                  <span>{savingToken ? 'Menyimpan...' : 'Simpan & Enkripsi Token'}</span>
+                </button>
+                {tokenConfig.source === 'panel_admin' && !tokenConfig.isDemo && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteToken}
+                    disabled={savingToken}
+                    className="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold transition cursor-pointer disabled:opacity-50"
+                  >
+                    Hapus Token
+                  </button>
+                )}
+              </div>
+            </form>
           </div>
         </div>,
         document.body

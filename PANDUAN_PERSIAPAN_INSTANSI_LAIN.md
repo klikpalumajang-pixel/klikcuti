@@ -58,12 +58,13 @@ Buat file `.env` (untuk lokal) dan atur **Environment Variables** pada Vercel / 
 ```env
 VITE_SUPABASE_URL=https://<project-ref-instansi-baru>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon-atau-publishable-key-instansi-baru>
-# Untuk produksi Vercel simpan FONNTE_TOKEN sebagai Secret server-side (/api/fonnte);
-# untuk testing lokal dapat mengisi VITE_FONNTE_TOKEN pada .env:
+# Secret enkripsi server untuk mengatur Token Fonnte langsung dari Panel Admin (/api/fonnte):
+FONNTE_CONFIG_SECRET=<string-acak-minimal-32-karakter>
+# Opsional: Token Fonnte bawaan server (bila tidak diatur lewat Panel Admin):
 FONNTE_TOKEN=<token-fonnte-wa-instansi-baru>
 ```
 
-*(Catatan: `FONNTE_TOKEN` bersifat opsional jika menggunakan WhatsApp gateway Fonnte; aplikasi sudah tersinkronisasi langsung dengan Supabase Cloud tanpa memerlukan Google Spreadsheet.)*
+*(Catatan: Cukup pasang `FONNTE_CONFIG_SECRET` sebagai **Secret** di Vercel, lalu admin instansi dapat langsung mengisi dan mengganti Token API Fonnte dari menu **Pengaturan Notifikasi** di Panel Admin secara terenkripsi AES-256-GCM. Untuk testing lokal, dapat mengisi `VITE_FONNTE_TOKEN` pada `.env`.)*
 
 Kemudian jalankan build / deploy:
 ```bash
@@ -94,7 +95,7 @@ Setelah aplikasi berhasil dibuka di URL baru, Admin kepegawaian instansi penerim
    - **Kuota Cuti Pegawai**: Sesuaikan hak cuti tahunan `n`, `n-1`, `n-2` serta sisa yang sudah diambil.
    - **Hari Libur Nasional**: Periksa/tambahkan tanggal merah & cuti bersama tahun berjalan.
    - **Petugas Cuti (Paraf)**, **Atasan PNS**, **Atasan PPPK**, dan **Pejabat Pemberi Cuti**: Isi sesuai struktur pimpinan instansi tujuan (otomatis mengisi blok penandatangan pada Formulir Cuti dan Rekapitulasi Cuti).
-   - **Pengaturan Notifikasi (WA)**: Daftarkan nomor WA pejabat verifikator instansi tujuan dan lakukan **Tes Kirim WA**.
+   - **Pengaturan Notifikasi (WA)**: Klik tombol **Token** di kartu *Status Gateway WA* untuk mengisi Token API Fonnte instansi tujuan (terenkripsi AES-256 di server, wajib konfirmasi PIN Admin), daftarkan nomor WA pejabat verifikator & pejabat penerima persetujuan, lalu lakukan **Tes Kirim WA**.
 
 ---
 

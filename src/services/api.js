@@ -1410,6 +1410,126 @@ export async function kirimPesanFonnte(targetPhone, message) {
   }
 }
 
+export async function getFonnteConfigStatus() {
+  if (DEMO_ACTIVE) {
+    return {
+      status: true,
+      configured: false,
+      source: 'demo',
+      maskedToken: '',
+      canManageInPanel: false,
+      isDemo: true
+    }
+  }
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) {
+    return { status: false, configured: false, source: 'none', maskedToken: '', canManageInPanel: false }
+  }
+  try {
+    const res = await fetch('/api/fonnte', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'config_status' })
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (data && data.status) return data
+    }
+  } catch {
+    // fallback if running locally on vite dev without Vercel serverless
+  }
+  if (FONNTE_TOKEN) {
+    const tail = FONNTE_TOKEN.length > 4 ? FONNTE_TOKEN.slice(-4) : FONNTE_TOKEN
+    return {
+      status: true,
+      configured: true,
+      source: 'local_env',
+      maskedToken: `••••••••${tail}`,
+      canManageInPanel: false
+    }
+  }
+  return { status: true, configured: false, source: 'none', maskedToken: '', canManageInPanel: false }
+}
+
+export async function saveFonnteTokenConfig({ token, adminUsername, adminPin }) {
+  if (DEMO_ACTIVE) {
+    return { success: false, message: 'Pengaturan Token Gateway dinonaktifkan pada Versi Demo.' }
+  }
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
+  const cleanToken = String(token || '').trim()
+  const cleanPin = String(adminPin || '').trim()
+  if (cleanToken.length < 8) {
+    return { success: false, message: 'Token Fonnte tidak valid (minimal 8 karakter).' }
+  }
+  if (!cleanPin) {
+    return { success: false, message: 'Masukkan PIN Administrator Anda untuk mengonfirmasi perubahan.' }
+  }
+
+  try {
+    const res = await fetch('/api/fonnte', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'save_token',
+        token: cleanToken,
+        adminUsername: adminUsername || adminCheck.user?.username || 'admin',
+        adminPin: cleanPin
+      })
+    })
+    const data = await res.json()
+    if (!res.ok || !data?.status) {
+      return { success: false, message: data?.reason || 'Gagal menyimpan Token Gateway Fonnte.' }
+    }
+    return {
+      success: true,
+      message: 'Token Fonnte berhasil dienkripsi dan disimpan dengan aman di server.',
+      config: data
+    }
+  } catch (err) {
+    return { success: false, message: `Endpoint server tidak terjangkau: ${err.message}` }
+  }
+}
+
+export async function deleteFonnteTokenConfig({ adminUsername, adminPin }) {
+  if (DEMO_ACTIVE) {
+    return { success: false, message: 'Pengaturan Token Gateway dinonaktifkan pada Versi Demo.' }
+  }
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
+  const cleanPin = String(adminPin || '').trim()
+  if (!cleanPin) {
+    return { success: false, message: 'Masukkan PIN Administrator Anda untuk menghapus token.' }
+  }
+
+  try {
+    const res = await fetch('/api/fonnte', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'delete_token',
+        adminUsername: adminUsername || adminCheck.user?.username || 'admin',
+        adminPin: cleanPin
+      })
+    })
+    const data = await res.json()
+    if (!res.ok || !data?.status) {
+      return { success: false, message: data?.reason || 'Gagal menghapus Token Gateway dari Panel Admin.' }
+    }
+    return {
+      success: true,
+      message: data.configured
+        ? 'Token Panel Admin dihapus. Sistem kembali memakai Token Secret bawaan server.'
+        : 'Token Gateway Fonnte berhasil dihapus.',
+      config: data
+    }
+  } catch (err) {
+    return { success: false, message: `Endpoint server tidak terjangkau: ${err.message}` }
+  }
+}
+
 // ============================================================================
 // SUBMIT PENGAJUAN CUTI
 // ============================================================================

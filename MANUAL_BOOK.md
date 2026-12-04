@@ -327,7 +327,9 @@ Menu **Pengaturan Notifikasi** (`WA`) di Panel Admin kini menjadi pusat tunggal 
 ![Panel Pengaturan Penerima Notifikasi Cuti](./docs/manual-assets/20_admin_pengaturan_notifikasi.png)
 
 #### Fitur Utama Pengaturan Notifikasi:
-1. **Status Gateway Fonnte Real-Time**: Memantau status koneksi perangkat WhatsApp dan sisa kuota pesan gateway melalui endpoint aman server-side (`/api/fonnte` dengan Secret `FONNTE_TOKEN` di Vercel).
+1. **Status Gateway Fonnte & Pengaturan Token Terenkripsi di Panel Admin**:
+   - Memantau status koneksi perangkat WhatsApp dan sisa kuota pesan gateway melalui endpoint aman server-side (`/api/fonnte`).
+   - Tersedia tombol **Token** pada kartu *Status Gateway WA* (atau tombol **Token Gateway** di panel bawah) agar admin instansi dapat langsung mengisi atau mengganti Token API Fonnte dari Panel Admin. Token dienkripsi **AES-256-GCM** di server dengan verifikasi **PIN Administrator** serta tidak pernah dikirim balik ke browser (hanya tampil dalam bentuk termasker seperti `••••••••abcd`).
 2. **Pemisahan Tahap Penerima Notifikasi**:
    - **Notifikasi Pengajuan Cuti**: Daftar pengelola/analis kepegawaian yang langsung menerima pesan saat ada pengajuan cuti baru masuk.
    - **Pejabat Penerima Persetujuan Cuti**: Menu khusus untuk menetapkan **pejabat yang menerima pemberitahuan saat permohonan cuti telah disetujui/diputuskan**, sehingga pimpinan terkait langsung terinformasi.
