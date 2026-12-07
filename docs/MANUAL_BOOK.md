@@ -173,7 +173,7 @@ Setelah login berhasil, halaman **Dashboard** menyajikan sapaan personal, ringka
 
 1. **Header & Identitas Satuan Kerja**:
    - Menampilkan nama pengguna aktif serta lencana instansi (misal: *Pengadilan Agama Lumajang*).
-   - Khusus **Admin**, tersedia tombol **Ubah** di sebelah nama instansi untuk memilih nama Pengadilan Agama / satuan kerja lain melalui modal preset atau input kustom.
+   - Khusus **Admin**, tersedia tombol **Ubah** di sebelah nama instansi untuk mengatur **Nama Pengadilan Agama / Satuan Kerja**, **Kode Satker Surat**, **Pengadilan Tinggi Agama**, **Alamat Lengkap**, **Kontak Kop Surat (Website, Email, Telepon)**, **Logo Instansi (Kop Surat)** (unggah gambar PNG/JPG atau URL), dan **Logo Aplikasi (Opsional)** langsung dari antarmuka web.
 2. **Ringkasan Kuota Cepat (4 Kartu)**:
    - **Sisa Cuti Tahunan**: Total saldo aktif $(n-2) + (n-1) + n$.
    - **Tahun Berjalan (N)**: Hak cuti tahun berjalan (`12 Hari`).
@@ -535,6 +535,9 @@ Untuk keperluan uji coba mandiri, demonstrasi pimpinan, atau pengenalan kepada s
 
 **T: Apakah tersedia aplikasi demo untuk dicoba tanpa merusak data asli kantor?**  
 *J: Ya. Buka `https://klikcuti-demo.vercel.app` yang berisi data simulasi fiktif lengkap (termasuk Cuti & Izin Keluar Hakim/ASN), 4 tombol masuk cepat (**Admin Demo, Hakim Demo, Pegawai PNS Demo, Pegawai PPPK Demo**), serta tombol "Reset Demo" di bilah atas.*
+
+**T: Jika aplikasi digunakan di instansi/Pengadilan Agama lain, bagaimana cara mengganti Logo dan Kontak Kop Surat?**  
+*J: Masuk sebagai **Admin**, buka **Dashboard**, klik tombol **Ubah** di sebelah nama instansi. Pada modal **Ubah Identitas, Kop Surat & Logo Satker**, Admin dapat langsung mengisi Kontak Kop Surat (website, email, telepon), mengunggah file **Logo Instansi (Kop Surat)** dan **Logo Aplikasi (opsional)** atau menempelkan URL gambarnya, lalu klik **Simpan Satker** tanpa perlu mengedit kode program.*
 
 ---
 

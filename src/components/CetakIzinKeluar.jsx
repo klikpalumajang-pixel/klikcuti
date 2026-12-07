@@ -1,30 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Printer, ArrowLeft, QrCode, PenLine, ShieldCheck } from 'lucide-react'
-import logoPaLumajang from '../assets/logo-pa-lumajang.png'
 import { createQRCodeDataUrl, formatStrDate, getNamaKotaInstansi, toInputDate } from '../lib/utils'
-
-function GenericCourtSeal({ size = 64 }) {
-  return (
-    <svg
-      width={size}
-      height={Math.round(size * 1.15)}
-      viewBox="0 0 100 115"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="mx-auto"
-      aria-label="Lambang Lembaga Peradilan"
-    >
-      <ellipse cx="50" cy="57.5" rx="45" ry="52" fill="#1A3B2B" stroke="#C8A236" strokeWidth="4" />
-      <ellipse cx="50" cy="57.5" rx="37" ry="44" fill="none" stroke="#E5C558" strokeWidth="1.5" strokeDasharray="3 2" />
-      <path d="M50 24V82" stroke="#F6E27A" strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M26 38H74" stroke="#F6E27A" strokeWidth="3" strokeLinecap="round" />
-      <path d="M26 38L18 57H34L26 38Z" stroke="#F6E27A" strokeWidth="2" fill="#C8A236" fillOpacity="0.25" />
-      <path d="M74 38L66 57H82L74 38Z" stroke="#F6E27A" strokeWidth="2" fill="#C8A236" fillOpacity="0.25" />
-      <path d="M36 82H64" stroke="#F6E27A" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="50" cy="24" r="4" fill="#F6E27A" />
-    </svg>
-  )
-}
+import CourtLogo from './CourtLogo'
 
 const NAMA_HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 const NAMA_BULAN_ID = [
@@ -68,6 +45,9 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
   const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
   const kotaInstansi = getNamaKotaInstansi(namaInstansi)
   const isPaLumajang = namaInstansi.toLowerCase().includes('lumajang')
+  const kontakInstansi =
+    String(appSettings?.kontakInstansi || '').trim() ||
+    (isPaLumajang ? 'www.pa-lumajang.go.id, pa.lumajang@gmail.com, Telepon. (0334) 8781874' : '')
 
   // Mode Tanda Tangan: 'tte_docx' (sesuai .docx resmi), 'qr' (QR Code TTE), 'basah' (TTD Basah)
   const [signMode, setSignMode] = useState('tte_docx')
@@ -181,15 +161,12 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
           <tbody>
             <tr>
               <td className="w-[16%] align-middle pb-2.5 pr-2 text-center">
-                {isPaLumajang ? (
-                  <img
-                    src={logoPaLumajang}
-                    alt={`Logo ${namaInstansi}`}
-                    className="w-[68px] h-[78px] object-contain mx-auto"
-                  />
-                ) : (
-                  <GenericCourtSeal size={62} />
-                )}
+                <CourtLogo
+                  logoInstansi={appSettings?.logoInstansi}
+                  namaInstansi={namaInstansi}
+                  size={62}
+                  className="w-[68px] h-[78px] object-contain mx-auto"
+                />
               </td>
               <td className="w-[84%] align-middle pb-2.5 text-center">
                 <p className="font-bold uppercase tracking-tight leading-[1.22]" style={{ fontSize: '13pt' }}>
@@ -207,9 +184,9 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
                 <p className="leading-[1.3] mt-0.5" style={{ fontSize: '8pt' }}>
                   {alamatInstansi}
                 </p>
-                {isPaLumajang && (
+                {kontakInstansi && (
                   <p className="leading-[1.3]" style={{ fontSize: '8pt' }}>
-                    www.pa-lumajang.go.id, pa.lumajang@gmail.com, Telepon. (0334) 8781874
+                    {kontakInstansi}
                   </p>
                 )}
               </td>
@@ -391,14 +368,13 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
                         alt="QR TTE Pejabat"
                         className="w-[58px] h-[58px] object-contain mx-auto"
                       />
-                    ) : isPaLumajang ? (
-                      <img
-                        src={logoPaLumajang}
-                        alt="Logo TTE"
+                    ) : (
+                      <CourtLogo
+                        logoInstansi={appSettings?.logoInstansi}
+                        namaInstansi={namaInstansi}
+                        size={48}
                         className="w-[52px] h-[60px] object-contain mx-auto"
                       />
-                    ) : (
-                      <GenericCourtSeal size={48} />
                     )}
                   </td>
                   <td

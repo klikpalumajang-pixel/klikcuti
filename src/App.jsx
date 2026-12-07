@@ -259,6 +259,7 @@ export default function App() {
         onNavigate={handleSelectTab}
         isDemo={demoActive}
         onResetDemo={handleResetDemo}
+        appSettings={appSettings}
       />
 
       {/* 2. Badan Aplikasi: Sidebar + Area Konten */}
@@ -273,6 +274,7 @@ export default function App() {
           activeCrudSheet={activeCrudSheet}
           onSelectCrudSheet={setActiveCrudSheet}
           onLogout={handleLogout}
+          appSettings={appSettings}
         />
 
         {/* Konten Utama */}
@@ -349,7 +351,7 @@ export default function App() {
             )}
 
             {activeTab === 'pencipta' && (
-              <InformasiPenciptaTab onNavigate={handleSelectTab} />
+              <InformasiPenciptaTab onNavigate={handleSelectTab} appSettings={appSettings} />
             )}
 
             {/* TAB KHUSUS ADMIN (Hanya dirender jika user.role === 'admin') */}

@@ -20,15 +20,16 @@ CREATE TABLE IF NOT EXISTS public.pegawai (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. TABEL USERS (Manajemen Akun Login)
+-- 2. TABEL USERS (Manajemen Akun Login & Konfigurasi Satker)
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    username VARCHAR(50) UNIQUE NOT NULL, -- NIP atau 'admin'
-    password VARCHAR(255) NOT NULL,       -- Hash SHA-256 atau PIN 6 digit
-    role VARCHAR(20) DEFAULT 'pegawai',  -- 'pegawai' atau 'admin'
+    username VARCHAR(50) UNIQUE NOT NULL, -- NIP, 'admin', atau '__cfg_*'
+    password TEXT NOT NULL,               -- Hash SHA-256, PIN, atau nilai konfigurasi/Data URL logo
+    role VARCHAR(20) DEFAULT 'pegawai',  -- 'pegawai', 'admin', atau 'config'
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.users ALTER COLUMN password TYPE TEXT;
 
 -- 3. TABEL MASA KERJA (Database Masa Kerja Pegawai)
 CREATE TABLE IF NOT EXISTS public.masa_kerja (
@@ -337,7 +338,10 @@ INSERT INTO public.users (username, password, role) VALUES
 ('__cfg_nama_instansi', 'Pengadilan Agama', 'config'),
 ('__cfg_kode_satker', 'WXX-AX', 'config'),
 ('__cfg_nama_pta', 'Pengadilan Tinggi Agama', 'config'),
-('__cfg_alamat_instansi', 'Alamat Satuan Kerja Pengadilan Agama', 'config')
+('__cfg_alamat_instansi', 'Alamat Satuan Kerja Pengadilan Agama', 'config'),
+('__cfg_kontak_instansi', '', 'config'),
+('__cfg_logo_instansi', '', 'config'),
+('__cfg_logo_aplikasi', '', 'config')
 ON CONFLICT (username) DO NOTHING;
 
 -- 1. Akun Admin Default (Username: admin | PIN/Password: 123456)

@@ -37,9 +37,11 @@ export default function Sidebar({
   onClose,
   activeCrudSheet,
   onSelectCrudSheet,
-  onLogout
+  onLogout,
+  appSettings
 }) {
   const isAdmin = user?.role === 'admin'
+  const logoSrc = appSettings?.logoAplikasi || logoKlikCuti
   const isIzinKeluarActive = activeTab === 'izin-keluar-hakim' || activeTab === 'izin-keluar-asn'
   const isCetakActive = activeTab === 'cetak' || activeTab === 'cetak-cuti' || activeTab === 'cetak-izin-keluar'
   const [izinKeluarOpen, setIzinKeluarOpen] = useState(isIzinKeluarActive)
@@ -92,9 +94,9 @@ export default function Sidebar({
         <div className="p-4 pt-[max(1rem,env(safe-area-inset-top))] flex justify-between items-center border-b border-green-900/60 md:hidden bg-[#0d1e16]">
           <div className="flex items-center gap-2.5">
             <img
-              src={logoKlikCuti}
+              src={logoSrc}
               alt="Logo KlikCuti"
-              className="w-7 h-7 object-contain"
+              className="w-7 h-7 object-contain rounded-lg"
               onError={(e) => {
                 e.target.src = '/logo-klikcuti.png'
               }}

@@ -22,11 +22,13 @@ import {
   getDaftarPetugasCuti
 } from '../services/api'
 import { getNamaKotaInstansi } from '../lib/utils'
+import CourtLogo from './CourtLogo'
 
 export default function AdminRekapitulasi({ appSettings }) {
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
   const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
   const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
+  const kontakInstansi = appSettings?.kontakInstansi || ''
   const kotaInstansi = getNamaKotaInstansi(namaInstansi)
   // Tab Aktif: 'bulanan' atau 'sisa_desember'
   const [activeSubTab, setActiveSubTab] = useState('bulanan')
@@ -1306,18 +1308,16 @@ export default function AdminRekapitulasi({ appSettings }) {
       )}
 
       {/* ========================================================================= */}
-      {/* 3. TAMPILAN RESMI CETAK (PRINT-ONLY LAYOUT UNTUK PENGADILAN AGAMA LUMAJANG) */}
+      {/* 3. TAMPILAN RESMI CETAK (PRINT-ONLY LAYOUT KOP SATUAN KERJA DINAMIS)     */}
       {/* ========================================================================= */}
       <div className="hidden print-only text-black">
-        {/* KOP RESMI PENGADILAN AGAMA LUMAJANG */}
+        {/* KOP RESMI SATUAN KERJA */}
         <div className="flex items-center gap-4 pb-3 border-b-2 border-black mb-4">
-          <img
-            src="/logo_instansi.png"
-            alt="Logo Mahkamah Agung"
+          <CourtLogo
+            logoInstansi={appSettings?.logoInstansi}
+            namaInstansi={namaInstansi}
+            size={56}
             className="w-16 h-16 object-contain shrink-0"
-            onError={(e) => {
-              e.target.style.display = 'none'
-            }}
           />
           <div className="text-center flex-1">
             <h3 className="text-xs font-bold uppercase tracking-wider">
@@ -1335,6 +1335,11 @@ export default function AdminRekapitulasi({ appSettings }) {
             <p className="text-[9px] text-gray-600">
               {alamatInstansi}
             </p>
+            {kontakInstansi && (
+              <p className="text-[9px] text-gray-600">
+                {kontakInstansi}
+              </p>
+            )}
           </div>
         </div>
 

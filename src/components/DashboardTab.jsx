@@ -19,10 +19,46 @@ import {
   Check,
   RotateCcw,
   Scale,
-  Briefcase
+  Briefcase,
+  Upload,
+  Image as ImageIcon,
+  Trash2
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import { getNamaSingkatInstansi } from '../lib/utils'
+import CourtLogo from './CourtLogo'
+
+/**
+ * Mengubah ukuran & mengompresi file gambar logo di browser agar ringan disimpan.
+ */
+function compressLogoFile(file, maxDim = 220) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'))
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onerror = () => reject(new Error('Format file gambar tidak valid.'))
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim))
+        const w = Math.max(1, Math.round((img.width || maxDim) * scale))
+        const h = Math.max(1, Math.round((img.height || maxDim) * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        ctx.clearRect(0, 0, w, h)
+        ctx.drawImage(img, 0, 0, w, h)
+        let dataUrl = canvas.toDataURL('image/png')
+        if (dataUrl.length > 280000) {
+          dataUrl = canvas.toDataURL('image/webp', 0.85)
+        }
+        resolve(dataUrl)
+      }
+      img.src = String(reader.result || '')
+    }
+    reader.readAsDataURL(file)
+  })
+}
 
 const PRESET_PENGADILAN_AGAMA = [
   'Pengadilan Agama Lumajang',
@@ -45,6 +81,9 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
   const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
   const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
   const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
+  const kontakInstansi = appSettings?.kontakInstansi || ''
+  const logoInstansi = appSettings?.logoInstansi || ''
+  const logoAplikasi = appSettings?.logoAplikasi || ''
   const shortInstansi = getNamaSingkatInstansi(namaInstansi)
 
   const [isEditInstansiOpen, setIsEditInstansiOpen] = useState(false)
@@ -52,6 +91,9 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
   const [inputKodeSatker, setInputKodeSatker] = useState(kodeSatker)
   const [inputNamaPta, setInputNamaPta] = useState(namaPta)
   const [inputAlamat, setInputAlamat] = useState(alamatInstansi)
+  const [inputKontak, setInputKontak] = useState(kontakInstansi)
+  const [inputLogoInstansi, setInputLogoInstansi] = useState(logoInstansi)
+  const [inputLogoAplikasi, setInputLogoAplikasi] = useState(logoAplikasi)
   const [savingInstansi, setSavingInstansi] = useState(false)
 
   const handleOpenEditInstansi = () => {
@@ -59,7 +101,26 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
     setInputKodeSatker(kodeSatker)
     setInputNamaPta(namaPta)
     setInputAlamat(alamatInstansi)
+    setInputKontak(kontakInstansi)
+    setInputLogoInstansi(logoInstansi)
+    setInputLogoAplikasi(logoAplikasi)
     setIsEditInstansiOpen(true)
+  }
+
+  const handleUploadLogo = async (e, setter) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      Swal.fire('Format Tidak Didukung', 'Pilih file gambar PNG, JPG, atau WEBP.', 'warning')
+      return
+    }
+    try {
+      const dataUrl = await compressLogoFile(file, 220)
+      setter(dataUrl)
+    } catch (err) {
+      Swal.fire('Gagal Memproses Gambar', err.message || 'File gambar gagal dimuat.', 'error')
+    }
   }
 
   const handleSimpanInstansi = async (e) => {
@@ -70,6 +131,9 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
     const cleanKode = String(inputKodeSatker || '').trim().toUpperCase()
     const cleanPta = String(inputNamaPta || '').trim()
     const cleanAlamat = String(inputAlamat || '').trim()
+    const cleanKontak = String(inputKontak || '').trim()
+    const cleanLogoInstansi = String(inputLogoInstansi || '').trim()
+    const cleanLogoAplikasi = String(inputLogoAplikasi || '').trim()
 
     if (!cleanName || !cleanKode || !cleanPta || !cleanAlamat) {
       Swal.fire('Data Belum Lengkap', 'Nama Pengadilan Agama, Kode Satker, Nama PTA, dan Alamat wajib diisi.', 'warning')
@@ -81,7 +145,10 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
       namaInstansi: cleanName,
       kodeSatker: cleanKode,
       namaPta: cleanPta,
-      alamatInstansi: cleanAlamat
+      alamatInstansi: cleanAlamat,
+      kontakInstansi: cleanKontak,
+      logoInstansi: cleanLogoInstansi,
+      logoAplikasi: cleanLogoAplikasi
     })
     setSavingInstansi(false)
 
@@ -129,7 +196,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
 
           <div id="fallback-banner-react" className="hidden py-8 px-4 text-center">
             <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center shadow-lg border-2 border-white/20 mb-2 overflow-hidden bg-white/10">
-              <img src={logoKlikCuti} alt="Logo KlikCuti" className="w-full h-full object-contain" />
+              <img src={logoAplikasi || logoKlikCuti} alt="Logo KlikCuti" className="w-full h-full object-contain" />
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight">KlikCuti</h2>
             <p className="text-xs text-orange-200 tracking-wide font-semibold mt-0.5">
@@ -394,7 +461,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
             <div className="flex justify-between items-center border-b pb-3">
               <div className="flex items-center gap-2">
                 <Building className="w-5 h-5 text-[#B55A30]" />
-                <h3 className="text-base font-black text-gray-800">Ubah Satuan Kerja Pengadilan Agama</h3>
+                <h3 className="text-base font-black text-gray-800">Ubah Identitas, Kop Surat &amp; Logo Satker</h3>
               </div>
               <button
                 type="button"
@@ -407,7 +474,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
 
             <form onSubmit={handleSimpanInstansi} className="space-y-3.5 text-xs">
               <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-[11px] text-emerald-950 leading-relaxed">
-                Administrator berwenang mengatur identitas <strong>Pengadilan Agama</strong>, <strong>Kode Satker Nomor Surat</strong>, <strong>Pengadilan Tinggi Agama</strong>, dan <strong>Alamat</strong> untuk seluruh tampilan Dashboard, Formulir Cetak, Kop Laporan, dan Notifikasi WhatsApp.
+                Administrator berwenang mengatur identitas <strong>Pengadilan Agama</strong>, <strong>Kode Satker Nomor Surat</strong>, <strong>Pengadilan Tinggi Agama</strong>, <strong>Alamat</strong>, <strong>Kontak Kop</strong>, serta <strong>Logo Instansi &amp; Logo Aplikasi</strong> untuk seluruh tampilan dan formulir cetak.
               </div>
 
               <div>
@@ -457,6 +524,115 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
                   className="w-full p-2.5 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
                   required
                 />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Kontak Kop Surat (Website, Email, Telepon)</label>
+                <input
+                  type="text"
+                  value={inputKontak}
+                  onChange={(e) => setInputKontak(e.target.value)}
+                  placeholder="Contoh: www.pa-xxx.go.id, pa.xxx@gmail.com, Telepon. (0xxx) 123456"
+                  className="w-full p-2.5 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+                />
+              </div>
+
+              {/* Pengaturan Logo Instansi (Kop Surat) & Logo Aplikasi */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="p-3 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-gray-800 flex items-center gap-1.5 text-[11px]">
+                      <ImageIcon className="w-3.5 h-3.5 text-[#B55A30]" />
+                      Logo Instansi (Kop Surat)
+                    </span>
+                    {inputLogoInstansi && (
+                      <button
+                        type="button"
+                        onClick={() => setInputLogoInstansi('')}
+                        className="text-[10px] font-bold text-red-600 hover:underline flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-12 h-14 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                      <CourtLogo
+                        logoInstansi={inputLogoInstansi}
+                        namaInstansi={inputInstansi}
+                        size={40}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex-1 space-y-1.5 min-w-0">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-[11px] font-bold cursor-pointer transition">
+                        <Upload className="w-3 h-3" />
+                        <span>Upload Logo</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          onChange={(e) => handleUploadLogo(e, setInputLogoInstansi)}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={inputLogoInstansi.startsWith('data:') ? '' : inputLogoInstansi}
+                        onChange={(e) => setInputLogoInstansi(e.target.value)}
+                        placeholder={inputLogoInstansi.startsWith('data:') ? 'Gambar terunggah (siap simpan)' : 'Atau tempel URL logo...'}
+                        className="w-full px-2 py-1 rounded-lg border border-gray-300 text-[10px] bg-white text-gray-700"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-extrabold text-gray-800 flex items-center gap-1.5 text-[11px]">
+                      <ImageIcon className="w-3.5 h-3.5 text-[#1A3B2B]" />
+                      Logo Aplikasi (Opsional)
+                    </span>
+                    {inputLogoAplikasi && (
+                      <button
+                        type="button"
+                        onClick={() => setInputLogoAplikasi('')}
+                        className="text-[10px] font-bold text-red-600 hover:underline flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-12 h-14 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                      <img
+                        src={inputLogoAplikasi || logoKlikCuti}
+                        alt="Preview Logo Aplikasi"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex-1 space-y-1.5 min-w-0">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#B55A30] hover:bg-[#9E4C27] text-white text-[11px] font-bold cursor-pointer transition">
+                        <Upload className="w-3 h-3" />
+                        <span>Upload Logo</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          onChange={(e) => handleUploadLogo(e, setInputLogoAplikasi)}
+                          className="hidden"
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={inputLogoAplikasi.startsWith('data:') ? '' : inputLogoAplikasi}
+                        onChange={(e) => setInputLogoAplikasi(e.target.value)}
+                        placeholder={inputLogoAplikasi.startsWith('data:') ? 'Gambar terunggah (siap simpan)' : 'Atau tempel URL logo...'}
+                        className="w-full px-2 py-1 rounded-lg border border-gray-300 text-[10px] bg-white text-gray-700"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div>

@@ -100,7 +100,10 @@ export const DEFAULT_APP_SETTINGS = DEMO_ACTIVE
       namaInstansi: 'Pengadilan Agama',
       kodeSatker: 'WXX-AX',
       namaPta: 'Pengadilan Tinggi Agama',
-      alamatInstansi: 'Alamat Satuan Kerja Pengadilan Agama'
+      alamatInstansi: 'Alamat Satuan Kerja Pengadilan Agama',
+      kontakInstansi: '',
+      logoInstansi: '',
+      logoAplikasi: ''
     }
 
 // Inisialisasi awal localStorage
@@ -164,7 +167,10 @@ export function getAppSettingsSync() {
     namaInstansi: String(stored?.namaInstansi || DEFAULT_APP_SETTINGS.namaInstansi).trim() || DEFAULT_APP_SETTINGS.namaInstansi,
     kodeSatker: String(stored?.kodeSatker || DEFAULT_APP_SETTINGS.kodeSatker).trim() || DEFAULT_APP_SETTINGS.kodeSatker,
     namaPta: String(stored?.namaPta || DEFAULT_APP_SETTINGS.namaPta).trim() || DEFAULT_APP_SETTINGS.namaPta,
-    alamatInstansi: String(stored?.alamatInstansi || DEFAULT_APP_SETTINGS.alamatInstansi).trim() || DEFAULT_APP_SETTINGS.alamatInstansi
+    alamatInstansi: String(stored?.alamatInstansi || DEFAULT_APP_SETTINGS.alamatInstansi).trim() || DEFAULT_APP_SETTINGS.alamatInstansi,
+    kontakInstansi: stored?.kontakInstansi !== undefined ? String(stored.kontakInstansi).trim() : (DEFAULT_APP_SETTINGS.kontakInstansi || ''),
+    logoInstansi: stored?.logoInstansi !== undefined ? String(stored.logoInstansi).trim() : (DEFAULT_APP_SETTINGS.logoInstansi || ''),
+    logoAplikasi: stored?.logoAplikasi !== undefined ? String(stored.logoAplikasi).trim() : (DEFAULT_APP_SETTINGS.logoAplikasi || '')
   }
 }
 
@@ -173,7 +179,10 @@ const APP_CFG_USERNAMES = {
   namaInstansi: '__cfg_nama_instansi',
   kodeSatker: '__cfg_kode_satker',
   namaPta: '__cfg_nama_pta',
-  alamatInstansi: '__cfg_alamat_instansi'
+  alamatInstansi: '__cfg_alamat_instansi',
+  kontakInstansi: '__cfg_kontak_instansi',
+  logoInstansi: '__cfg_logo_instansi',
+  logoAplikasi: '__cfg_logo_aplikasi'
 }
 
 /**
@@ -194,16 +203,23 @@ export async function getAppSettings() {
     if (!error && Array.isArray(data) && data.length > 0) {
       const merged = { ...localSettings }
       for (const row of data) {
-        if (row.username === APP_CFG_USERNAMES.tahunKuota && row.password) {
-          merged.tahunKuota = String(row.password).trim()
-        } else if (row.username === APP_CFG_USERNAMES.namaInstansi && row.password) {
-          merged.namaInstansi = String(row.password).trim()
-        } else if (row.username === APP_CFG_USERNAMES.kodeSatker && row.password) {
-          merged.kodeSatker = String(row.password).trim()
-        } else if (row.username === APP_CFG_USERNAMES.namaPta && row.password) {
-          merged.namaPta = String(row.password).trim()
-        } else if (row.username === APP_CFG_USERNAMES.alamatInstansi && row.password) {
-          merged.alamatInstansi = String(row.password).trim()
+        const val = row.password !== null && row.password !== undefined ? String(row.password).trim() : ''
+        if (row.username === APP_CFG_USERNAMES.tahunKuota && val) {
+          merged.tahunKuota = val
+        } else if (row.username === APP_CFG_USERNAMES.namaInstansi && val) {
+          merged.namaInstansi = val
+        } else if (row.username === APP_CFG_USERNAMES.kodeSatker && val) {
+          merged.kodeSatker = val
+        } else if (row.username === APP_CFG_USERNAMES.namaPta && val) {
+          merged.namaPta = val
+        } else if (row.username === APP_CFG_USERNAMES.alamatInstansi && val) {
+          merged.alamatInstansi = val
+        } else if (row.username === APP_CFG_USERNAMES.kontakInstansi) {
+          merged.kontakInstansi = val
+        } else if (row.username === APP_CFG_USERNAMES.logoInstansi) {
+          merged.logoInstansi = val
+        } else if (row.username === APP_CFG_USERNAMES.logoAplikasi) {
+          merged.logoAplikasi = val
         }
       }
       setLocal('app_settings', merged)
@@ -391,6 +407,32 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
     next.alamatInstansi = cleanAlamat
   }
 
+  if (partialSettings.kontakInstansi !== undefined) {
+    next.kontakInstansi = String(partialSettings.kontakInstansi || '').trim()
+  }
+
+  if (partialSettings.logoInstansi !== undefined) {
+    const cleanLogo = String(partialSettings.logoInstansi || '').trim()
+    if (cleanLogo && cleanLogo.length > 350000) {
+      return {
+        success: false,
+        message: 'Ukuran file Logo Instansi terlalu besar. Gunakan gambar di bawah 250 KB.'
+      }
+    }
+    next.logoInstansi = cleanLogo
+  }
+
+  if (partialSettings.logoAplikasi !== undefined) {
+    const cleanAppLogo = String(partialSettings.logoAplikasi || '').trim()
+    if (cleanAppLogo && cleanAppLogo.length > 350000) {
+      return {
+        success: false,
+        message: 'Ukuran file Logo Aplikasi terlalu besar. Gunakan gambar di bawah 250 KB.'
+      }
+    }
+    next.logoAplikasi = cleanAppLogo
+  }
+
   setLocal('app_settings', next)
 
   let cloudSynced = false
@@ -402,7 +444,7 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
         if (partialSettings[field] !== undefined) {
           rows.push({
             username,
-            password: next[field],
+            password: next[field] ?? '',
             role: 'config',
             updated_at: nowIso
           })
@@ -413,12 +455,23 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
       pushRow('kodeSatker', APP_CFG_USERNAMES.kodeSatker)
       pushRow('namaPta', APP_CFG_USERNAMES.namaPta)
       pushRow('alamatInstansi', APP_CFG_USERNAMES.alamatInstansi)
+      pushRow('kontakInstansi', APP_CFG_USERNAMES.kontakInstansi)
+      pushRow('logoInstansi', APP_CFG_USERNAMES.logoInstansi)
+      pushRow('logoAplikasi', APP_CFG_USERNAMES.logoAplikasi)
 
       if (rows.length > 0) {
         const { error } = await supabase
           .from('users')
           .upsert(rows, { onConflict: 'username' })
         if (error) {
+          const msg = String(error.message || '')
+          if (/value too long|character varying\(255\)/i.test(msg) || error.code === '22001') {
+            return {
+              success: false,
+              message:
+                'Kolom konfigurasi di Supabase masih dibatasi 255 karakter. Jalankan sekali di SQL Editor Supabase: ALTER TABLE public.users ALTER COLUMN password TYPE TEXT;'
+            }
+          }
           return {
             success: false,
             message: `Gagal menyimpan ke Supabase: ${error.message}`
