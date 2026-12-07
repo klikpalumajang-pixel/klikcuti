@@ -3041,16 +3041,19 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
 
     // Sisa per 31 Desember
     const sisaN2 = Math.max(0, hakN2 - diambilN2) // HANGUS per 31 Des
-    const sisaN1 = Math.max(0, hakN1 - diambilN1) // Dibawa ke N-2 thn depan (maks 6 hari sesuai BKN)
-    const sisaN = Math.max(0, hakN - diambilN)    // Dibawa ke N-1 thn depan (100% untuk PNS)
+    const sisaN1 = Math.max(0, hakN1 - diambilN1) // Dibawa ke N-2 thn depan (maks 6 hari)
+    const sisaN = Math.max(0, hakN - diambilN)    // Dibawa ke N-1 thn depan (maks 6 hari)
 
     // Ketentuan PP No. 49 Tahun 2018 (PPPK) & BKN No. 24 Tahun 2017 (PNS):
-    // Cuti tahunan PPPK tidak dapat diakumulasikan ke tahun berikutnya (hangus per 31 Des)
+    // Cuti tahunan PPPK tidak dapat diakumulasikan ke tahun berikutnya (hangus per 31 Des).
+    // Untuk PNS: sisa cuti tahun berjalan (N) maupun tahun lalu (N-1) yang lebih dari 6 hari,
+    // maka yang diakui sebagai sisa tahun berikutnya maksimal adalah 6 hari saja.
     const bawaKeN2Depan = isPPPK ? 0 : Math.min(6, sisaN1)
     const hangusN1 = isPPPK ? 0 : Math.max(0, sisaN1 - 6)
-    const bawaKeN1Depan = isPPPK ? 0 : sisaN
+    const bawaKeN1Depan = isPPPK ? 0 : Math.min(6, sisaN)
+    const hangusN = isPPPK ? 0 : Math.max(0, sisaN - 6)
 
-    const cutiHangus = isPPPK ? sisaN : (sisaN2 + hangusN1)
+    const cutiHangus = isPPPK ? sisaN : (sisaN2 + hangusN1 + hangusN)
     const totalSisaDesember = sisaN2 + sisaN1 + sisaN
     const sisaBisaDibawa = bawaKeN1Depan + bawaKeN2Depan
 
@@ -3091,18 +3094,25 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
         statusKategori = 'habis'
         catatan = '✅ PPPK: Kuota cuti tahunan telah dimanfaatkan secara penuh'
       }
-    } else if (cutiHangus > 0) {
-      statusKategori = 'hangus'
-      catatan = `⚠️ ${cutiHangus} hari hak cuti lampau hangus per 31 Des`
-    } else if (totalTahunanDiambil === 0) {
-      statusKategori = 'nol_cuti'
-      catatan = 'ℹ️ Belum mengambil cuti tahunan sama sekali'
     } else if (totalSisaDesember === 0) {
       statusKategori = 'habis'
       catatan = '✅ Kuota cuti tahunan telah habis terpakai'
+    } else if (cutiHangus > 0) {
+      statusKategori = 'hangus'
+      const hangusLampau = sisaN2 + hangusN1
+      if (hangusLampau > 0 && hangusN > 0) {
+        catatan = `⚠️ ${hangusLampau} hr lampau & ${hangusN} hr sisa N (>6) hangus; diakui ${sisaBisaDibawa} hr ke ${targetTahun + 1}`
+      } else if (hangusN > 0) {
+        catatan = `⚠️ Sisa ${sisaN} hr → diakui ${bawaKeN1Depan} hr sbg N-1 tahun ${targetTahun + 1} (${hangusN} hr >6 hangus)`
+      } else {
+        catatan = `⚠️ ${hangusLampau} hari hak cuti lampau hangus per 31 Des`
+      }
+    } else if (totalTahunanDiambil === 0) {
+      statusKategori = 'nol_cuti'
+      catatan = 'ℹ️ Belum mengambil cuti tahunan sama sekali'
     } else {
       statusKategori = 'aman'
-      catatan = `✅ Sisa ${sisaBisaDibawa} hari dialihkan ke tahun ${targetTahun + 1}`
+      catatan = `✅ Sisa ${sisaBisaDibawa} hari diakui & dialihkan ke tahun ${targetTahun + 1}`
     }
 
     return {
@@ -3131,6 +3141,8 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
       sisaN1,
       sisaN,
       totalSisaDesember,
+      hangusN,
+      hangusN1,
       cutiHangus,
       sisaBisaDibawa,
       // Proyeksi

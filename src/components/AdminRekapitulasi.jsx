@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import Swal from 'sweetalert2'
 import {
   CalendarDays,
@@ -13,7 +13,11 @@ import {
   Info,
   CalendarCheck,
   BarChart3,
-  Flame
+  Flame,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
 } from 'lucide-react'
 import {
   getRekapitulasiCutiBulananDanTahunan,
@@ -23,6 +27,149 @@ import {
 } from '../services/api'
 import { getNamaKotaInstansi } from '../lib/utils'
 import CourtLogo from './CourtLogo'
+
+/**
+ * Pembungkus tabel dengan scrollbar kiri-kanan tersinkron di atas & bawah serta tombol geser cepat.
+ */
+function ScrollableTableWrapper({ children, hint = 'Geser kiri / kanan untuk melihat seluruh kolom tabel' }) {
+  const mainScrollRef = useRef(null)
+  const topScrollRef = useRef(null)
+  const [contentWidth, setContentWidth] = useState(0)
+  const [scrollState, setScrollState] = useState({ left: false, right: false })
+  const ignoreTopUntilRef = useRef(0)
+  const ignoreMainWriteUntilRef = useRef(0)
+
+  const syncMetrics = useCallback(() => {
+    const el = mainScrollRef.current
+    if (!el) return
+    setContentWidth(el.scrollWidth)
+    setScrollState({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    })
+  }, [])
+
+  useEffect(() => {
+    const el = mainScrollRef.current
+    if (!el) return
+    syncMetrics()
+    const ro = new ResizeObserver(syncMetrics)
+    ro.observe(el)
+    if (el.firstElementChild) ro.observe(el.firstElementChild)
+    window.addEventListener('resize', syncMetrics)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', syncMetrics)
+    }
+  }, [syncMetrics, children])
+
+  const handleMainScroll = () => {
+    const el = mainScrollRef.current
+    if (!el) return
+    setScrollState({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    })
+    if (Date.now() < ignoreMainWriteUntilRef.current) return
+    if (topScrollRef.current && Math.abs(topScrollRef.current.scrollLeft - el.scrollLeft) >= 1) {
+      ignoreTopUntilRef.current = Date.now() + 120
+      topScrollRef.current.scrollLeft = el.scrollLeft
+    }
+  }
+
+  const handleTopScroll = () => {
+    const topEl = topScrollRef.current
+    const mainEl = mainScrollRef.current
+    if (!topEl || !mainEl) return
+    if (Date.now() < ignoreTopUntilRef.current) return
+    if (Math.abs(mainEl.scrollLeft - topEl.scrollLeft) >= 1) {
+      ignoreMainWriteUntilRef.current = Date.now() + 120
+      mainEl.scrollLeft = topEl.scrollLeft
+    }
+  }
+
+  const scrollByStep = (delta) => {
+    const el = mainScrollRef.current
+    if (!el) return
+    el.scrollBy({ left: delta, behavior: 'smooth' })
+  }
+
+  const scrollToEdge = (toEnd) => {
+    const el = mainScrollRef.current
+    if (!el) return
+    el.scrollTo({ left: toEnd ? el.scrollWidth : 0, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+      {/* Bilah Kontrol Scroll Kiri-Kanan + Scrollbar Atas Tersinkron */}
+      <div className="no-print bg-gray-50/90 border-b border-gray-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-bold text-gray-600 flex items-center gap-1.5">
+          <ChevronLeft className="w-3.5 h-3.5 text-[#B55A30]" />
+          <span>{hint}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-[#B55A30]" />
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => scrollToEdge(false)}
+            disabled={!scrollState.left}
+            className="p-1.5 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            title="Geser ke paling kiri"
+          >
+            <ChevronsLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollByStep(-320)}
+            disabled={!scrollState.left}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Kiri</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollByStep(320)}
+            disabled={!scrollState.right}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+          >
+            <span>Kanan</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToEdge(true)}
+            disabled={!scrollState.right}
+            className="p-1.5 rounded-lg bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            title="Geser ke paling kanan"
+          >
+            <ChevronsRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollbar Horizontal Atas (Selalu terlihat tanpa harus scroll ke bawah tabel) */}
+      <div
+        ref={topScrollRef}
+        onScroll={handleTopScroll}
+        className="no-print overflow-x-auto custom-scrollbar-wide bg-gray-100/70 border-b border-gray-200"
+      >
+        <div style={{ width: `${Math.max(contentWidth, 100)}px`, height: '1px' }} />
+      </div>
+
+      {/* Area Tabel Utama dengan Scrollbar Horizontal Bawah */}
+      <div
+        ref={mainScrollRef}
+        onScroll={handleMainScroll}
+        className="overflow-x-auto custom-scrollbar-wide"
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
 
 export default function AdminRekapitulasi({ appSettings }) {
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
@@ -721,9 +868,8 @@ export default function AdminRekapitulasi({ appSettings }) {
           {/* TABEL 1A: MATRIKS BULANAN PEGAWAI */}
           {/* ========================================================================= */}
           {viewModeBulanan === 'matriks' && (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left border-collapse text-xs">
+            <ScrollableTableWrapper>
+              <table className="w-full min-w-[1060px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#1A3B2B] text-white font-extrabold uppercase tracking-wider text-[11px]">
                       <th className="py-3 px-2 text-center w-10">No</th>
@@ -821,17 +967,15 @@ export default function AdminRekapitulasi({ appSettings }) {
                     </tfoot>
                   )}
                 </table>
-              </div>
-            </div>
+            </ScrollableTableWrapper>
           )}
 
           {/* ========================================================================= */}
           {/* TABEL 1B: DAFTAR DETAIL PERMOHONAN */}
           {/* ========================================================================= */}
           {viewModeBulanan === 'detail' && (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left border-collapse text-xs">
+            <ScrollableTableWrapper>
+              <table className="w-full min-w-[960px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-[#1A3B2B] text-white font-extrabold uppercase tracking-wider text-[11px]">
                       <th className="py-3 px-3 text-center w-10">No</th>
@@ -896,8 +1040,7 @@ export default function AdminRekapitulasi({ appSettings }) {
                     )}
                   </tbody>
                 </table>
-              </div>
-            </div>
+            </ScrollableTableWrapper>
           )}
         </div>
       )}
@@ -926,7 +1069,7 @@ export default function AdminRekapitulasi({ appSettings }) {
               dari kuota tertua (<strong>N-2 &rarr; N-1 &rarr; N</strong>). Pada akhir Desember tahun
               berjalan: Sisa hak <strong>N-2 akan HANGUS/KADALUARSA</strong> per 31 Desember pukul 23:59.
               Sisa hak <strong>N-1</strong> dialihkan ke tahun berikutnya sebagai kuota <strong>N-2</strong> (maksimal 6 hari).
-              Sisa hak <strong>N</strong> dialihkan 100% ke tahun berikutnya sebagai <strong>N-1</strong>.
+              Sisa hak <strong>N</strong> (tahun berjalan) yang diakui sebagai sisa tahun lalu (<strong>N-1</strong>) di tahun berikutnya juga <strong>maksimal 6 hari</strong> — jika sisa tahun berjalan lebih dari 6 hari (misal 11 hari), maka yang diakui sebagai sisa tahun lalu adalah <strong>6 hari saja</strong>.
             </p>
           </div>
 
@@ -958,10 +1101,10 @@ export default function AdminRekapitulasi({ appSettings }) {
                   className="w-full bg-gray-50 border border-gray-300 text-gray-800 text-xs font-bold rounded-xl px-3 py-2 focus:ring-2 focus:ring-[#1A3B2B] outline-none"
                 >
                   <option value="all">Semua Status Aparatur</option>
-                  <option value="hangus">⚠️ Pegawai yang Ada Cuti N-2 Hangus</option>
+                  <option value="hangus">⚠️ Ada Cuti Hangus (N-2 / &gt;6 Hari)</option>
                   <option value="nol_cuti">ℹ️ Pegawai yang Belum Mengambil Cuti</option>
                   <option value="habis">✅ Pegawai yang Cuti Tahunannya Habis</option>
-                  <option value="aman">✅ Kuota Aman & Terbawa Penuh</option>
+                  <option value="aman">✅ Kuota Aman &amp; Terbawa Penuh</option>
                 </select>
               </div>
 
@@ -1022,7 +1165,7 @@ export default function AdminRekapitulasi({ appSettings }) {
 
             <div className="bg-white p-4 rounded-2xl border border-red-200 bg-red-50/30 shadow-xs">
               <span className="text-[10px] font-bold uppercase tracking-wider text-red-600 block">
-                Cuti N-2 Hangus
+                Cuti Hangus (N-2 / &gt;6 Hr)
               </span>
               <div className="text-2xl font-black text-red-600 mt-1">
                 {dataSisaDesember?.totalHangusSemua || 0}
@@ -1048,9 +1191,8 @@ export default function AdminRekapitulasi({ appSettings }) {
           {/* ========================================================================= */}
           {/* TABEL KOMPREHENSIF SISA CUTI AKHIR DESEMBER */}
           {/* ========================================================================= */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left border-collapse text-xs">
+          <ScrollableTableWrapper hint="Gunakan tombol Kiri/Kanan atau geser scrollbar di atas/bawah tabel untuk melihat seluruh kolom & Keterangan">
+            <table className="w-full min-w-[1440px] text-left border-collapse text-xs">
                 <thead>
                   {/* Tier 1 Header */}
                   <tr className="bg-[#1A3B2B] text-white font-black uppercase tracking-wider text-[11px] text-center divide-x divide-green-800">
@@ -1101,8 +1243,8 @@ export default function AdminRekapitulasi({ appSettings }) {
                     <th className="py-2 px-1.5 w-11 font-black text-white bg-emerald-800">Sisa Des</th>
                     {/* Proyeksi Depan */}
                     <th className="py-2 px-1 w-10 text-orange-200">Hak N (12)</th>
-                    <th className="py-2 px-1 w-10 text-orange-200">Ke N-1</th>
-                    <th className="py-2 px-1 w-10 text-orange-200">Ke N-2</th>
+                    <th className="py-2 px-1 w-12 text-orange-200" title="Maksimal 6 hari dari sisa N tahun berjalan">Ke N-1 (Maks 6)</th>
+                    <th className="py-2 px-1 w-12 text-orange-200" title="Maksimal 6 hari dari sisa N-1">Ke N-2 (Maks 6)</th>
                     <th className="py-2 px-1.5 w-12 font-black text-white bg-[#B55A30]">Est. Total</th>
                     {/* Cuti Lainnya */}
                     <th className="py-2 px-1 w-9 text-gray-300">Sakit</th>
@@ -1304,8 +1446,7 @@ export default function AdminRekapitulasi({ appSettings }) {
                   </tfoot>
                 )}
               </table>
-            </div>
-          </div>
+          </ScrollableTableWrapper>
         </div>
       )}
 

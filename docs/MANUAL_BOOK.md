@@ -464,8 +464,8 @@ Menu Master Data disederhanakan menjadi **Kelola 9 Master Data** yang rapi (kare
    - Filter berdasarkan Tahun, Bulan, Jenis Cuti, Status, dan Pencarian Pegawai.
    - Menampilkan KPI ringkas, grafik batang distribusi 12 bulan interaktif, mode matriks bulanan, mode rincian transaksi (kolom tabel telah disederhanakan tanpa kolom *Keterangan* yang tidak diperlukan), serta tombol **Ekspor CSV** dan **Cetak Laporan**.
 2. **Tab 2 — Rekap Sisa Cuti Akhir Desember (BKN No. 24/2017)**:
-   - Menghitung otomatis sisa hak $N-2$ (hangus per 31 Desember), sisa $N-1$ (terbawa maks 6 hari), sisa $N$ (terbawa 100%), proyeksi hak tahun baru $(N+1)$, serta sisa cuti lainnya termasuk **Cuti Alasan Penting (maks 10 hari)**.
-   - Menyediakan cetak Berita Acara Rekapitulasi Sisa Cuti tertanggal 31 Desember.
+   - Menghitung otomatis sisa hak $N-2$ (hangus per 31 Desember), sisa $N-1$ (terbawa maks 6 hari), sisa tahun berjalan $N$ yang diakui sebagai sisa tahun lalu ($N-1$) di tahun berikutnya **maksimal 6 hari** *(apabila sisa tahun berjalan lebih dari 6 hari, misal 11 hari, maka yang diakui sebagai sisa tahun lalu adalah 6 hari saja)*, proyeksi hak tahun baru $(N+1)$, serta sisa cuti lainnya termasuk **Cuti Alasan Penting (maks 10 hari)**.
+   - Dilengkapi fasilitas **scroll kiri & kanan** (scrollbar atas & bawah tersinkron serta tombol cepat `Kiri` / `Kanan` / awal / akhir) dan cetak Berita Acara Rekapitulasi Sisa Cuti tertanggal 31 Desember.
 
 ---
 
