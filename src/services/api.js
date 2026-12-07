@@ -1074,6 +1074,59 @@ export async function getOptionsPersetujuan() {
   }
 }
 
+/**
+ * Mengambil daftar pejabat Ketua dan Wakil Ketua beserta Jabatan & NIP
+ * untuk pilihan Pejabat Pemberi Izin Keluar (tersedia untuk semua role).
+ */
+export async function getPejabatKetuaWakil() {
+  const { namaInstansi } = getAppSettingsSync()
+  let rows = []
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('pegawai')
+        .select('nip, nama_pegawai, jabatan, status')
+      if (!error && Array.isArray(data)) {
+        rows = data
+      }
+    } catch (e) {
+      console.error('getPejabatKetuaWakil error:', e)
+    }
+  }
+
+  if (rows.length === 0) {
+    rows = getLocal('pegawai', INITIAL_PEGAWAI)
+  }
+
+  const mapped = []
+  for (const p of rows) {
+    const statusLower = String(p.status || 'aktif').toLowerCase()
+    if (statusLower === 'non aktif' || statusLower === 'mutasi') continue
+
+    const rawJabatan = String(p.jabatan || '').trim()
+    const jLower = rawJabatan.toLowerCase()
+    const isWakil = /wakil\s*ketua/.test(jLower)
+    const isKetua = !isWakil && /\bketua\b/.test(jLower) && !/panitera|sekretaris|kasubbag|hakim|muda/.test(jLower)
+
+    if (!isKetua && !isWakil) continue
+
+    const formattedJabatan = jLower.includes('pengadilan')
+      ? rawJabatan
+      : `${rawJabatan} ${namaInstansi}`
+
+    mapped.push({
+      nama: p.nama_pegawai,
+      nip: cleanNip(p.nip || ''),
+      jabatan: formattedJabatan,
+      order: isWakil ? 2 : 1
+    })
+  }
+
+  mapped.sort((a, b) => a.order - b.order || a.nama.localeCompare(b.nama))
+  return mapped
+}
+
 // Helper pengkodean tahap & cakupan penerima notifikasi tanpa mengubah skema kolom DB
 export function parseTipeNotif(rawVal) {
   const raw = String(rawVal || 'semua').toLowerCase().trim()

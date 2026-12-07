@@ -66,6 +66,17 @@ export const DEMO_PEGAWAI = [
     status: 'Aktif'
   },
   {
+    nip: '198104122007041008',
+    nama_pegawai: 'Dr. H. Muhammad Yusuf, S.H.I., M.H.',
+    no_wa: '081200000008',
+    jabatan: 'Wakil Ketua Pengadilan Agama',
+    golongan: 'Pembina Utama Muda (IV/c)',
+    unit_kerja: 'Pimpinan',
+    link_barcode_ttd: 'https://klikcuti-demo.vercel.app/tte/198104122007041008',
+    jenis_kepegawaian: 'PNS',
+    status: 'Aktif'
+  },
+  {
     nip: '198008172006041002',
     nama_pegawai: 'Drs. Hendra Wijaya, M.H.',
     no_wa: '081200000002',
@@ -144,6 +155,7 @@ export const DEMO_USERS = [
 
 export const DEMO_MASA_KERJA = [
   { nip: '197805142005011001', nama_pegawai: 'Dr. H. Ahmad Fauzan, S.H., M.H.', masa_kerja_tahun: 21, masa_kerja_bulan: 9, tmt: '2005-01-01' },
+  { nip: '198104122007041008', nama_pegawai: 'Dr. H. Muhammad Yusuf, S.H.I., M.H.', masa_kerja_tahun: 19, masa_kerja_bulan: 8, tmt: '2007-04-01' },
   { nip: '198008172006041002', nama_pegawai: 'Drs. Hendra Wijaya, M.H.', masa_kerja_tahun: 20, masa_kerja_bulan: 6, tmt: '2006-04-01' },
   { nip: '198303212009122003', nama_pegawai: 'Siti Aminah, S.H., M.H.', masa_kerja_tahun: 16, masa_kerja_bulan: 10, tmt: '2009-12-01' },
   { nip: '198911102015032004', nama_pegawai: 'Rina Kusuma, S.Kom.', masa_kerja_tahun: 11, masa_kerja_bulan: 7, tmt: '2015-03-01' },
@@ -157,6 +169,14 @@ export const DEMO_MASTER_CUTI = [
     nip: '197805142005011001',
     nama_pegawai: 'Dr. H. Ahmad Fauzan, S.H., M.H.',
     n: 12, n_1: 6, n_2: 0,
+    kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 10, kuota_cltn: 1096,
+    diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0,
+    diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0
+  },
+  {
+    nip: '198104122007041008',
+    nama_pegawai: 'Dr. H. Muhammad Yusuf, S.H.I., M.H.',
+    n: 12, n_1: 4, n_2: 0,
     kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 10, kuota_cltn: 1096,
     diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0,
     diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0
@@ -243,7 +263,8 @@ export const DEMO_ATASAN_PPPK = [
 
 export const DEMO_PEMBERI_CUTI = [
   { id: 1, nama_pegawai: 'Dr. H. Ahmad Fauzan, S.H., M.H.', nip: '197805142005011001' },
-  { id: 2, nama_pegawai: 'Drs. Hendra Wijaya, M.H.', nip: '198008172006041002' }
+  { id: 2, nama_pegawai: 'Dr. H. Muhammad Yusuf, S.H.I., M.H.', nip: '198104122007041008' },
+  { id: 3, nama_pegawai: 'Drs. Hendra Wijaya, M.H.', nip: '198008172006041002' }
 ]
 
 export const DEMO_PENERIMA_NOTIFIKASI = [

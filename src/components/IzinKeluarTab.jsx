@@ -27,7 +27,7 @@ import Swal from 'sweetalert2'
 import {
   getFormDataPengajuan,
   getDaftarPegawai,
-  getOptionsPersetujuan,
+  getPejabatKetuaWakil,
   getIzinKeluarList,
   submitIzinKeluar,
   deleteIzinKeluar,
@@ -41,6 +41,15 @@ const NAMA_BULAN_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ]
+
+function getNamaHariIndo(dateStr) {
+  const iso = toInputDate(dateStr)
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return ''
+  const dt = new Date(y, m - 1, d)
+  return NAMA_HARI_ID[dt.getDay()] || ''
+}
 
 function formatHariTanggal(dateStr) {
   const iso = toInputDate(dateStr)
@@ -84,11 +93,9 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
   const [needsTableSetup, setNeedsTableSetup] = useState(false)
   const [copiedSql, setCopiedSql] = useState(false)
 
-  // Data Master Pegawai & Pejabat Pemberi Izin
+  // Data Master Pegawai & Pejabat Ketua/Wakil Ketua
   const [daftarPegawai, setDaftarPegawai] = useState([])
-  const [listPejabatPemberi, setListPejabatPemberi] = useState([])
-  const [listAtasanPNS, setListAtasanPNS] = useState([])
-  const [listAtasanPPPK, setListAtasanPPPK] = useState([])
+  const [listKetuaWakil, setListKetuaWakil] = useState([])
 
   // Form State
   const [nip, setNip] = useState(isAdmin ? '' : user?.username || '')
@@ -107,26 +114,22 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
   const [manualPejabat, setManualPejabat] = useState(false)
   const [namaPejabat, setNamaPejabat] = useState('')
   const [nipPejabat, setNipPejabat] = useState('')
-  const [jabatanPejabat, setJabatanPejabat] = useState(
-    isHakimTab ? `Ketua ${namaInstansi}` : 'Atasan Langsung'
-  )
+  const [jabatanPejabat, setJabatanPejabat] = useState('')
 
   const [isLoadingPegawai, setIsLoadingPegawai] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [suksesModal, setSuksesModal] = useState(null)
 
-  // Load Options & Daftar Pegawai
+  // Load Daftar Ketua & Wakil Ketua + Daftar Pegawai (jika Admin)
   useEffect(() => {
     let mounted = true
     const loadMaster = async () => {
-      const [opts, pegList] = await Promise.all([
-        getOptionsPersetujuan(),
+      const [kwList, pegList] = await Promise.all([
+        getPejabatKetuaWakil(),
         isAdmin ? getDaftarPegawai() : Promise.resolve([])
       ])
       if (!mounted) return
-      setListPejabatPemberi(opts?.pejabat || [])
-      setListAtasanPNS(opts?.atasanPNS || [])
-      setListAtasanPPPK(opts?.atasanPPPK || [])
+      setListKetuaWakil(kwList || [])
       setDaftarPegawai(pegList || [])
     }
     loadMaster()
@@ -157,13 +160,6 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
     loadRiwayat()
   }, [activeKategori, user?.username])
 
-  // Update default jabatan pejabat saat ganti kategori (Hakim vs ASN)
-  useEffect(() => {
-    if (!namaPejabat) {
-      setJabatanPejabat(isHakimTab ? `Ketua ${namaInstansi}` : 'Atasan Langsung')
-    }
-  }, [isHakimTab, namaInstansi])
-
   // Fetch data pemohon dari NIP
   const fetchPegawai = async (targetNip, targetDate) => {
     const cleanN = cleanNip(targetNip)
@@ -193,36 +189,6 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
     }
   }, [user?.username, isAdmin])
 
-  // Daftar opsi Pejabat Pemberi Izin gabungan sesuai kategori
-  const opsiPejabatGabungan = useMemo(() => {
-    const map = new Map()
-    const pegMap = new Map((daftarPegawai || []).map((p) => [cleanNip(p.nip), p]))
-
-    const addOpt = (item, defaultRoleLabel) => {
-      if (!item?.nama) return
-      const key = cleanNip(item.nip) || item.nama.toLowerCase()
-      if (map.has(key)) return
-      const foundPeg = pegMap.get(cleanNip(item.nip))
-      map.set(key, {
-        nama: item.nama,
-        nip: cleanNip(item.nip || ''),
-        jabatan: foundPeg?.jabatan || defaultRoleLabel
-      })
-    }
-
-    if (isHakimTab) {
-      ;(listPejabatPemberi || []).forEach((p) => addOpt(p, `Ketua ${namaInstansi}`))
-      ;(listAtasanPNS || []).forEach((p) => addOpt(p, `Pimpinan ${namaInstansi}`))
-    } else {
-      const primaryAtasan = jenisKepegawaian === 'PPPK' ? listAtasanPPPK : listAtasanPNS
-      ;(primaryAtasan || []).forEach((p) => addOpt(p, 'Atasan Langsung'))
-      ;(listAtasanPNS || []).forEach((p) => addOpt(p, 'Atasan Langsung PNS'))
-      ;(listAtasanPPPK || []).forEach((p) => addOpt(p, 'Atasan Langsung PPPK'))
-      ;(listPejabatPemberi || []).forEach((p) => addOpt(p, 'Pejabat Pemberi Izin'))
-    }
-    return Array.from(map.values())
-  }, [isHakimTab, jenisKepegawaian, listPejabatPemberi, listAtasanPNS, listAtasanPPPK, daftarPegawai, namaInstansi])
-
   // Urutkan daftar pegawai untuk Admin: Hakim di atas saat tab Hakim, Non-Hakim di atas saat tab ASN
   const sortedPegawaiForAdmin = useMemo(() => {
     if (!isAdmin) return []
@@ -240,10 +206,13 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
 
   const handleSelectPejabat = (selectedNama) => {
     setNamaPejabat(selectedNama)
-    const found = opsiPejabatGabungan.find((o) => o.nama === selectedNama)
+    const found = (listKetuaWakil || []).find((o) => o.nama === selectedNama)
     if (found) {
+      setJabatanPejabat(found.jabatan || '')
       setNipPejabat(found.nip || '')
-      setJabatanPejabat(found.jabatan || (isHakimTab ? `Ketua ${namaInstansi}` : 'Atasan Langsung'))
+    } else {
+      setJabatanPejabat('')
+      setNipPejabat('')
     }
   }
 
@@ -525,24 +494,26 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
       {/* KONTEN 1: FORM PENGAJUAN SESUAI LAMPIRAN */}
       {subView === 'form' && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* BAGIAN A: PEJABAT PEMBERI IZIN (Sesuai posisi teratas di kedua lampiran) */}
+          {/* BAGIAN A: PEJABAT PEMBERI IZIN (KETUA / WAKIL KETUA) */}
           <div className="bg-white p-4 md:p-5 rounded-2xl shadow-xs border border-gray-100 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#B55A30]" />
                 <h3 className="text-xs font-black text-[#B55A30] uppercase tracking-wider">
                   {isHakimTab
-                    ? 'A. Pejabat Pemberi Izin (Yang bertandatangan di bawah ini / Selaku)'
-                    : 'A. Pejabat (Atasan Langsung Pemberi Izin)'}
+                    ? 'A. Pejabat Pemberi Izin (Ketua / Wakil Ketua)'
+                    : 'A. Pejabat (Ketua / Wakil Ketua Pemberi Izin)'}
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setManualPejabat((prev) => !prev)}
-                className="text-[11px] font-bold text-[#1A3B2B] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg cursor-pointer transition"
-              >
-                {manualPejabat ? 'Pilih dari Daftar Master' : 'Input Pejabat Manual'}
-              </button>
+              {listKetuaWakil.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setManualPejabat((prev) => !prev)}
+                  className="text-[11px] font-bold text-[#1A3B2B] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg cursor-pointer transition"
+                >
+                  {manualPejabat ? 'Pilih dari Daftar' : 'Input Pejabat Manual'}
+                </button>
+              )}
             </div>
 
             {!manualPejabat ? (
@@ -550,8 +521,8 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-bold text-gray-700 mb-1">
                     {isHakimTab
-                      ? 'Yang bertandatangan di bawah ini (Nama Pejabat Pemberi Izin) *'
-                      : 'Nama Pejabat (Atasan Langsung yang Memberikan Izin) *'}
+                      ? 'Yang bertandatangan di bawah ini (Ketua / Wakil Ketua) *'
+                      : 'Nama Pejabat (Ketua / Wakil Ketua) *'}
                   </label>
                   <select
                     value={namaPejabat}
@@ -559,51 +530,55 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                     className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold focus:ring-2 focus:ring-[#B55A30]"
                     required
                   >
-                    <option value="">-- Pilih Pejabat Pemberi Izin --</option>
-                    {opsiPejabatGabungan.map((o) => (
+                    <option value="">-- Pilih Ketua atau Wakil Ketua --</option>
+                    {listKetuaWakil.map((o) => (
                       <option key={`${o.nip}-${o.nama}`} value={o.nama}>
-                        {o.nama} {o.nip ? `(${o.nip})` : ''}
+                        {o.nama}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                    {isHakimTab ? 'Selaku (Jabatan Pejabat) *' : 'Jabatan Pejabat *'}
+                <div className={isHakimTab ? 'sm:col-span-2' : ''}>
+                  <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                    {isHakimTab ? 'Selaku (Jabatan Pejabat — Otomatis)' : 'Jabatan Pejabat (Otomatis)'}
                   </label>
                   <input
                     type="text"
                     value={jabatanPejabat}
-                    onChange={(e) => setJabatanPejabat(e.target.value)}
-                    placeholder={isHakimTab ? `Ketua ${namaInstansi}` : 'Sekretaris / Panitera / Kasubbag'}
-                    className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-medium focus:ring-2 focus:ring-[#B55A30]"
+                    readOnly
+                    placeholder="Otomatis muncul setelah memilih pejabat"
+                    className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 text-xs font-bold"
                     required
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-500 mb-1">NIP Pejabat</label>
-                  <input
-                    type="text"
-                    value={nipPejabat}
-                    onChange={(e) => setNipPejabat(e.target.value)}
-                    placeholder="NIP Pejabat"
-                    className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-mono"
-                  />
-                </div>
+                {!isHakimTab && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                      NIP Pejabat (Otomatis)
+                    </label>
+                    <input
+                      type="text"
+                      value={nipPejabat}
+                      readOnly
+                      placeholder="Otomatis muncul setelah memilih pejabat"
+                      className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 text-xs font-mono font-bold"
+                    />
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className={`grid grid-cols-1 ${isHakimTab ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 text-xs`}>
                 <div>
                   <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                    {isHakimTab ? 'Nama Pejabat Pemberi Izin *' : 'Nama Pejabat / Atasan *'}
+                    {isHakimTab ? 'Nama Pejabat Pemberi Izin *' : 'Nama Pejabat *'}
                   </label>
                   <input
                     type="text"
                     value={namaPejabat}
                     onChange={(e) => setNamaPejabat(e.target.value)}
-                    placeholder="Nama lengkap & gelar"
+                    placeholder="Nama Ketua / Wakil Ketua"
                     className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold"
                     required
                   />
@@ -616,21 +591,23 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                     type="text"
                     value={jabatanPejabat}
                     onChange={(e) => setJabatanPejabat(e.target.value)}
-                    placeholder={isHakimTab ? `Ketua ${namaInstansi}` : 'Sekretaris / Panitera'}
+                    placeholder={`Ketua ${namaInstansi}`}
                     className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs"
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-700 mb-1">NIP Pejabat</label>
-                  <input
-                    type="text"
-                    value={nipPejabat}
-                    onChange={(e) => setNipPejabat(e.target.value)}
-                    placeholder="18 digit NIP"
-                    className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-mono"
-                  />
-                </div>
+                {!isHakimTab && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">NIP Pejabat</label>
+                    <input
+                      type="text"
+                      value={nipPejabat}
+                      onChange={(e) => setNipPejabat(e.target.value)}
+                      placeholder="18 digit NIP"
+                      className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-mono"
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -727,21 +704,20 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                       className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 text-xs"
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                      Nomor WhatsApp Aktif Pemohon <span className="text-gray-400 font-normal">(Untuk menerima notifikasi persetujuan Admin)</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={hp}
+                      onChange={(e) => setHp(e.target.value)}
+                      placeholder="Contoh: 08123456789"
+                      className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-medium focus:ring-2 focus:ring-[#B55A30]"
+                    />
+                  </div>
                 </>
               )}
-
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  Nomor WhatsApp Aktif Pemohon <span className="text-gray-400 font-normal">(Untuk menerima notifikasi persetujuan Admin)</span>
-                </label>
-                <input
-                  type="tel"
-                  value={hp}
-                  onChange={(e) => setHp(e.target.value)}
-                  placeholder="Contoh: 08123456789"
-                  className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-medium focus:ring-2 focus:ring-[#B55A30]"
-                />
-              </div>
             </div>
           </div>
 
@@ -756,10 +732,20 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 mb-1">Hari</label>
+                <input
+                  type="text"
+                  value={getNamaHariIndo(tanggalIzin) || '-'}
+                  readOnly
+                  className="w-full p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 font-black text-xs"
+                />
+              </div>
+
               <div>
                 <label className="block text-[11px] font-bold text-gray-700 mb-1">
-                  {isHakimTab ? 'Hari & Tanggal Izin Keluar *' : 'Tanggal Izin / Surat *'}
+                  {isHakimTab ? 'Tanggal Izin Keluar *' : 'Tanggal Izin / Surat *'}
                 </label>
                 <input
                   type="date"
@@ -768,11 +754,6 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                   className="w-full p-2.5 rounded-xl border border-gray-300 bg-white text-xs font-bold focus:ring-2 focus:ring-[#B55A30]"
                   required
                 />
-                {tanggalIzin && (
-                  <span className="text-[10px] text-emerald-800 font-bold mt-1 block">
-                    {formatHariTanggal(tanggalIzin)}
-                  </span>
-                )}
               </div>
 
               <div>
