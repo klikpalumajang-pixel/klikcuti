@@ -3966,56 +3966,105 @@ export async function submitIzinKeluar(payload) {
     roleType: 'pejabat'
   }
 
-  // 2. Cari nomor WA Admin (dari penerima_notifikasi, fallback ke petugas_cuti / pegawai kepegawaian)
+  // 2. Cari nomor WA Admin (dari penerima_notifikasi & petugas_cuti non-kasubag / analis SDM)
   let adminContacts = await getKontakPejabatSDM(formType)
-  if (!adminContacts || adminContacts.length === 0) {
-    const adminFallback = []
-    if (isSupabaseConfigured()) {
-      try {
-        const { data: petugasRows } = await supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan')
-        const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
-        if (petugasNips.length > 0) {
-          const { data: pegAdminRows } = await supabase
-            .from('pegawai')
-            .select('nip, nama_pegawai, jabatan, no_wa')
-            .in('nip', petugasNips)
-          for (const pa of pegAdminRows || []) {
-            const hpNorm = normalizeWaPhone(pa.no_wa)
-            if (hpNorm.length >= 9) {
-              adminFallback.push({
-                nama: pa.nama_pegawai,
-                jabatan: pa.jabatan || 'Admin',
-                noHp: hpNorm,
-                nip: cleanNip(pa.nip)
-              })
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('Fallback kontak admin petugas_cuti gagal:', e)
+  const extraPegawaiContacts = []
+
+  if (isSupabaseConfigured()) {
+    try {
+      const [{ data: petugasRows }, { data: kepegPegRows }] = await Promise.all([
+        supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan'),
+        supabase
+          .from('pegawai')
+          .select('nip, nama_pegawai, jabatan, no_wa, status')
+          .ilike('jabatan', '%kepegawaian%')
+      ])
+
+      const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
+      let petugasPegMap = new Map()
+      if (petugasNips.length > 0) {
+        const { data: pegAdminRows } = await supabase
+          .from('pegawai')
+          .select('nip, nama_pegawai, jabatan, no_wa, status')
+          .in('nip', petugasNips)
+        petugasPegMap = new Map((pegAdminRows || []).map(pa => [cleanNip(pa.nip), pa]))
       }
-    } else {
-      const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
-      const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
-      for (const pt of localPetugas) {
-        const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
+
+      for (const pt of petugasRows || []) {
+        const cleanPtNip = cleanNip(pt.nip)
+        const peg = petugasPegMap.get(cleanPtNip)
+        if (peg && ['non aktif', 'mutasi'].includes(String(peg.status || '').toLowerCase())) continue
         const hpNorm = normalizeWaPhone(peg?.no_wa)
         if (hpNorm.length >= 9) {
-          adminFallback.push({
-            nama: pt.nama_pegawai || peg?.nama_pegawai,
-            jabatan: pt.jabatan || peg?.jabatan || 'Admin',
+          const jText = peg?.jabatan || pt.jabatan || 'Admin'
+          const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
+          extraPegawaiContacts.push({
+            nama: peg?.nama_pegawai || pt.nama_pegawai,
+            jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
             noHp: hpNorm,
-            nip: cleanNip(pt.nip)
+            nip: cleanPtNip,
+            roleType: isKasubag ? 'kasubag' : 'admin'
           })
         }
       }
+
+      for (const kp of kepegPegRows || []) {
+        if (['non aktif', 'mutasi'].includes(String(kp.status || '').toLowerCase())) continue
+        const hpNorm = normalizeWaPhone(kp.no_wa)
+        if (hpNorm.length >= 9) {
+          const isKasubag = /kasub|kepala\s*sub/i.test(kp.jabatan || '')
+          extraPegawaiContacts.push({
+            nama: kp.nama_pegawai,
+            jabatan: isKasubag ? 'Kasubag Kepegawaian' : (kp.jabatan || 'Kepegawaian'),
+            noHp: hpNorm,
+            nip: cleanNip(kp.nip),
+            roleType: isKasubag ? 'kasubag' : 'admin'
+          })
+        }
+      }
+    } catch (e) {
+      console.warn('Lookup kontak admin & kasubag kepegawaian gagal:', e)
     }
-    adminContacts = adminFallback
+  } else {
+    const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
+    const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
+    for (const pt of localPetugas) {
+      const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
+      const hpNorm = normalizeWaPhone(peg?.no_wa)
+      if (hpNorm.length >= 9) {
+        const jText = peg?.jabatan || pt.jabatan || 'Admin'
+        const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
+        extraPegawaiContacts.push({
+          nama: pt.nama_pegawai || peg?.nama_pegawai,
+          jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
+          noHp: hpNorm,
+          nip: cleanNip(pt.nip),
+          roleType: isKasubag ? 'kasubag' : 'admin'
+        })
+      }
+    }
+    for (const lp of localPegs) {
+      if (!/kepegawaian/i.test(lp.jabatan || '')) continue
+      const hpNorm = normalizeWaPhone(lp.no_wa)
+      if (hpNorm.length >= 9) {
+        const isKasubag = /kasub|kepala\s*sub/i.test(lp.jabatan || '')
+        extraPegawaiContacts.push({
+          nama: lp.nama_pegawai,
+          jabatan: isKasubag ? 'Kasubag Kepegawaian' : lp.jabatan,
+          noHp: hpNorm,
+          nip: cleanNip(lp.nip),
+          roleType: isKasubag ? 'kasubag' : 'admin'
+        })
+      }
+    }
   }
 
-  const waAdmins = (adminContacts || []).map(a => ({ ...a, roleType: 'admin' }))
+  const waAdmins = [
+    ...(adminContacts || []).map(a => ({ ...a, roleType: 'admin' })),
+    ...extraPegawaiContacts
+  ]
 
-  // Gabungkan dan deduplikasi target Fonnte (Pejabat Jabatan + Admin)
+  // Gabungkan & deduplikasi target Fonnte: Pejabat (Ketua/Wakil Ketua), Admin, & Kasubag Kepegawaian
   const penerimaWaMap = new Map()
   if (waPejabat.noHp && waPejabat.noHp.length >= 9) {
     penerimaWaMap.set(waPejabat.noHp, waPejabat)
@@ -4031,7 +4080,13 @@ export async function submitIzinKeluar(payload) {
   const fonnteDetails = []
   for (const p of penerimaWa) {
     const resFonnte = await kirimPesanFonnte(p.noHp, pesanWa)
-    fonnteDetails.push({ nama: p.nama, jabatan: p.jabatan, noHp: p.noHp, ...resFonnte })
+    fonnteDetails.push({
+      nama: p.nama,
+      jabatan: p.jabatan,
+      roleType: p.roleType,
+      noHp: p.noHp,
+      ...resFonnte
+    })
     if (resFonnte.success) fonnteSuccess = true
   }
 
