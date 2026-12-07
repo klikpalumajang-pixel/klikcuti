@@ -53,7 +53,7 @@ export default function App() {
 
   // Pengalihan & Proteksi Hak Akses Tab Berbasis Peran
   const handleSelectTab = (tab) => {
-    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'master', 'rekapitulasi', 'notifikasi']
+    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi']
     if (adminTabs.includes(tab) && user?.role !== 'admin') {
       Swal.fire({
         title: 'Akses Ditolak',
@@ -69,7 +69,7 @@ export default function App() {
 
   // Effect untuk memastikan Pegawai tidak berada di Tab Admin
   useEffect(() => {
-    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'master', 'rekapitulasi', 'notifikasi']
+    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi']
     if (user && user.role !== 'admin' && adminTabs.includes(activeTab)) {
       setActiveTab('beranda')
     }
@@ -360,10 +360,11 @@ export default function App() {
               />
             )}
 
-            {user?.role === 'admin' && activeTab === 'cetak' && (
+            {user?.role === 'admin' && (activeTab === 'cetak' || activeTab === 'cetak-cuti' || activeTab === 'cetak-izin-keluar') && (
               <AdminCetak
                 user={user}
                 initialSelectedId={cetakInitialId}
+                initialMode={activeTab === 'cetak-izin-keluar' ? 'izin_keluar' : 'cuti'}
                 appSettings={appSettings}
               />
             )}
@@ -390,7 +391,7 @@ export default function App() {
             )}
 
             {/* JIKA PEGAWAI MENCOBA MEMBUKA TAB ADMIN */}
-            {user?.role !== 'admin' && ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'master', 'rekapitulasi', 'notifikasi'].includes(activeTab) && (
+            {user?.role !== 'admin' && ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi'].includes(activeTab) && (
               <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-red-200 text-center max-w-md mx-auto my-12 animate-fade-in">
                 <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                   <ShieldAlert className="w-8 h-8" />

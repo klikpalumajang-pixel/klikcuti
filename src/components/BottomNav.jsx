@@ -31,7 +31,7 @@ export default function BottomNav({ activeTab, onSelectTab, user }) {
         const isActive =
           activeTab === item.id ||
           (item.id === 'persetujuan' &&
-            (activeTab === 'persetujuan-izin-keluar' || activeTab === 'cetak' || activeTab === 'master' || activeTab === 'rekapitulasi'))
+            (activeTab === 'persetujuan-izin-keluar' || activeTab === 'cetak' || activeTab === 'cetak-cuti' || activeTab === 'cetak-izin-keluar' || activeTab === 'master' || activeTab === 'rekapitulasi'))
         return (
           <button
             key={item.id}

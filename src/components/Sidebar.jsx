@@ -40,13 +40,21 @@ export default function Sidebar({
 }) {
   const isAdmin = user?.role === 'admin'
   const isIzinKeluarActive = activeTab === 'izin-keluar-hakim' || activeTab === 'izin-keluar-asn'
+  const isCetakActive = activeTab === 'cetak' || activeTab === 'cetak-cuti' || activeTab === 'cetak-izin-keluar'
   const [izinKeluarOpen, setIzinKeluarOpen] = useState(isIzinKeluarActive)
+  const [cetakOpen, setCetakOpen] = useState(isCetakActive)
 
   useEffect(() => {
     if (isIzinKeluarActive) {
       setIzinKeluarOpen(true)
     }
   }, [isIzinKeluarActive])
+
+  useEffect(() => {
+    if (isCetakActive) {
+      setCetakOpen(true)
+    }
+  }, [isCetakActive])
 
   const handleNav = (tab) => {
     onSelectTab(tab)
@@ -276,18 +284,58 @@ export default function Sidebar({
                   <span>Approval Izin Keluar</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleNav('cetak')}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
-                    activeTab === 'cetak'
-                      ? 'bg-[#B55A30] text-white shadow-md'
-                      : 'text-gray-200 hover:bg-[#2D5A46]'
-                  }`}
-                >
-                  <Printer className="w-4 h-4 text-blue-300" />
-                  <span>Cetak Formulir Cuti</span>
-                </button>
+                {/* Expandable Menu: Cetak Formulir (Cuti & Izin Keluar) */}
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setCetakOpen((prev) => !prev)}
+                    aria-expanded={cetakOpen}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                      isCetakActive
+                        ? 'bg-[#2D5A46] text-white border border-blue-300/40 shadow-xs'
+                        : 'text-gray-200 hover:bg-[#2D5A46]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Printer className="w-4 h-4 text-blue-300" />
+                      <span>Cetak Formulir</span>
+                    </div>
+                    {cetakOpen ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-blue-200" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-blue-200" />
+                    )}
+                  </button>
+
+                  {cetakOpen && (
+                    <div className="pl-4 ml-3 border-l border-emerald-700/70 space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => handleNav('cetak-cuti')}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[11.5px] font-bold transition text-left cursor-pointer ${
+                          activeTab === 'cetak' || activeTab === 'cetak-cuti'
+                            ? 'bg-[#B55A30] text-white shadow-md'
+                            : 'text-gray-200 hover:bg-[#2D5A46]'
+                        }`}
+                      >
+                        <CalendarRange className="w-3.5 h-3.5 text-blue-200 shrink-0" />
+                        <span>Formulir Cuti</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNav('cetak-izin-keluar')}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[11.5px] font-bold transition text-left cursor-pointer ${
+                          activeTab === 'cetak-izin-keluar'
+                            ? 'bg-[#B55A30] text-white shadow-md'
+                            : 'text-gray-200 hover:bg-[#2D5A46]'
+                        }`}
+                      >
+                        <DoorOpen className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                        <span>Formulir Izin Keluar</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 <button
                   type="button"
