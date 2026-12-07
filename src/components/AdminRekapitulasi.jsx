@@ -26,6 +26,8 @@ import CourtLogo from './CourtLogo'
 
 export default function AdminRekapitulasi({ appSettings }) {
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
+  const kopBaris1 = appSettings?.kopBaris1 ?? 'Mahkamah Agung Republik Indonesia'
+  const kopBaris2 = appSettings?.kopBaris2 ?? 'Direktorat Jenderal Badan Peradilan Agama'
   const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
   const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
   const kontakInstansi = appSettings?.kontakInstansi || ''
@@ -1320,12 +1322,16 @@ export default function AdminRekapitulasi({ appSettings }) {
             className="w-16 h-16 object-contain shrink-0"
           />
           <div className="text-center flex-1">
-            <h3 className="text-xs font-bold uppercase tracking-wider">
-              Mahkamah Agung Republik Indonesia
-            </h3>
-            <h3 className="text-xs font-bold uppercase tracking-wider">
-              Direktorat Jenderal Badan Peradilan Agama
-            </h3>
+            {kopBaris1 && (
+              <h3 className="text-xs font-bold uppercase tracking-wider">
+                {kopBaris1}
+              </h3>
+            )}
+            {kopBaris2 && (
+              <h3 className="text-xs font-bold uppercase tracking-wider">
+                {kopBaris2}
+              </h3>
+            )}
             <h3 className="text-xs font-bold uppercase tracking-wider">
               {namaPta}
             </h3>

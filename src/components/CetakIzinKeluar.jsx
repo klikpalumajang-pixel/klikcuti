@@ -42,6 +42,8 @@ function getJabatanTteLine(jabatanPejabat, namaInstansi) {
 
 export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
+  const kopBaris1 = appSettings?.kopBaris1 ?? 'MAHKAMAH AGUNG REPUBLIK INDONESIA'
+  const kopBaris2 = appSettings?.kopBaris2 ?? 'DIREKTORAT JENDERAL BADAN PERADILAN AGAMA'
   const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
   const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
   const kotaInstansi = getNamaKotaInstansi(namaInstansi)
@@ -369,12 +371,16 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
                 />
               </td>
               <td className="w-[84%] align-middle pb-2.5 text-center">
-                <p className="font-bold uppercase tracking-tight leading-[1.22]" style={{ fontSize: '13pt' }}>
-                  MAHKAMAH AGUNG REPUBLIK INDONESIA
-                </p>
-                <p className="font-bold uppercase tracking-tight leading-[1.22]" style={{ fontSize: '13pt' }}>
-                  DIREKTORAT JENDERAL BADAN PERADILAN AGAMA
-                </p>
+                {kopBaris1 && (
+                  <p className="font-bold uppercase tracking-tight leading-[1.22]" style={{ fontSize: '13pt' }}>
+                    {kopBaris1}
+                  </p>
+                )}
+                {kopBaris2 && (
+                  <p className="font-bold uppercase tracking-tight leading-[1.22]" style={{ fontSize: '13pt' }}>
+                    {kopBaris2}
+                  </p>
+                )}
                 <p className="font-bold uppercase tracking-tight leading-[1.22]" style={{ fontSize: '13pt' }}>
                   {namaPta.toUpperCase()}
                 </p>

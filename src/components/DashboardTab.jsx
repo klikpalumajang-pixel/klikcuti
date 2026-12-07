@@ -1,5 +1,4 @@
-import React, { useState } from 'react'
-import { createPortal } from 'react-dom'
+import React from 'react'
 import logoKlikCuti from '../assets/logo-klikcuti.png'
 import bannerDashboard from '../assets/dashboard-klikcuti.jpeg'
 import {
@@ -9,130 +8,19 @@ import {
   ShieldCheck,
   Sparkles,
   ArrowRight,
-  Clock,
-  CheckCircle,
   Building,
   BarChart3,
-  TrendingUp,
   Edit3,
-  X,
-  Check,
-  RotateCcw,
   Scale,
-  Briefcase,
-  Upload,
-  Image as ImageIcon,
-  Trash2
+  Briefcase
 } from 'lucide-react'
-import Swal from 'sweetalert2'
-import { getNamaSingkatInstansi, compressLogoFile } from '../lib/utils'
-import CourtLogo from './CourtLogo'
+import { getNamaSingkatInstansi } from '../lib/utils'
 
-const PRESET_PENGADILAN_AGAMA = [
-  'Pengadilan Agama Lumajang',
-  'Pengadilan Agama Jember',
-  'Pengadilan Agama Probolinggo',
-  'Pengadilan Agama Kraksaan',
-  'Pengadilan Agama Bondowoso',
-  'Pengadilan Agama Situbondo',
-  'Pengadilan Agama Banyuwangi',
-  'Pengadilan Agama Malang',
-  'Pengadilan Agama Surabaya',
-  'Pengadilan Agama Sidoarjo',
-  'Pengadilan Agama Pasuruan',
-  'Pengadilan Agama Bangil'
-]
-
-export default function DashboardTab({ user, kuota, onNavigate, appSettings, onUpdateAppSettings }) {
+export default function DashboardTab({ user, kuota, onNavigate, appSettings }) {
   const isAdmin = user?.role === 'admin'
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
-  const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
-  const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
-  const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
-  const kontakInstansi = appSettings?.kontakInstansi || ''
-  const logoInstansi = appSettings?.logoInstansi || ''
   const logoAplikasi = appSettings?.logoAplikasi || ''
   const shortInstansi = getNamaSingkatInstansi(namaInstansi)
-
-  const [isEditInstansiOpen, setIsEditInstansiOpen] = useState(false)
-  const [inputInstansi, setInputInstansi] = useState(namaInstansi)
-  const [inputKodeSatker, setInputKodeSatker] = useState(kodeSatker)
-  const [inputNamaPta, setInputNamaPta] = useState(namaPta)
-  const [inputAlamat, setInputAlamat] = useState(alamatInstansi)
-  const [inputKontak, setInputKontak] = useState(kontakInstansi)
-  const [inputLogoInstansi, setInputLogoInstansi] = useState(logoInstansi)
-  const [inputLogoAplikasi, setInputLogoAplikasi] = useState(logoAplikasi)
-  const [savingInstansi, setSavingInstansi] = useState(false)
-
-  const handleOpenEditInstansi = () => {
-    setInputInstansi(namaInstansi)
-    setInputKodeSatker(kodeSatker)
-    setInputNamaPta(namaPta)
-    setInputAlamat(alamatInstansi)
-    setInputKontak(kontakInstansi)
-    setInputLogoInstansi(logoInstansi)
-    setInputLogoAplikasi(logoAplikasi)
-    setIsEditInstansiOpen(true)
-  }
-
-  const handleUploadLogo = async (e, setter) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      Swal.fire('Format Tidak Didukung', 'Pilih file gambar PNG, JPG, atau WEBP.', 'warning')
-      return
-    }
-    try {
-      const dataUrl = await compressLogoFile(file, 220)
-      setter(dataUrl)
-    } catch (err) {
-      Swal.fire('Gagal Memproses Gambar', err.message || 'File gambar gagal dimuat.', 'error')
-    }
-  }
-
-  const handleSimpanInstansi = async (e) => {
-    e.preventDefault()
-    if (!isAdmin || !onUpdateAppSettings) return
-
-    const cleanName = String(inputInstansi || '').trim()
-    const cleanKode = String(inputKodeSatker || '').trim().toUpperCase()
-    const cleanPta = String(inputNamaPta || '').trim()
-    const cleanAlamat = String(inputAlamat || '').trim()
-    const cleanKontak = String(inputKontak || '').trim()
-    const cleanLogoInstansi = String(inputLogoInstansi || '').trim()
-    const cleanLogoAplikasi = String(inputLogoAplikasi || '').trim()
-
-    if (!cleanName || !cleanKode || !cleanPta || !cleanAlamat) {
-      Swal.fire('Data Belum Lengkap', 'Nama Pengadilan Agama, Kode Satker, Nama PTA, dan Alamat wajib diisi.', 'warning')
-      return
-    }
-
-    setSavingInstansi(true)
-    const res = await onUpdateAppSettings({
-      namaInstansi: cleanName,
-      kodeSatker: cleanKode,
-      namaPta: cleanPta,
-      alamatInstansi: cleanAlamat,
-      kontakInstansi: cleanKontak,
-      logoInstansi: cleanLogoInstansi,
-      logoAplikasi: cleanLogoAplikasi
-    })
-    setSavingInstansi(false)
-
-    if (res?.success) {
-      setIsEditInstansiOpen(false)
-      Swal.fire({
-        icon: 'success',
-        title: 'Identitas Satuan Kerja Diperbarui!',
-        text: `Identitas aplikasi kini diubah menjadi ${cleanName} (${cleanKode}).`,
-        confirmButtonColor: '#1A3B2B',
-        timer: 2300
-      })
-    } else {
-      Swal.fire('Gagal', res?.message || 'Tidak dapat menyimpan perubahan identitas satker.', 'error')
-    }
-  }
 
   return (
     <div className="space-y-5 animate-fade-in max-w-4xl mx-auto">
@@ -196,9 +84,9 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
               {isAdmin && (
                 <button
                   type="button"
-                  onClick={handleOpenEditInstansi}
+                  onClick={() => onNavigate && onNavigate('kop-surat')}
                   className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-100/80 hover:bg-orange-200 text-[#B55A30] text-[10px] font-extrabold transition active:scale-95 cursor-pointer border border-orange-200"
-                  title="Ubah Nama Pengadilan Agama (Kewenangan Admin)"
+                  title="Buka Pengaturan Kop Surat & Identitas Satker"
                 >
                   <Edit3 className="w-3 h-3" />
                   <span>Ubah</span>
@@ -414,237 +302,6 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
           </div>
         </div>
       </div>
-      {/* MODAL UBAH NAMA PENGADILAN AGAMA / SATUAN KERJA (KHUSUS ADMIN) */}
-      {isAdmin && isEditInstansiOpen && createPortal(
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsEditInstansiOpen(false)
-          }}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-gray-100 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center border-b pb-3">
-              <div className="flex items-center gap-2">
-                <Building className="w-5 h-5 text-[#B55A30]" />
-                <h3 className="text-base font-black text-gray-800">Ubah Identitas, Kop Surat &amp; Logo Satker</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsEditInstansiOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSimpanInstansi} className="space-y-3.5 text-xs">
-              <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-[11px] text-emerald-950 leading-relaxed">
-                Administrator berwenang mengatur identitas <strong>Pengadilan Agama</strong>, <strong>Kode Satker Nomor Surat</strong>, <strong>Pengadilan Tinggi Agama</strong>, <strong>Alamat</strong>, <strong>Kontak Kop</strong>, serta <strong>Logo Instansi &amp; Logo Aplikasi</strong> untuk seluruh tampilan dan formulir cetak.
-              </div>
-
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">Nama Pengadilan Agama / Satuan Kerja *</label>
-                <input
-                  type="text"
-                  value={inputInstansi}
-                  onChange={(e) => setInputInstansi(e.target.value)}
-                  placeholder="Contoh: Pengadilan Agama Jember"
-                  className="w-full p-2.5 rounded-xl border border-gray-300 font-bold text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Kode Satker Surat *</label>
-                  <input
-                    type="text"
-                    value={inputKodeSatker}
-                    onChange={(e) => setInputKodeSatker(e.target.value)}
-                    placeholder="Contoh: W13-A8"
-                    className="w-full p-2.5 rounded-xl border border-gray-300 font-mono font-bold text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-gray-700 mb-1">Pengadilan Tinggi Agama *</label>
-                  <input
-                    type="text"
-                    value={inputNamaPta}
-                    onChange={(e) => setInputNamaPta(e.target.value)}
-                    placeholder="Contoh: Pengadilan Tinggi Agama Surabaya"
-                    className="w-full p-2.5 rounded-xl border border-gray-300 font-bold text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">Alamat Lengkap (Kop Laporan) *</label>
-                <textarea
-                  rows={2}
-                  value={inputAlamat}
-                  onChange={(e) => setInputAlamat(e.target.value)}
-                  placeholder="Contoh: Jl. KH. Wachid Hasyim No. 68..."
-                  className="w-full p-2.5 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">Kontak Kop Surat (Website, Email, Telepon)</label>
-                <input
-                  type="text"
-                  value={inputKontak}
-                  onChange={(e) => setInputKontak(e.target.value)}
-                  placeholder="Contoh: www.pa-xxx.go.id, pa.xxx@gmail.com, Telepon. (0xxx) 123456"
-                  className="w-full p-2.5 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
-                />
-              </div>
-
-              {/* Pengaturan Logo Instansi (Kop Surat) & Logo Aplikasi */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div className="p-3 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-gray-800 flex items-center gap-1.5 text-[11px]">
-                      <ImageIcon className="w-3.5 h-3.5 text-[#B55A30]" />
-                      Logo Instansi (Kop Surat)
-                    </span>
-                    {inputLogoInstansi && (
-                      <button
-                        type="button"
-                        onClick={() => setInputLogoInstansi('')}
-                        className="text-[10px] font-bold text-red-600 hover:underline flex items-center gap-0.5 cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Reset</span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-12 h-14 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                      <CourtLogo
-                        logoInstansi={inputLogoInstansi}
-                        namaInstansi={inputInstansi}
-                        size={40}
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <div className="flex-1 space-y-1.5 min-w-0">
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-[11px] font-bold cursor-pointer transition">
-                        <Upload className="w-3 h-3" />
-                        <span>Upload Logo</span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          onChange={(e) => handleUploadLogo(e, setInputLogoInstansi)}
-                          className="hidden"
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        value={inputLogoInstansi.startsWith('data:') ? '' : inputLogoInstansi}
-                        onChange={(e) => setInputLogoInstansi(e.target.value)}
-                        placeholder={inputLogoInstansi.startsWith('data:') ? 'Gambar terunggah (siap simpan)' : 'Atau tempel URL logo...'}
-                        className="w-full px-2 py-1 rounded-lg border border-gray-300 text-[10px] bg-white text-gray-700"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-gray-800 flex items-center gap-1.5 text-[11px]">
-                      <ImageIcon className="w-3.5 h-3.5 text-[#1A3B2B]" />
-                      Logo Aplikasi (Opsional)
-                    </span>
-                    {inputLogoAplikasi && (
-                      <button
-                        type="button"
-                        onClick={() => setInputLogoAplikasi('')}
-                        className="text-[10px] font-bold text-red-600 hover:underline flex items-center gap-0.5 cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Reset</span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-12 h-14 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                      <img
-                        src={inputLogoAplikasi || logoKlikCuti}
-                        alt="Preview Logo Aplikasi"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <div className="flex-1 space-y-1.5 min-w-0">
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#B55A30] hover:bg-[#9E4C27] text-white text-[11px] font-bold cursor-pointer transition">
-                        <Upload className="w-3 h-3" />
-                        <span>Upload Logo</span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                          onChange={(e) => handleUploadLogo(e, setInputLogoAplikasi)}
-                          className="hidden"
-                        />
-                      </label>
-                      <input
-                        type="text"
-                        value={inputLogoAplikasi.startsWith('data:') ? '' : inputLogoAplikasi}
-                        onChange={(e) => setInputLogoAplikasi(e.target.value)}
-                        placeholder={inputLogoAplikasi.startsWith('data:') ? 'Gambar terunggah (siap simpan)' : 'Atau tempel URL logo...'}
-                        className="w-full px-2 py-1 rounded-lg border border-gray-300 text-[10px] bg-white text-gray-700"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-gray-700 mb-1.5">Atau Pilih Cepat Nama PA:</label>
-                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scrollbar p-1">
-                  {PRESET_PENGADILAN_AGAMA.map((pa) => (
-                    <button
-                      key={pa}
-                      type="button"
-                      onClick={() => setInputInstansi(pa)}
-                      className={`px-2.5 py-1 rounded-xl font-semibold text-[11px] transition cursor-pointer border ${
-                        inputInstansi.trim().toLowerCase() === pa.toLowerCase()
-                          ? 'bg-[#1A3B2B] text-white border-[#1A3B2B] shadow-xs font-bold'
-                          : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                      }`}
-                    >
-                      {pa}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="submit"
-                  disabled={savingInstansi}
-                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  <Check className="w-4 h-4 text-emerald-300" />
-                  <span>{savingInstansi ? 'Menyimpan...' : 'Simpan Satker'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsEditInstansiOpen(false)}
-                  className="px-4 py-3 rounded-xl border border-gray-300 text-gray-600 font-bold text-xs hover:bg-gray-100 transition cursor-pointer"
-                >
-                  Batal
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
     </div>
   )
 }

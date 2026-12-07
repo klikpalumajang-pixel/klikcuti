@@ -339,6 +339,8 @@ INSERT INTO public.users (username, password, role) VALUES
 ('__cfg_kode_satker', 'WXX-AX', 'config'),
 ('__cfg_nama_pta', 'Pengadilan Tinggi Agama', 'config'),
 ('__cfg_alamat_instansi', 'Alamat Satuan Kerja Pengadilan Agama', 'config'),
+('__cfg_kop_baris1', 'MAHKAMAH AGUNG REPUBLIK INDONESIA', 'config'),
+('__cfg_kop_baris2', 'DIREKTORAT JENDERAL BADAN PERADILAN AGAMA', 'config'),
 ('__cfg_kontak_instansi', '', 'config'),
 ('__cfg_logo_instansi', '', 'config'),
 ('__cfg_logo_aplikasi', '', 'config')

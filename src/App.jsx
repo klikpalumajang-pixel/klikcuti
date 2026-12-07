@@ -14,6 +14,7 @@ import AdminCetak from './components/AdminCetak'
 import AdminMasterCrud from './components/AdminMasterCrud'
 import AdminRekapitulasi from './components/AdminRekapitulasi'
 import PengaturanNotifikasiTab from './components/PengaturanNotifikasiTab'
+import AdminKopSuratTab from './components/AdminKopSuratTab'
 import ProfilTab from './components/ProfilTab'
 import KgbTab from './components/KgbTab'
 import IzinKeluarTab from './components/IzinKeluarTab'
@@ -54,7 +55,7 @@ export default function App() {
 
   // Pengalihan & Proteksi Hak Akses Tab Berbasis Peran
   const handleSelectTab = (tab) => {
-    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi']
+    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi', 'kop-surat']
     if (adminTabs.includes(tab) && user?.role !== 'admin') {
       Swal.fire({
         title: 'Akses Ditolak',
@@ -70,7 +71,7 @@ export default function App() {
 
   // Effect untuk memastikan Pegawai tidak berada di Tab Admin
   useEffect(() => {
-    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi']
+    const adminTabs = ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi', 'kop-surat']
     if (user && user.role !== 'admin' && adminTabs.includes(activeTab)) {
       setActiveTab('beranda')
     }
@@ -397,8 +398,15 @@ export default function App() {
               />
             )}
 
+            {user?.role === 'admin' && activeTab === 'kop-surat' && (
+              <AdminKopSuratTab
+                appSettings={appSettings}
+                onUpdateAppSettings={handleUpdateAppSettings}
+              />
+            )}
+
             {/* JIKA PEGAWAI MENCOBA MEMBUKA TAB ADMIN */}
-            {user?.role !== 'admin' && ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi'].includes(activeTab) && (
+            {user?.role !== 'admin' && ['persetujuan', 'persetujuan-izin-keluar', 'cetak', 'cetak-cuti', 'cetak-izin-keluar', 'master', 'rekapitulasi', 'notifikasi', 'kop-surat'].includes(activeTab) && (
               <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-red-200 text-center max-w-md mx-auto my-12 animate-fade-in">
                 <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                   <ShieldAlert className="w-8 h-8" />

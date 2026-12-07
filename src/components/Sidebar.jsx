@@ -370,6 +370,19 @@ export default function Sidebar({
                     WA
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNav('kop-surat')}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                    activeTab === 'kop-surat'
+                      ? 'bg-[#B55A30] text-white shadow-md'
+                      : 'text-gray-200 hover:bg-[#2D5A46]'
+                  }`}
+                >
+                  <Building2 className="w-4 h-4 text-sky-300" />
+                  <span>Pengaturan Kop Surat</span>
+                </button>
               </nav>
 
               {/* MASTER DATA */}

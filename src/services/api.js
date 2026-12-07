@@ -97,6 +97,8 @@ export const DEFAULT_APP_SETTINGS = DEMO_ACTIVE
   ? DEMO_APP_SETTINGS
   : {
       tahunKuota: '2026',
+      kopBaris1: 'MAHKAMAH AGUNG REPUBLIK INDONESIA',
+      kopBaris2: 'DIREKTORAT JENDERAL BADAN PERADILAN AGAMA',
       namaInstansi: 'Pengadilan Agama',
       kodeSatker: 'WXX-AX',
       namaPta: 'Pengadilan Tinggi Agama',
@@ -164,6 +166,8 @@ export function getAppSettingsSync() {
   const stored = getLocal('app_settings', {})
   return {
     tahunKuota: String(stored?.tahunKuota || DEFAULT_APP_SETTINGS.tahunKuota).trim() || DEFAULT_APP_SETTINGS.tahunKuota,
+    kopBaris1: stored?.kopBaris1 !== undefined ? String(stored.kopBaris1).trim() : (DEFAULT_APP_SETTINGS.kopBaris1 || 'MAHKAMAH AGUNG REPUBLIK INDONESIA'),
+    kopBaris2: stored?.kopBaris2 !== undefined ? String(stored.kopBaris2).trim() : (DEFAULT_APP_SETTINGS.kopBaris2 || 'DIREKTORAT JENDERAL BADAN PERADILAN AGAMA'),
     namaInstansi: String(stored?.namaInstansi || DEFAULT_APP_SETTINGS.namaInstansi).trim() || DEFAULT_APP_SETTINGS.namaInstansi,
     kodeSatker: String(stored?.kodeSatker || DEFAULT_APP_SETTINGS.kodeSatker).trim() || DEFAULT_APP_SETTINGS.kodeSatker,
     namaPta: String(stored?.namaPta || DEFAULT_APP_SETTINGS.namaPta).trim() || DEFAULT_APP_SETTINGS.namaPta,
@@ -176,6 +180,8 @@ export function getAppSettingsSync() {
 
 const APP_CFG_USERNAMES = {
   tahunKuota: '__cfg_tahun_kuota',
+  kopBaris1: '__cfg_kop_baris1',
+  kopBaris2: '__cfg_kop_baris2',
   namaInstansi: '__cfg_nama_instansi',
   kodeSatker: '__cfg_kode_satker',
   namaPta: '__cfg_nama_pta',
@@ -206,6 +212,10 @@ export async function getAppSettings() {
         const val = row.password !== null && row.password !== undefined ? String(row.password).trim() : ''
         if (row.username === APP_CFG_USERNAMES.tahunKuota && val) {
           merged.tahunKuota = val
+        } else if (row.username === APP_CFG_USERNAMES.kopBaris1) {
+          merged.kopBaris1 = val
+        } else if (row.username === APP_CFG_USERNAMES.kopBaris2) {
+          merged.kopBaris2 = val
         } else if (row.username === APP_CFG_USERNAMES.namaInstansi && val) {
           merged.namaInstansi = val
         } else if (row.username === APP_CFG_USERNAMES.kodeSatker && val) {
@@ -363,6 +373,14 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
     next.tahunKuota = cleanYear
   }
 
+  if (partialSettings.kopBaris1 !== undefined) {
+    next.kopBaris1 = String(partialSettings.kopBaris1 || '').trim()
+  }
+
+  if (partialSettings.kopBaris2 !== undefined) {
+    next.kopBaris2 = String(partialSettings.kopBaris2 || '').trim()
+  }
+
   if (partialSettings.namaInstansi !== undefined) {
     const cleanInstansi = String(partialSettings.namaInstansi).trim()
     if (!cleanInstansi) {
@@ -451,6 +469,8 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
         }
       }
       pushRow('tahunKuota', APP_CFG_USERNAMES.tahunKuota)
+      pushRow('kopBaris1', APP_CFG_USERNAMES.kopBaris1)
+      pushRow('kopBaris2', APP_CFG_USERNAMES.kopBaris2)
       pushRow('namaInstansi', APP_CFG_USERNAMES.namaInstansi)
       pushRow('kodeSatker', APP_CFG_USERNAMES.kodeSatker)
       pushRow('namaPta', APP_CFG_USERNAMES.namaPta)

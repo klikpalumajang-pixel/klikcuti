@@ -47,6 +47,8 @@ export const DEMO_QUICK_ACCOUNTS = [
 
 export const DEMO_APP_SETTINGS = {
   tahunKuota: '2026',
+  kopBaris1: 'MAHKAMAH AGUNG REPUBLIK INDONESIA',
+  kopBaris2: 'DIREKTORAT JENDERAL BADAN PERADILAN AGAMA',
   namaInstansi: 'Pengadilan Agama Percontohan',
   kodeSatker: 'W00-A1',
   namaPta: 'Pengadilan Tinggi Agama Percontohan',
