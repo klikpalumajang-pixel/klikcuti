@@ -17,6 +17,15 @@ export const DEMO_QUICK_ACCOUNTS = [
     role: 'admin'
   },
   {
+    id: 'hakim',
+    label: 'Hakim Demo',
+    subtitle: 'Drs. H. Ridwan Hakim, M.H.',
+    username: '197906122005021007',
+    pin: '123456',
+    badge: 'HAKIM',
+    role: 'pegawai'
+  },
+  {
     id: 'pns',
     label: 'Pegawai PNS Demo',
     subtitle: 'Budi Santoso, S.H.',
@@ -90,6 +99,17 @@ export const DEMO_PEGAWAI = [
     status: 'Aktif'
   },
   {
+    nip: '197906122005021007',
+    nama_pegawai: 'Drs. H. Ridwan Hakim, M.H.',
+    no_wa: '081200000007',
+    jabatan: 'Hakim Madya Muda',
+    golongan: 'Pembina Utama Muda (IV/c)',
+    unit_kerja: 'Kepaniteraan / Majelis Hakim',
+    link_barcode_ttd: 'https://klikcuti-demo.vercel.app/tte/197906122005021007',
+    jenis_kepegawaian: 'PNS',
+    status: 'Aktif'
+  },
+  {
     nip: '199204152019031005',
     nama_pegawai: 'Budi Santoso, S.H.',
     no_wa: '081200000005',
@@ -127,6 +147,7 @@ export const DEMO_MASA_KERJA = [
   { nip: '198008172006041002', nama_pegawai: 'Drs. Hendra Wijaya, M.H.', masa_kerja_tahun: 20, masa_kerja_bulan: 6, tmt: '2006-04-01' },
   { nip: '198303212009122003', nama_pegawai: 'Siti Aminah, S.H., M.H.', masa_kerja_tahun: 16, masa_kerja_bulan: 10, tmt: '2009-12-01' },
   { nip: '198911102015032004', nama_pegawai: 'Rina Kusuma, S.Kom.', masa_kerja_tahun: 11, masa_kerja_bulan: 7, tmt: '2015-03-01' },
+  { nip: '197906122005021007', nama_pegawai: 'Drs. H. Ridwan Hakim, M.H.', masa_kerja_tahun: 21, masa_kerja_bulan: 8, tmt: '2005-02-01' },
   { nip: '199204152019031005', nama_pegawai: 'Budi Santoso, S.H.', masa_kerja_tahun: 7, masa_kerja_bulan: 7, tmt: '2019-03-01' },
   { nip: '199509082024212006', nama_pegawai: 'Dewi Lestari, A.Md.', masa_kerja_tahun: 2, masa_kerja_bulan: 4, tmt: '2024-06-01' }
 ]
@@ -163,6 +184,14 @@ export const DEMO_MASTER_CUTI = [
     kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 10, kuota_cltn: 1096,
     diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0,
     diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 2, diambil_cltn: 0
+  },
+  {
+    nip: '197906122005021007',
+    nama_pegawai: 'Drs. H. Ridwan Hakim, M.H.',
+    n: 12, n_1: 5, n_2: 0,
+    kuota_besar: 90, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 10, kuota_cltn: 1096,
+    diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0,
+    diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0
   },
   {
     nip: '199204152019031005',
@@ -393,5 +422,68 @@ export const DEMO_PENGAJUAN_CUTI = [
     nip_pemberi_cuti: '197805142005011001',
     tanggal_disetujui_pemberi_cuti: '2026-09-14',
     no_surat: '0074/KPA.W00-A1/KP5.3/IX/2026'
+  }
+]
+
+export const DEMO_IZIN_KELUAR = [
+  {
+    id_izin: 'IK-20261205001',
+    kategori: 'Hakim',
+    tanggal_izin: '2026-12-05',
+    nip: '197906122005021007',
+    nama_pegawai: 'Drs. H. Ridwan Hakim, M.H.',
+    jabatan: 'Hakim Madya Muda',
+    golongan: 'Pembina Utama Muda (IV/c)',
+    unit_kerja: 'Kepaniteraan / Majelis Hakim',
+    jenis_kepegawaian: 'PNS',
+    jam_keluar: '10:30',
+    jam_kembali: '12:00',
+    jenis_keperluan: 'Kesehatan / Berobat',
+    keperluan: 'Pemeriksaan kesehatan rutin di poliklinik setelah sidang selesai',
+    tujuan_lokasi: 'RSUD Kota Percontohan',
+    no_hp: '081200000007',
+    nama_pejabat: 'Dr. H. Ahmad Fauzan, S.H., M.H.',
+    nip_pejabat: '197805142005011001',
+    jabatan_pejabat: 'Ketua Pengadilan Agama'
+  },
+  {
+    id_izin: 'IK-20261206002',
+    kategori: 'ASN',
+    tanggal_izin: '2026-12-06',
+    nip: '199204152019031005',
+    nama_pegawai: 'Budi Santoso, S.H.',
+    jabatan: 'Analis Perkara Peradilan',
+    golongan: 'Penata Muda Tk. I (III/b)',
+    unit_kerja: 'Kepaniteraan',
+    jenis_kepegawaian: 'PNS',
+    jam_keluar: '13:00',
+    jam_kembali: '14:30',
+    jenis_keperluan: 'Urusan Perbankan / Administrasi',
+    keperluan: 'Mengurus berkas perbankan dan layanan administrasi kependudukan',
+    tujuan_lokasi: 'Bank BRI Cabang Kota Percontohan',
+    no_hp: '081200000005',
+    nama_pejabat: 'Siti Aminah, S.H., M.H.',
+    nip_pejabat: '198303212009122003',
+    jabatan_pejabat: 'Panitera'
+  },
+  {
+    id_izin: 'IK-20261204003',
+    kategori: 'ASN',
+    tanggal_izin: '2026-12-04',
+    nip: '199509082024212006',
+    nama_pegawai: 'Dewi Lestari, A.Md.',
+    jabatan: 'Arsiparis Terampil (PPPK)',
+    golongan: 'Golongan VII',
+    unit_kerja: 'Kesekretariatan',
+    jenis_kepegawaian: 'PPPK',
+    jam_keluar: '09:30',
+    jam_kembali: '11:00',
+    jenis_keperluan: 'Keperluan Keluarga Mendesak',
+    keperluan: 'Menghadiri panggilan mendadak wali kelas sekolah anak',
+    tujuan_lokasi: 'SDN 01 Kota Percontohan',
+    no_hp: '081200000006',
+    nama_pejabat: 'Drs. Hendra Wijaya, M.H.',
+    nip_pejabat: '198008172006041002',
+    jabatan_pejabat: 'Sekretaris'
   }
 ]

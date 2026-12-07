@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import logoKlikCuti from '../assets/logo-klikcuti.png'
 import {
   LayoutDashboard,
@@ -20,7 +20,12 @@ import {
   User,
   BarChart3,
   BellRing,
-  Calculator
+  Calculator,
+  DoorOpen,
+  Scale,
+  Briefcase,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react'
 
 export default function Sidebar({
@@ -34,6 +39,14 @@ export default function Sidebar({
   onLogout
 }) {
   const isAdmin = user?.role === 'admin'
+  const isIzinKeluarActive = activeTab === 'izin-keluar-hakim' || activeTab === 'izin-keluar-asn'
+  const [izinKeluarOpen, setIzinKeluarOpen] = useState(isIzinKeluarActive)
+
+  useEffect(() => {
+    if (isIzinKeluarActive) {
+      setIzinKeluarOpen(true)
+    }
+  }, [isIzinKeluarActive])
 
   const handleNav = (tab) => {
     onSelectTab(tab)
@@ -160,6 +173,59 @@ export default function Sidebar({
                 <History className="w-4 h-4 text-orange-200" />
                 <span>Riwayat Pengajuan Cuti</span>
               </button>
+
+              {/* Expandable Menu: Izin Keluar (Hakim & ASN) */}
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setIzinKeluarOpen((prev) => !prev)}
+                  aria-expanded={izinKeluarOpen}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                    isIzinKeluarActive
+                      ? 'bg-[#2D5A46] text-white border border-orange-300/40 shadow-xs'
+                      : 'text-gray-200 hover:bg-[#2D5A46]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <DoorOpen className="w-4 h-4 text-orange-200" />
+                    <span>Izin Keluar</span>
+                  </div>
+                  {izinKeluarOpen ? (
+                    <ChevronDown className="w-3.5 h-3.5 text-orange-200" />
+                  ) : (
+                    <ChevronRight className="w-3.5 h-3.5 text-orange-200" />
+                  )}
+                </button>
+
+                {izinKeluarOpen && (
+                  <div className="pl-4 ml-3 border-l border-emerald-700/70 space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => handleNav('izin-keluar-hakim')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[11.5px] font-bold transition text-left cursor-pointer ${
+                        activeTab === 'izin-keluar-hakim'
+                          ? 'bg-[#B55A30] text-white shadow-md'
+                          : 'text-gray-200 hover:bg-[#2D5A46]'
+                      }`}
+                    >
+                      <Scale className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                      <span>Izin Keluar Hakim</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleNav('izin-keluar-asn')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[11.5px] font-bold transition text-left cursor-pointer ${
+                        activeTab === 'izin-keluar-asn'
+                          ? 'bg-[#B55A30] text-white shadow-md'
+                          : 'text-gray-200 hover:bg-[#2D5A46]'
+                      }`}
+                    >
+                      <Briefcase className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
+                      <span>Izin Keluar ASN</span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"

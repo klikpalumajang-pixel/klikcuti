@@ -12,7 +12,8 @@ import {
   DEMO_PEMBERI_CUTI,
   DEMO_PENERIMA_NOTIFIKASI,
   DEMO_MASTER_KGB,
-  DEMO_PENGAJUAN_CUTI
+  DEMO_PENGAJUAN_CUTI,
+  DEMO_IZIN_KELUAR
 } from '../lib/demoData.js'
 import {
   cleanNip,
@@ -67,6 +68,8 @@ const INITIAL_PENERIMA_NOTIFIKASI = DEMO_ACTIVE ? DEMO_PENERIMA_NOTIFIKASI : []
 const INITIAL_MASTER_KGB = DEMO_ACTIVE ? DEMO_MASTER_KGB : []
 
 const INITIAL_PENGAJUAN = DEMO_ACTIVE ? DEMO_PENGAJUAN_CUTI : []
+
+const INITIAL_IZIN_KELUAR = DEMO_ACTIVE ? DEMO_IZIN_KELUAR : []
 
 // LocalStorage Persistence Helpers
 function getLocal(key, defaultData) {
@@ -139,6 +142,7 @@ function initLocalDb(forceReset = false) {
     } catch {}
   }
   ensure('pengajuan_cuti', INITIAL_PENGAJUAN)
+  ensure('izin_keluar', INITIAL_IZIN_KELUAR)
   ensure('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
   ensure('app_settings', DEFAULT_APP_SETTINGS)
 }
@@ -3302,12 +3306,13 @@ export async function syncDatabaseFromCloud() {
   }
 
   try {
-    const [pegRes, cutiRes, pengajuanRes, liburRes, notifRes] = await Promise.all([
+    const [pegRes, cutiRes, pengajuanRes, liburRes, notifRes, izinRes] = await Promise.all([
       supabase.from('pegawai').select('*').order('nama_pegawai', { ascending: true }),
       supabase.from('master_cuti').select('*').order('nip', { ascending: true }),
       supabase.from('pengajuan_cuti').select('*').order('tanggal_pengajuan', { ascending: false }),
       supabase.from('master_libur').select('*').order('tanggal_libur', { ascending: true }),
-      supabase.from('penerima_notifikasi').select('*').order('id', { ascending: true })
+      supabase.from('penerima_notifikasi').select('*').order('id', { ascending: true }),
+      supabase.from('izin_keluar').select('*').order('tanggal_izin', { ascending: false })
     ])
 
     if (pegRes.error) throw pegRes.error
@@ -3319,6 +3324,7 @@ export async function syncDatabaseFromCloud() {
     if (Array.isArray(pengajuanRes.data)) setLocal('pengajuan_cuti', pengajuanRes.data)
     if (!liburRes.error && Array.isArray(liburRes.data)) setLocal('master_libur', liburRes.data)
     if (!notifRes.error && Array.isArray(notifRes.data)) setLocal('penerima_notifikasi', notifRes.data)
+    if (!izinRes.error && Array.isArray(izinRes.data)) setLocal('izin_keluar', izinRes.data)
 
     await getAppSettings()
 
@@ -3602,6 +3608,279 @@ export async function saveDataKGB(data) {
       ? 'Data KGB berhasil disimpan ke Supabase Cloud (format DD-MM-YYYY)!'
       : 'Data KGB berhasil disimpan ke database lokal!'
   }
+}
+
+// ============================================================================
+// MODUL IZIN KELUAR KANTOR (HAKIM & ASN)
+// Langsung tercatat & langsung cetak surat tanpa perlu approval Admin
+// ============================================================================
+export const IZIN_KELUAR_SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS public.izin_keluar (
+    id_izin VARCHAR(50) PRIMARY KEY,
+    kategori VARCHAR(20) NOT NULL CHECK (kategori IN ('Hakim', 'ASN')),
+    tanggal_izin DATE NOT NULL DEFAULT CURRENT_DATE,
+    nip VARCHAR(30) REFERENCES public.pegawai(nip) ON UPDATE CASCADE ON DELETE CASCADE,
+    nama_pegawai VARCHAR(255) NOT NULL,
+    jabatan VARCHAR(255) DEFAULT '-',
+    golongan VARCHAR(100) DEFAULT '-',
+    unit_kerja VARCHAR(255) DEFAULT 'Pengadilan Agama',
+    jenis_kepegawaian VARCHAR(30) DEFAULT 'PNS',
+    jam_keluar VARCHAR(10) NOT NULL,
+    jam_kembali VARCHAR(10) NOT NULL,
+    jenis_keperluan VARCHAR(100) DEFAULT 'Kepentingan Pribadi',
+    keperluan TEXT NOT NULL,
+    tujuan_lokasi VARCHAR(255) DEFAULT '-',
+    no_hp VARCHAR(30) DEFAULT '',
+    nama_pejabat VARCHAR(255) NOT NULL,
+    nip_pejabat VARCHAR(30) DEFAULT '',
+    jabatan_pejabat VARCHAR(255) DEFAULT 'Pejabat Pemberi Izin',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_nip ON public.izin_keluar(nip);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_kategori ON public.izin_keluar(kategori);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_tgl ON public.izin_keluar(tanggal_izin DESC);
+ALTER TABLE public.izin_keluar ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.izin_keluar TO anon, authenticated;
+DROP POLICY IF EXISTS "KlikCuti RLS Policy izin_keluar" ON public.izin_keluar;
+CREATE POLICY "KlikCuti RLS Policy izin_keluar" ON public.izin_keluar FOR ALL USING (true) WITH CHECK (true);`
+
+function isMissingIzinKeluarTableError(err) {
+  if (!err) return false
+  const code = String(err.code || '').toUpperCase()
+  const msg = String(err.message || '').toLowerCase()
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    msg.includes('could not find the table') ||
+    (msg.includes('izin_keluar') && msg.includes('does not exist')) ||
+    msg.includes('schema cache')
+  )
+}
+
+function formatIzinKeluarRow(r) {
+  if (!r) return null
+  return {
+    id: r.id_izin,
+    id_izin: r.id_izin,
+    kategori: r.kategori === 'Hakim' ? 'Hakim' : 'ASN',
+    tanggalIzin: toInputDate(r.tanggal_izin) || String(r.tanggal_izin || ''),
+    tanggalDisplay: formatStrDate(r.tanggal_izin),
+    nip: cleanNip(r.nip || ''),
+    nama: r.nama_pegawai || '-',
+    jabatan: r.jabatan || '-',
+    golongan: r.golongan || '-',
+    unit: r.unit_kerja || getAppSettingsSync().namaInstansi,
+    jenisKepegawaian: r.jenis_kepegawaian || 'PNS',
+    jamKeluar: String(r.jam_keluar || '').slice(0, 5),
+    jamKembali: String(r.jam_kembali || '').slice(0, 5),
+    jenisKeperluan: r.jenis_keperluan || 'Kepentingan Pribadi',
+    keperluan: r.keperluan || '-',
+    tujuanLokasi: r.tujuan_lokasi || '-',
+    noHp: r.no_hp || '',
+    namaPejabat: r.nama_pejabat || '-',
+    nipPejabat: cleanNip(r.nip_pejabat || ''),
+    jabatanPejabat: r.jabatan_pejabat || 'Pejabat Pemberi Izin',
+    createdAt: r.created_at || ''
+  }
+}
+
+export async function getIzinKeluarList(kategori = '', nipFilter = '') {
+  const sess = getSessionUserSync()
+  const isAdmin = sess?.role === 'admin'
+  const effectiveNip = isAdmin ? cleanNip(nipFilter || '') : cleanNip(sess?.username || '')
+  const cleanKategori = kategori === 'Hakim' || kategori === 'ASN' ? kategori : ''
+
+  let rows = []
+  let needsTableSetup = false
+  let source = isSupabaseConfigured() ? 'supabase' : (DEMO_ACTIVE ? 'demo' : 'local')
+
+  if (isSupabaseConfigured()) {
+    try {
+      let query = supabase
+        .from('izin_keluar')
+        .select('*')
+        .order('tanggal_izin', { ascending: false })
+        .order('created_at', { ascending: false })
+
+      if (cleanKategori) query = query.eq('kategori', cleanKategori)
+      if (effectiveNip) query = query.eq('nip', effectiveNip)
+
+      const { data, error } = await query
+      if (error) {
+        if (isMissingIzinKeluarTableError(error)) {
+          needsTableSetup = true
+          source = 'local_fallback'
+          rows = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+        } else {
+          throw error
+        }
+      } else {
+        rows = Array.isArray(data) ? data : []
+      }
+    } catch (err) {
+      console.warn('getIzinKeluarList fallback local:', err)
+      source = 'local_fallback'
+      rows = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+    }
+  } else {
+    rows = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+  }
+
+  const filtered = rows
+    .filter(r => {
+      if (cleanKategori && r.kategori !== cleanKategori) return false
+      if (effectiveNip && cleanNip(r.nip) !== effectiveNip) return false
+      return true
+    })
+    .sort((a, b) => {
+      const da = String(b.tanggal_izin || '').localeCompare(String(a.tanggal_izin || ''))
+      if (da !== 0) return da
+      return String(b.created_at || b.id_izin || '').localeCompare(String(a.created_at || a.id_izin || ''))
+    })
+    .map(formatIzinKeluarRow)
+    .filter(Boolean)
+
+  return {
+    items: filtered,
+    needsTableSetup,
+    source
+  }
+}
+
+export async function submitIzinKeluar(payload) {
+  const sess = getSessionUserSync()
+  const isAdmin = sess?.role === 'admin'
+  const cleanN = isAdmin ? cleanNip(payload.nip) : cleanNip(sess?.username || payload.nip)
+  const kategori = payload.kategori === 'Hakim' ? 'Hakim' : 'ASN'
+
+  if (!cleanN || !payload.nama || String(payload.nama).includes('Tidak Ditemukan')) {
+    return { success: false, message: 'Data pemohon (NIP dan Nama) belum valid.' }
+  }
+  if (!payload.tanggalIzin) {
+    return { success: false, message: 'Tanggal izin keluar wajib diisi.' }
+  }
+  if (!payload.jamKeluar || !payload.jamKembali) {
+    return { success: false, message: 'Jam keluar dan perkiraan jam kembali wajib diisi.' }
+  }
+  if (payload.jamKembali <= payload.jamKeluar) {
+    return { success: false, message: 'Jam kembali harus lebih besar daripada jam keluar.' }
+  }
+  if (!String(payload.keperluan || '').trim()) {
+    return { success: false, message: 'Uraian keperluan izin keluar wajib diisi.' }
+  }
+  if (!String(payload.namaPejabat || '').trim()) {
+    return { success: false, message: 'Pejabat pemberi izin / atasan wajib dipilih atau diisi.' }
+  }
+
+  const nowIso = new Date().toISOString()
+  const idIzin = `IK-${Date.now()}`
+  const dataInsert = {
+    id_izin: idIzin,
+    kategori,
+    tanggal_izin: toInputDate(payload.tanggalIzin) || new Date().toISOString().split('T')[0],
+    nip: cleanN,
+    nama_pegawai: String(payload.nama).trim(),
+    jabatan: String(payload.jabatan || '-').trim(),
+    golongan: String(payload.golongan || '-').trim(),
+    unit_kerja: String(payload.unit || getAppSettingsSync().namaInstansi).trim(),
+    jenis_kepegawaian: String(payload.jenisKepegawaian || 'PNS').toUpperCase(),
+    jam_keluar: String(payload.jamKeluar).trim(),
+    jam_kembali: String(payload.jamKembali).trim(),
+    jenis_keperluan: String(payload.jenisKeperluan || 'Kepentingan Pribadi').trim(),
+    keperluan: String(payload.keperluan).trim(),
+    tujuan_lokasi: String(payload.tujuanLokasi || '-').trim() || '-',
+    no_hp: String(payload.hp || '').trim(),
+    nama_pejabat: String(payload.namaPejabat).trim(),
+    nip_pejabat: cleanNip(payload.nipPejabat || ''),
+    jabatan_pejabat: String(payload.jabatanPejabat || (kategori === 'Hakim' ? 'Ketua Pengadilan Agama' : 'Atasan Langsung')).trim(),
+    created_at: nowIso,
+    updated_at: nowIso
+  }
+
+  let needsTableSetup = false
+  let savedToCloud = false
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase.from('izin_keluar').insert([dataInsert])
+      if (error) {
+        if (isMissingIzinKeluarTableError(error)) {
+          needsTableSetup = true
+        } else {
+          return { success: false, message: `Gagal menyimpan izin keluar ke Supabase: ${error.message}` }
+        }
+      } else {
+        savedToCloud = true
+      }
+    } catch (err) {
+      return { success: false, message: `Gagal menyimpan izin keluar: ${err.message}` }
+    }
+  }
+
+  // Simpan di cache lokal agar riwayat & cetak tetap sinkron
+  const localList = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+  localList.unshift(dataInsert)
+  setLocal('izin_keluar', localList)
+
+  const { namaInstansi } = getAppSettingsSync()
+  const pesanWa =
+    `📋 *PEMBERITAHUAN IZIN KELUAR ${kategori.toUpperCase()} (KlikCuti)*\n` +
+    `_${namaInstansi}_\n\n` +
+    `Assalamu'alaikum Wr. Wb.\n` +
+    `Disampaikan permohonan izin keluar kantor pada jam kerja:\n\n` +
+    `👤 *Nama:* ${dataInsert.nama_pegawai}\n` +
+    `🆔 *NIP:* ${dataInsert.nip}\n` +
+    `🏛️ *Kategori:* ${kategori}\n` +
+    `📅 *Tanggal:* ${formatStrDate(dataInsert.tanggal_izin)}\n` +
+    `⏰ *Waktu:* ${dataInsert.jam_keluar} s/d ${dataInsert.jam_kembali} WIB\n` +
+    `📍 *Tujuan:* ${dataInsert.tujuan_lokasi}\n` +
+    `📝 *Keperluan:* ${dataInsert.keperluan}\n` +
+    `✍️ *Pejabat Pemberi Izin:* ${dataInsert.nama_pejabat}\n\n` +
+    `Surat izin keluar telah tercatat di sistem dan siap dicetak.`
+
+  return {
+    success: true,
+    item: formatIzinKeluarRow(dataInsert),
+    savedToCloud,
+    needsTableSetup,
+    pesanWa,
+    message: needsTableSetup
+      ? 'Izin keluar tersimpan lokal & siap dicetak (tabel izin_keluar di Supabase belum dibuat).'
+      : 'Izin keluar berhasil dicatat dan siap dicetak!'
+  }
+}
+
+export async function deleteIzinKeluar(idIzin) {
+  if (!idIzin) return { success: false, message: 'ID izin keluar tidak valid.' }
+  const sess = getSessionUserSync()
+  const isAdmin = sess?.role === 'admin'
+  const cleanUserNip = cleanNip(sess?.username || '')
+
+  const localList = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+  const targetLocal = localList.find(r => r.id_izin === idIzin)
+
+  if (!isAdmin && targetLocal && cleanNip(targetLocal.nip) !== cleanUserNip) {
+    return { success: false, message: 'Anda hanya dapat menghapus data izin keluar pribadi.' }
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      let query = supabase.from('izin_keluar').delete().eq('id_izin', idIzin)
+      if (!isAdmin && cleanUserNip) {
+        query = query.eq('nip', cleanUserNip)
+      }
+      const { error } = await query
+      if (error && !isMissingIzinKeluarTableError(error)) {
+        return { success: false, message: `Gagal menghapus data izin keluar: ${error.message}` }
+      }
+    } catch (err) {
+      return { success: false, message: err.message }
+    }
+  }
+
+  const nextLocal = localList.filter(r => r.id_izin !== idIzin)
+  setLocal('izin_keluar', nextLocal)
+  return { success: true, message: 'Data izin keluar berhasil dihapus.' }
 }
 
 

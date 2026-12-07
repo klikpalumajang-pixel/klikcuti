@@ -157,6 +157,30 @@ CREATE TABLE IF NOT EXISTS public.penerima_notifikasi (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 13. TABEL IZIN KELUAR KANTOR (HAKIM & ASN - LANGSUNG CETAK TANPA APPROVAL ADMIN)
+CREATE TABLE IF NOT EXISTS public.izin_keluar (
+    id_izin VARCHAR(50) PRIMARY KEY, -- Contoh: 'IK-1733542800000'
+    kategori VARCHAR(20) NOT NULL CHECK (kategori IN ('Hakim', 'ASN')),
+    tanggal_izin DATE NOT NULL DEFAULT CURRENT_DATE,
+    nip VARCHAR(30) REFERENCES public.pegawai(nip) ON UPDATE CASCADE ON DELETE CASCADE,
+    nama_pegawai VARCHAR(255) NOT NULL,
+    jabatan VARCHAR(255) DEFAULT '-',
+    golongan VARCHAR(100) DEFAULT '-',
+    unit_kerja VARCHAR(255) DEFAULT 'Pengadilan Agama',
+    jenis_kepegawaian VARCHAR(30) DEFAULT 'PNS',
+    jam_keluar VARCHAR(10) NOT NULL,
+    jam_kembali VARCHAR(10) NOT NULL,
+    jenis_keperluan VARCHAR(100) DEFAULT 'Kepentingan Pribadi',
+    keperluan TEXT NOT NULL,
+    tujuan_lokasi VARCHAR(255) DEFAULT '-',
+    no_hp VARCHAR(30) DEFAULT '',
+    nama_pejabat VARCHAR(255) NOT NULL,
+    nip_pejabat VARCHAR(30) DEFAULT '',
+    jabatan_pejabat VARCHAR(255) DEFAULT 'Pejabat Pemberi Izin',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Skrip migrasi jika tabel sebelumnya dibuat dengan tipe DATE:
 -- ALTER TABLE public.master_kgb ADD COLUMN IF NOT EXISTS tgl_kgb_berikutnya VARCHAR(20);
 -- ALTER TABLE public.master_kgb ALTER COLUMN tgl_kgb_terakhir TYPE VARCHAR(20);
@@ -170,6 +194,9 @@ CREATE INDEX IF NOT EXISTS idx_pengajuan_tgl ON public.pengajuan_cuti(tanggal_pe
 CREATE INDEX IF NOT EXISTS idx_master_libur_tgl ON public.master_libur(tanggal_libur);
 CREATE INDEX IF NOT EXISTS idx_master_kgb_nip ON public.master_kgb(nip);
 CREATE INDEX IF NOT EXISTS idx_master_kgb_tgl ON public.master_kgb(tgl_kgb_terakhir);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_nip ON public.izin_keluar(nip);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_kategori ON public.izin_keluar(kategori);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_tgl ON public.izin_keluar(tanggal_izin DESC);
 
 -- ============================================================================
 -- FUNGSI & TRIGGER OTOMATIS
@@ -237,6 +264,9 @@ ALTER TABLE public.atasan_pppk ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pemberi_cuti ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.master_kgb ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.penerima_notifikasi ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.izin_keluar ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.izin_keluar TO anon, authenticated;
 
 -- ============================================================================
 -- ATURAN ROW LEVEL SECURITY (RLS) - HAK AKSES ADMIN & PEGAWAI
@@ -260,7 +290,7 @@ DECLARE
 BEGIN
     FOR tbl IN 
         SELECT tablename FROM pg_tables WHERE schemaname = 'public' 
-        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi')
+        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi', 'izin_keluar')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Akses Penuh Anon %I" ON public.%I', tbl, tbl);
         EXECUTE format('DROP POLICY IF EXISTS "Admin Full Access %I" ON public.%I', tbl, tbl);
@@ -280,7 +310,7 @@ DECLARE
 BEGIN
     FOR tbl IN 
         SELECT tablename FROM pg_tables WHERE schemaname = 'public' 
-        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi')
+        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi', 'izin_keluar')
     LOOP
         EXECUTE format('CREATE POLICY "KlikCuti RLS Policy %I" ON public.%I FOR ALL USING (true) WITH CHECK (true)', tbl, tbl);
     END LOOP;

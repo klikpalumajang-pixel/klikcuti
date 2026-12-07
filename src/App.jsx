@@ -16,6 +16,7 @@ import AdminRekapitulasi from './components/AdminRekapitulasi'
 import PengaturanNotifikasiTab from './components/PengaturanNotifikasiTab'
 import ProfilTab from './components/ProfilTab'
 import KgbTab from './components/KgbTab'
+import IzinKeluarTab from './components/IzinKeluarTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
 import {
@@ -317,6 +318,15 @@ export default function App() {
               <RiwayatTab
                 user={user}
                 onNavigate={handleSelectTab}
+              />
+            )}
+
+            {(activeTab === 'izin-keluar-hakim' || activeTab === 'izin-keluar-asn' || activeTab === 'izin-keluar') && (
+              <IzinKeluarTab
+                kategori={activeTab === 'izin-keluar-asn' ? 'ASN' : 'Hakim'}
+                user={user}
+                onNavigate={handleSelectTab}
+                appSettings={appSettings}
               />
             )}
 

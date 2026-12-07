@@ -17,7 +17,9 @@ import {
   Edit3,
   X,
   Check,
-  RotateCcw
+  RotateCcw,
+  Scale,
+  Briefcase
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import { getNamaSingkatInstansi } from '../lib/utils'
@@ -282,6 +284,40 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
                 </div>
               </div>
               <ArrowRight className="w-5 h-5 text-gray-400" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('izin-keluar-hakim')}
+              className="w-full bg-gradient-to-r from-[#FCF9EE] to-[#F7F0DC] hover:from-[#F9F3DF] hover:to-[#EFE4C4] border border-[#E5DCC2] text-[#1A3B2B] p-4 rounded-2xl font-bold text-sm shadow-xs flex items-center justify-between active:scale-95 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-[#1A3B2B]/10 rounded-xl text-[#1A3B2B]">
+                  <Scale className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <div className="font-extrabold">Izin Keluar Hakim</div>
+                  <div className="text-[11px] text-stone-600 font-normal">Catat izin keluar & langsung cetak surat</div>
+                </div>
+              </div>
+              <ArrowRight className="w-5 h-5 text-[#B55A30]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('izin-keluar-asn')}
+              className="w-full bg-gradient-to-r from-emerald-50 to-teal-50/70 hover:from-emerald-100/80 hover:to-teal-100/60 border border-emerald-200 text-[#1A3B2B] p-4 rounded-2xl font-bold text-sm shadow-xs flex items-center justify-between active:scale-95 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-emerald-600/10 rounded-xl text-emerald-800">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <div className="font-extrabold">Izin Keluar ASN</div>
+                  <div className="text-[11px] text-emerald-800/80 font-normal">Izin keluar PNS / PPPK & langsung cetak surat</div>
+                </div>
+              </div>
+              <ArrowRight className="w-5 h-5 text-emerald-700" />
             </button>
 
             {isAdmin && (
