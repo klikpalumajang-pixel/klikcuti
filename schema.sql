@@ -342,8 +342,7 @@ INSERT INTO public.users (username, password, role) VALUES
 ('__cfg_kop_baris1', 'MAHKAMAH AGUNG REPUBLIK INDONESIA', 'config'),
 ('__cfg_kop_baris2', 'DIREKTORAT JENDERAL BADAN PERADILAN AGAMA', 'config'),
 ('__cfg_kontak_instansi', '', 'config'),
-('__cfg_logo_instansi', '', 'config'),
-('__cfg_logo_aplikasi', '', 'config')
+('__cfg_logo_instansi', '', 'config')
 ON CONFLICT (username) DO NOTHING;
 
 -- 1. Akun Admin Default (Username: admin | PIN/Password: 123456)

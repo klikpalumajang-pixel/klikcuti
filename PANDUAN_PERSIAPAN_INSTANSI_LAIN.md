@@ -12,7 +12,7 @@ Source code aplikasi KlikCuti ini **sudah dikonfigurasi bersih** agar aman dibag
 - Data awal (`INITIAL_*` pada `src/services/api.js` dan [schema.sql](schema.sql)) sudah bersih tanpa NIP, nama, pengajuan, maupun nomor WA pegawai PA Lumajang.
 - Aplikasi sudah dilengkapi menu **Perhitungan Cuti Tahunan** (di bawah *Dashboard*) yang menjelaskan **Ketentuan Penggunaan Cuti Tahunan** beserta urutan pemotongan otomatis (`N-2 → N-1 → N`) dan simulator interaktif.
 - Aplikasi sudah dilengkapi modul **Izin Keluar Kantor** (*Izin Keluar Hakim* sesuai PERMA Nomor 7 Tahun 2016 & *Izin Keluar ASN* di *Menu Utama*), persetujuan dan fitur **Edit** di menu **Verifikasi & Persetujuan** (*tab Persetujuan Izin Keluar*), **Cetak Formulir** terpadu (*Formulir Cuti* & *Formulir Izin Keluar*), notifikasi WhatsApp otomatis (ke Ketua/Wakil Ketua terpilih, Admin, dan Kasubag Kepegawaian), serta menu **Informasi Pencipta** di *Menu Utama*.
-- **Nama Pengadilan Agama**, **Tahun Kuota**, **Kode Satker Nomor Surat**, **Pengadilan Tinggi Agama**, **Alamat & Kontak Kop Surat (Website, Email, Telepon)**, **Logo Instansi (Kop Surat)**, **Logo Aplikasi**, serta **Penandatangan Laporan** sudah **100% dinamis** dan dapat langsung diatur Admin lewat antarmuka web maupun tabel master (termasuk Kop Surat dan TTE pada **Formulir Cetak Izin Keluar Hakim & ASN** serta **Rekapitulasi Cuti**).
+- **Nama Pengadilan Agama**, **Tahun Kuota**, **Kode Satker Nomor Surat**, **Pengadilan Tinggi Agama**, **Alamat & Kontak Kop Surat (Website, Email, Telepon)**, **Logo Kop Surat (Instansi)**, **Struktur Baris 1–2 Kop Surat**, serta **Penandatangan Laporan** sudah **100% dinamis** dan dapat langsung diatur Admin lewat menu **Panel Admin → Pengaturan Kop Surat** (termasuk Kop Surat dan TTE pada **Formulir Cetak Izin Keluar Hakim & ASN** serta **Rekapitulasi Cuti**).
 
 ### Arsitektur Isolasi
 > **1 Instansi / Satker = 1 Project Supabase + 1 Hosting (Vercel/Server) + 1 Token Fonnte WA + Salinan Kode Bersih**
@@ -33,7 +33,7 @@ Instansi penerima **wajib membuat Project Supabase baru** di [supabase.com](http
 
 1. Jalankan `schema.sql` langsung (sudah bersih tanpa data pegawai satker lain).
 2. Pastikan tabel-tabel berikut terbentuk beserta kebijakan RLS (*Row Level Security*):
-   - `users` (berisi akun awal `admin` dan 8 baris konfigurasi `__cfg_*` termasuk nama satker, alamat, kontak, logo instansi, & logo aplikasi dengan `role = 'config'` dan tipe kolom `password TEXT`)
+   - `users` (berisi akun awal `admin` dan 9 baris konfigurasi `__cfg_*` termasuk struktur baris kop surat, nama satker, alamat, kontak, & logo kop surat dengan `role = 'config'` dan tipe kolom `password TEXT`)
    - `pegawai`
    - `masa_kerja`
    - `master_cuti`
@@ -83,14 +83,14 @@ Setelah aplikasi berhasil dibuka di URL baru, Admin kepegawaian instansi penerim
 1. **Login sebagai Administrator:**
    - Masuk menggunakan username `admin` dan PIN default `123456`.
    - **Segera ubah PIN default `123456`** melalui menu **Kelola Master Data → Akun Login (Users)** demi keamanan.
-2. **Atur Identitas Satker, Kontak Kop, Logo, & Tahun Berjalan Langsung di Aplikasi:**
-   - Di menu **Dashboard**, klik tombol **`Ubah`** pada badge satuan kerja, lalu isi:
-     - **Nama Pengadilan Agama / Satuan Kerja** (misal: *Pengadilan Agama ...*)
+2. **Atur Kop Surat, Identitas Satker, Logo Instansi, & Tahun Berjalan Langsung di Aplikasi:**
+   - Buka menu **Panel Admin → Pengaturan Kop Surat** (atau klik tombol **`Ubah`** pada badge satuan kerja di *Dashboard*), lalu atur dengan pratinjau langsung:
+     - **Baris 1 & Baris 2 Kop** (bawaan: *Mahkamah Agung Republik Indonesia* / *Direktorat Jenderal Badan Peradilan Agama*)
+     - **Pengadilan Tinggi Agama** & **Nama Pengadilan Agama / Satuan Kerja** (misal: *Pengadilan Agama ...*)
      - **Kode Satker Surat** (misal: `W13-A1` untuk format otomatis nomor surat KPA/SEK)
-     - **Pengadilan Tinggi Agama** (untuk Kop Laporan)
      - **Alamat Lengkap** & **Kontak Kop Surat (Website, Email, Telepon)** (untuk Kop Surat & Laporan)
-     - **Logo Instansi (Kop Surat)** & **Logo Aplikasi (Opsional)**: unggah file gambar PNG/JPG/WEBP/SVG langsung dari komputer (otomatis dikompres) atau tempel URL gambar; tersedia pula tombol **Reset**.
-     - Klik **Simpan Satker**. Seluruh pengaturan dan logo otomatis tersimpan di Supabase Cloud (`users` dengan tipe `TEXT`). *(Catatan untuk database Supabase lama sebelum pembaruan ini: jalankan sekali `ALTER TABLE public.users ALTER COLUMN password TYPE TEXT;` pada SQL Editor Supabase agar gambar logo tersimpan ke cloud.)*
+     - **Logo Kop Surat (Instansi)**: unggah file gambar PNG/JPG/WEBP/SVG langsung dari komputer (otomatis dikompres) atau tempel URL gambar; tersedia pula tombol **Reset**. *(Logo aplikasi KlikCuti tetap menggunakan identitas resmi aplikasi.)*
+     - Klik **Simpan Pengaturan Kop Surat**. Seluruh pengaturan dan logo otomatis tersimpan di Supabase Cloud (`users` dengan tipe `TEXT`). *(Catatan untuk database Supabase lama sebelum pembaruan ini: jalankan sekali `ALTER TABLE public.users ALTER COLUMN password TYPE TEXT;` pada SQL Editor Supabase agar gambar logo tersimpan ke cloud.)*
    - Di menu **Informasi Kuota Cuti**, klik **`Ubah Tahun`** untuk mengatur tahun kuota aktif sesuai tahun berjalan (misal `2026`).
 3. **Isi 9 Master Data Instansi Baru:**
    - **Master Data Pegawai**: Input seluruh data Hakim & ASN (PNS & PPPK) instansi tujuan beserta NIP, No. WA aktif, Jabatan, Golongan, Unit Kerja, dan Jenis Kepegawaian.

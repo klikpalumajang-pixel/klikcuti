@@ -78,9 +78,9 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
         {/* ============================================================ */}
         <div className="bg-[#B55A30] pt-4 sm:pt-5 pb-3 sm:pb-3.5 px-4 text-center border-b border-[#9e4c27] shadow-inner shrink-0">
           {/* Logo Aplikasi */}
-          <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-2xl bg-white/20 p-1.5 border-2 border-white/90 shadow-md backdrop-blur-xs flex items-center justify-center overflow-hidden">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-2xl bg-white/20 p-1.5 border-2 border-white/90 shadow-md backdrop-blur-xs flex items-center justify-center">
             <img
-              src={appSettings?.logoAplikasi || logoKlikCuti}
+              src={logoKlikCuti}
               alt="Logo KlikCuti"
               className="w-full h-full object-contain rounded-xl drop-shadow-xs"
               onError={(e) => {

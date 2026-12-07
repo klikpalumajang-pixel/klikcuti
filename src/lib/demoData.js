@@ -54,8 +54,7 @@ export const DEMO_APP_SETTINGS = {
   namaPta: 'Pengadilan Tinggi Agama Percontohan',
   alamatInstansi: 'Jl. Keadilan Digital No. 10, Kota Percontohan',
   kontakInstansi: 'www.pa-percontohan.go.id, info@pa-percontohan.go.id, Telepon. (000) 8781874',
-  logoInstansi: '',
-  logoAplikasi: ''
+  logoInstansi: ''
 }
 
 export const DEMO_PEGAWAI = [

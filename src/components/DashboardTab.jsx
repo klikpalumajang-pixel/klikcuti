@@ -19,7 +19,6 @@ import { getNamaSingkatInstansi } from '../lib/utils'
 export default function DashboardTab({ user, kuota, onNavigate, appSettings }) {
   const isAdmin = user?.role === 'admin'
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
-  const logoAplikasi = appSettings?.logoAplikasi || ''
   const shortInstansi = getNamaSingkatInstansi(namaInstansi)
 
   return (
@@ -52,7 +51,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings }) {
 
           <div id="fallback-banner-react" className="hidden py-8 px-4 text-center">
             <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center shadow-lg border-2 border-white/20 mb-2 overflow-hidden bg-white/10">
-              <img src={logoAplikasi || logoKlikCuti} alt="Logo KlikCuti" className="w-full h-full object-contain" />
+              <img src={logoKlikCuti} alt="Logo KlikCuti" className="w-full h-full object-contain" />
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight">KlikCuti</h2>
             <p className="text-xs text-orange-200 tracking-wide font-semibold mt-0.5">

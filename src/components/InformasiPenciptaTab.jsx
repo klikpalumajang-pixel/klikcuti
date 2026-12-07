@@ -14,8 +14,7 @@ import logoKlikCuti from '../assets/logo-klikcuti.png'
  * Halaman khusus Informasi Pencipta & Hak Cipta Aplikasi KlikCuti
  * di bawah Menu Utama.
  */
-export default function InformasiPenciptaTab({ onNavigate, appSettings }) {
-  const logoSrc = appSettings?.logoAplikasi || logoKlikCuti
+export default function InformasiPenciptaTab({ onNavigate }) {
   return (
     <div className="max-w-4xl mx-auto space-y-5 animate-fade-in">
       {/* Header Banner */}
@@ -24,9 +23,9 @@ export default function InformasiPenciptaTab({ onNavigate, appSettings }) {
           <div className="flex items-start sm:items-center gap-4">
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/20 p-2.5 flex items-center justify-center shrink-0 shadow-inner">
               <img
-                src={logoSrc}
+                src={logoKlikCuti}
                 alt="Logo KlikCuti"
-                className="w-full h-full object-contain rounded-lg"
+                className="w-full h-full object-contain"
                 onError={(e) => {
                   e.target.src = '/logo-klikcuti.png'
                 }}

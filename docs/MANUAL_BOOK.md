@@ -173,7 +173,7 @@ Setelah login berhasil, halaman **Dashboard** menyajikan sapaan personal, ringka
 
 1. **Header & Identitas Satuan Kerja**:
    - Menampilkan nama pengguna aktif serta lencana instansi (misal: *Pengadilan Agama Lumajang*).
-   - Khusus **Admin**, tersedia tombol **Ubah** di sebelah nama instansi untuk mengatur **Nama Pengadilan Agama / Satuan Kerja**, **Kode Satker Surat**, **Pengadilan Tinggi Agama**, **Alamat Lengkap**, **Kontak Kop Surat (Website, Email, Telepon)**, **Logo Instansi (Kop Surat)** (unggah gambar PNG/JPG atau URL), dan **Logo Aplikasi (Opsional)** langsung dari antarmuka web.
+   - Khusus **Admin**, tersedia tombol **Ubah** di sebelah nama instansi sebagai pintasan langsung ke menu **Panel Admin &rarr; Pengaturan Kop Surat** untuk mengatur susunan kop surat (Baris 1–4), Kode Satker, Alamat, Kontak Kop Surat, dan **Logo Kop Surat (Instansi)**.
 2. **Ringkasan Kuota Cepat (4 Kartu)**:
    - **Sisa Cuti Tahunan**: Total saldo aktif $(n-2) + (n-1) + n$.
    - **Tahun Berjalan (N)**: Hak cuti tahun berjalan (`12 Hari`).
@@ -204,11 +204,10 @@ Setelah login berhasil, halaman **Dashboard** menyajikan sapaan personal, ringka
   8. `Informasi Pencipta` *(Halaman khusus identitas pencipta & hak cipta resmi)*
 - **Panel Admin (Khusus Administrator)**:
   1. `Verifikasi & Persetujuan` *(Terpadu memuat dua tab: **Persetujuan Cuti** dan **Persetujuan Izin Keluar**)*
-  2. `Cetak Formulir` *(Sub-menu Expandable)*:
-     - `Formulir Cuti` *(Blangko Resmi PNS & PPPK A4)*
-     - `Formulir Izin Keluar` *(Surat Izin Keluar Hakim PERMA 7/2016 & ASN A4)*
+  2. `Cetak Formulir` *(Terpadu memuat dua tab: **Cetak Formulir Cuti** dan **Cetak Formulir Izin Keluar**)*
   3. `Rekapitulasi Cuti`
   4. `Pengaturan Notifikasi` *(berlencana `WA`)*
+  5. `Pengaturan Kop Surat` *(Pratinjau langsung Kop Surat, identitas satker, kontak, & Logo Kop Surat Instansi)*
 - **Kelola 9 Master Data (Khusus Administrator)**:
   1. `Akun Login (Users)`
   2. `Master Data Pegawai`
@@ -415,7 +414,7 @@ Menu **Pengaturan Notifikasi** (`WA`) di Panel Admin kini menjadi pusat tunggal 
 
 ## BAB XI: PANEL ADMINISTRATOR — CETAK FORMULIR RESMI (CUTI & IZIN KELUAR)
 
-Menu **Cetak Formulir** di Panel Admin kini berbentuk sub-menu expandable dengan dua pilihan: **Formulir Cuti** dan **Formulir Izin Keluar**.
+Menu **Cetak Formulir** di Panel Admin menampilkan dua tab di bagian atas halaman, yaitu **Cetak Formulir Cuti** dan **Cetak Formulir Izin Keluar** (tanpa submenu berlebih di sidebar).
 
 ### 11.1 Blangko Cuti PNS (Standar Resmi BKN / MA)
 Menghasilkan formulir A4 lengkap dengan **4 QR Code TTE** (Pemohon, Atasan Langsung, Paraf Petugas Cuti, dan Pejabat Pemberi Cuti):
@@ -425,11 +424,11 @@ Menghasilkan formulir A4 lengkap dengan **4 QR Code TTE** (Pemohon, Atasan Langs
 ![Pratinjau Cetak Blangko Cuti PPPK](./docs/manual-assets/13_admin_cetak_pppk.png)
 
 ### 11.3 Formulir Izin Keluar Hakim (Sesuai Lampiran PERMA Nomor 7 Tahun 2016)
-Melalui sub-menu **Cetak Formulir &rarr; Formulir Izin Keluar**, Admin dapat memilih permohonan Izin Keluar Hakim yang telah disetujui untuk dicetak sesuai tata naskah **PERMA Nomor 7 Tahun 2016** (tanpa NIP Pejabat pada kolom pejabat dan tanpa No. HP, lengkap dengan nama hari & jam serta blok tanda tangan):
+Melalui tab **Cetak Formulir Izin Keluar**, Admin dapat memilih permohonan Izin Keluar Hakim yang telah disetujui untuk dicetak sesuai tata naskah **PERMA Nomor 7 Tahun 2016** (tanpa NIP Pejabat pada kolom pejabat dan tanpa No. HP, lengkap dengan nama hari & jam serta blok tanda tangan). Tersedia pula tombol **`Sesuaikan Penutup & Logo`** pada toolbar untuk mengubah tempat/tanggal surat, jabatan, nama, NIP penandatangan, dan logo TTE secara langsung sebelum dicetak:
 ![Pratinjau Cetak Formulir Izin Keluar Hakim](./docs/manual-assets/13b_admin_cetak_izin_keluar_hakim.png)
 
 ### 11.4 Formulir Izin Keluar ASN (Sesuai Lampiran Resmi ASN)
-Untuk permohonan Izin Keluar ASN yang telah disetujui, sistem mencetak surat resmi lengkap dengan **Kop Surat dinamis Satuan Kerja**, bagian **A. Pejabat (Nama, Jabatan, & NIP Pejabat)**, **B. Pegawai ASN (Nama, NIP/Gol, & Unit Kerja)**, **C. Hari, Tanggal, Jam, & Keperluan**, serta tanda tangan persetujuan Pejabat Pemberi Izin:
+Untuk permohonan Izin Keluar ASN yang telah disetujui, sistem mencetak surat resmi lengkap dengan **Kop Surat dinamis Satuan Kerja**, bagian **A. Pejabat (Nama, Jabatan, & NIP Pejabat)**, **B. Pegawai ASN (Nama, NIP/Gol, & Unit Kerja)**, **C. Hari, Tanggal, Jam, & Keperluan**, serta blok penutup tanda tangan yang juga dapat disesuaikan lewat **`Sesuaikan Penutup & Logo`**:
 ![Pratinjau Cetak Formulir Izin Keluar ASN](./docs/manual-assets/13c_admin_cetak_izin_keluar_asn.png)
 
 ---
@@ -536,8 +535,8 @@ Untuk keperluan uji coba mandiri, demonstrasi pimpinan, atau pengenalan kepada s
 **T: Apakah tersedia aplikasi demo untuk dicoba tanpa merusak data asli kantor?**  
 *J: Ya. Buka `https://klikcuti-demo.vercel.app` yang berisi data simulasi fiktif lengkap (termasuk Cuti & Izin Keluar Hakim/ASN), 4 tombol masuk cepat (**Admin Demo, Hakim Demo, Pegawai PNS Demo, Pegawai PPPK Demo**), serta tombol "Reset Demo" di bilah atas.*
 
-**T: Jika aplikasi digunakan di instansi/Pengadilan Agama lain, bagaimana cara mengganti Logo dan Kontak Kop Surat?**  
-*J: Masuk sebagai **Admin**, buka **Dashboard**, klik tombol **Ubah** di sebelah nama instansi. Pada modal **Ubah Identitas, Kop Surat & Logo Satker**, Admin dapat langsung mengisi Kontak Kop Surat (website, email, telepon), mengunggah file **Logo Instansi (Kop Surat)** dan **Logo Aplikasi (opsional)** atau menempelkan URL gambarnya, lalu klik **Simpan Satker** tanpa perlu mengedit kode program.*
+**T: Jika aplikasi digunakan di instansi/Pengadilan Agama lain, bagaimana cara mengganti Kop Surat, Logo Instansi, dan Kontak Kop Surat?**  
+*J: Masuk sebagai **Admin**, buka menu **Panel Admin &rarr; Pengaturan Kop Surat** (atau klik tombol **Ubah** di Dashboard). Di halaman tersebut tersedia **Pratinjau Langsung Kop Surat Resmi** untuk mengubah Baris 1–4 kop surat, Kode Satker, Alamat, Kontak Kop Surat (website, email, telepon), serta mengunggah **Logo Kop Surat (Instansi)** atau menempel URL gambarnya, lalu klik **Simpan Pengaturan Kop Surat** tanpa perlu mengedit kode program. Bagian penutup surat pada Cetak Izin Keluar juga dapat disesuaikan langsung lewat tombol **Sesuaikan Penutup & Logo**.*
 
 ---
 

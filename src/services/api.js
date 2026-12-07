@@ -104,8 +104,7 @@ export const DEFAULT_APP_SETTINGS = DEMO_ACTIVE
       namaPta: 'Pengadilan Tinggi Agama',
       alamatInstansi: 'Alamat Satuan Kerja Pengadilan Agama',
       kontakInstansi: '',
-      logoInstansi: '',
-      logoAplikasi: ''
+      logoInstansi: ''
     }
 
 // Inisialisasi awal localStorage
@@ -173,8 +172,7 @@ export function getAppSettingsSync() {
     namaPta: String(stored?.namaPta || DEFAULT_APP_SETTINGS.namaPta).trim() || DEFAULT_APP_SETTINGS.namaPta,
     alamatInstansi: String(stored?.alamatInstansi || DEFAULT_APP_SETTINGS.alamatInstansi).trim() || DEFAULT_APP_SETTINGS.alamatInstansi,
     kontakInstansi: stored?.kontakInstansi !== undefined ? String(stored.kontakInstansi).trim() : (DEFAULT_APP_SETTINGS.kontakInstansi || ''),
-    logoInstansi: stored?.logoInstansi !== undefined ? String(stored.logoInstansi).trim() : (DEFAULT_APP_SETTINGS.logoInstansi || ''),
-    logoAplikasi: stored?.logoAplikasi !== undefined ? String(stored.logoAplikasi).trim() : (DEFAULT_APP_SETTINGS.logoAplikasi || '')
+    logoInstansi: stored?.logoInstansi !== undefined ? String(stored.logoInstansi).trim() : (DEFAULT_APP_SETTINGS.logoInstansi || '')
   }
 }
 
@@ -187,8 +185,7 @@ const APP_CFG_USERNAMES = {
   namaPta: '__cfg_nama_pta',
   alamatInstansi: '__cfg_alamat_instansi',
   kontakInstansi: '__cfg_kontak_instansi',
-  logoInstansi: '__cfg_logo_instansi',
-  logoAplikasi: '__cfg_logo_aplikasi'
+  logoInstansi: '__cfg_logo_instansi'
 }
 
 /**
@@ -228,8 +225,6 @@ export async function getAppSettings() {
           merged.kontakInstansi = val
         } else if (row.username === APP_CFG_USERNAMES.logoInstansi) {
           merged.logoInstansi = val
-        } else if (row.username === APP_CFG_USERNAMES.logoAplikasi) {
-          merged.logoAplikasi = val
         }
       }
       setLocal('app_settings', merged)
@@ -440,17 +435,6 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
     next.logoInstansi = cleanLogo
   }
 
-  if (partialSettings.logoAplikasi !== undefined) {
-    const cleanAppLogo = String(partialSettings.logoAplikasi || '').trim()
-    if (cleanAppLogo && cleanAppLogo.length > 350000) {
-      return {
-        success: false,
-        message: 'Ukuran file Logo Aplikasi terlalu besar. Gunakan gambar di bawah 250 KB.'
-      }
-    }
-    next.logoAplikasi = cleanAppLogo
-  }
-
   setLocal('app_settings', next)
 
   let cloudSynced = false
@@ -477,7 +461,6 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
       pushRow('alamatInstansi', APP_CFG_USERNAMES.alamatInstansi)
       pushRow('kontakInstansi', APP_CFG_USERNAMES.kontakInstansi)
       pushRow('logoInstansi', APP_CFG_USERNAMES.logoInstansi)
-      pushRow('logoAplikasi', APP_CFG_USERNAMES.logoAplikasi)
 
       if (rows.length > 0) {
         const { error } = await supabase

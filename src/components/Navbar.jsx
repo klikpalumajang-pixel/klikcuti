@@ -11,12 +11,10 @@ export default function Navbar({
   onSyncDb,
   onNavigate,
   isDemo,
-  onResetDemo,
-  appSettings
+  onResetDemo
 }) {
   const isAdmin = user?.role === 'admin'
   const inisial = (user?.nama || 'P').charAt(0).toUpperCase()
-  const logoSrc = appSettings?.logoAplikasi || logoKlikCuti
 
   return (
     <header className="bg-[#B55A30] text-white px-4 py-3 md:py-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] flex justify-between items-center shadow-lg relative z-40 shrink-0 border-b border-[#9E4C27]">
@@ -35,9 +33,9 @@ export default function Navbar({
         <div className="flex items-center gap-2.5 sm:gap-3">
           <div className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 shrink-0 flex items-center justify-center">
             <img
-              src={logoSrc}
+              src={logoKlikCuti}
               alt="Logo KlikCuti"
-              className="w-full h-full object-contain drop-shadow rounded-lg"
+              className="w-full h-full object-contain drop-shadow"
               onError={(e) => {
                 e.target.src = '/logo-klikcuti.png'
               }}

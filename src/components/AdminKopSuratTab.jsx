@@ -9,7 +9,6 @@ import {
   Upload,
   FileText
 } from 'lucide-react'
-import logoKlikCuti from '../assets/logo-klikcuti.png'
 import { compressLogoFile } from '../lib/utils'
 import CourtLogo from './CourtLogo'
 
@@ -46,10 +45,9 @@ export default function AdminKopSuratTab({ appSettings, onUpdateAppSettings }) {
   )
   const [kontakInstansi, setKontakInstansi] = useState(appSettings?.kontakInstansi || '')
   const [logoInstansi, setLogoInstansi] = useState(appSettings?.logoInstansi || '')
-  const [logoAplikasi, setLogoAplikasi] = useState(appSettings?.logoAplikasi || '')
   const [saving, setSaving] = useState(false)
 
-  const handleUploadLogo = async (e, setter) => {
+  const handleUploadLogo = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
@@ -59,7 +57,7 @@ export default function AdminKopSuratTab({ appSettings, onUpdateAppSettings }) {
     }
     try {
       const dataUrl = await compressLogoFile(file, 220)
-      setter(dataUrl)
+      setLogoInstansi(dataUrl)
     } catch (err) {
       Swal.fire('Gagal Memproses Gambar', err.message || 'File gambar gagal dimuat.', 'error')
     }
@@ -69,7 +67,6 @@ export default function AdminKopSuratTab({ appSettings, onUpdateAppSettings }) {
     setKopBaris1('MAHKAMAH AGUNG REPUBLIK INDONESIA')
     setKopBaris2('DIREKTORAT JENDERAL BADAN PERADILAN AGAMA')
     setLogoInstansi('')
-    setLogoAplikasi('')
   }
 
   const handleSimpan = async (e) => {
@@ -99,8 +96,7 @@ export default function AdminKopSuratTab({ appSettings, onUpdateAppSettings }) {
       namaPta: cleanPta,
       alamatInstansi: cleanAlamat,
       kontakInstansi: String(kontakInstansi || '').trim(),
-      logoInstansi: String(logoInstansi || '').trim(),
-      logoAplikasi: String(logoAplikasi || '').trim()
+      logoInstansi: String(logoInstansi || '').trim()
     })
     setSaving(false)
 
@@ -327,108 +323,55 @@ export default function AdminKopSuratTab({ appSettings, onUpdateAppSettings }) {
           </div>
         </div>
 
-        {/* Upload Logo Kop Surat & Logo Aplikasi */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-          <div className="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-extrabold text-gray-800 flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-[#B55A30]" />
-                Logo Kop Surat (Instansi)
-              </span>
-              {logoInstansi && (
-                <button
-                  type="button"
-                  onClick={() => setLogoInstansi('')}
-                  className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-14 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                <CourtLogo
-                  logoInstansi={logoInstansi}
-                  namaInstansi={namaInstansi}
-                  size={44}
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="flex-1 space-y-1.5 min-w-0">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-[11px] font-bold cursor-pointer transition">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Logo Instansi</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    onChange={(e) => handleUploadLogo(e, setLogoInstansi)}
-                    className="hidden"
-                  />
-                </label>
-                <input
-                  type="text"
-                  value={logoInstansi.startsWith('data:') ? '' : logoInstansi}
-                  onChange={(e) => setLogoInstansi(e.target.value)}
-                  placeholder={
-                    logoInstansi.startsWith('data:')
-                      ? 'Logo instansi terunggah (siap simpan)'
-                      : 'Atau tempel URL logo instansi...'
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-[11px] bg-white text-gray-700"
-                />
-              </div>
-            </div>
+        {/* Upload Logo Kop Surat Instansi */}
+        <div className="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="font-extrabold text-gray-800 flex items-center gap-1.5">
+              <ImageIcon className="w-4 h-4 text-[#B55A30]" />
+              Logo Kop Surat (Instansi)
+            </span>
+            {logoInstansi && (
+              <button
+                type="button"
+                onClick={() => setLogoInstansi('')}
+                className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
           </div>
-
-          <div className="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-extrabold text-gray-800 flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-[#1A3B2B]" />
-                Logo Aplikasi (Opsional)
-              </span>
-              {logoAplikasi && (
-                <button
-                  type="button"
-                  onClick={() => setLogoAplikasi('')}
-                  className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Reset</span>
-                </button>
-              )}
+          <div className="flex items-center gap-3">
+            <div className="w-14 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+              <CourtLogo
+                logoInstansi={logoInstansi}
+                namaInstansi={namaInstansi}
+                size={44}
+                className="w-full h-full object-contain"
+              />
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-14 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                <img
-                  src={logoAplikasi || logoKlikCuti}
-                  alt="Preview Logo Aplikasi"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="flex-1 space-y-1.5 min-w-0">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#B55A30] hover:bg-[#9E4C27] text-white text-[11px] font-bold cursor-pointer transition">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Logo Aplikasi</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    onChange={(e) => handleUploadLogo(e, setLogoAplikasi)}
-                    className="hidden"
-                  />
-                </label>
+            <div className="flex-1 space-y-1.5 min-w-0">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-[11px] font-bold cursor-pointer transition">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Logo Instansi</span>
                 <input
-                  type="text"
-                  value={logoAplikasi.startsWith('data:') ? '' : logoAplikasi}
-                  onChange={(e) => setLogoAplikasi(e.target.value)}
-                  placeholder={
-                    logoAplikasi.startsWith('data:')
-                      ? 'Logo aplikasi terunggah (siap simpan)'
-                      : 'Atau tempel URL logo aplikasi...'
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-[11px] bg-white text-gray-700"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  onChange={handleUploadLogo}
+                  className="hidden"
                 />
-              </div>
+              </label>
+              <input
+                type="text"
+                value={logoInstansi.startsWith('data:') ? '' : logoInstansi}
+                onChange={(e) => setLogoInstansi(e.target.value)}
+                placeholder={
+                  logoInstansi.startsWith('data:')
+                    ? 'Logo instansi terunggah (siap simpan)'
+                    : 'Atau tempel URL logo instansi...'
+                }
+                className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-[11px] bg-white text-gray-700"
+              />
             </div>
           </div>
         </div>
