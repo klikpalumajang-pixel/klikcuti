@@ -444,7 +444,35 @@ export const DEMO_IZIN_KELUAR = [
     no_hp: '081200000007',
     nama_pejabat: 'Dr. H. Ahmad Fauzan, S.H., M.H.',
     nip_pejabat: '197805142005011001',
-    jabatan_pejabat: 'Ketua Pengadilan Agama'
+    jabatan_pejabat: 'Ketua Pengadilan Agama Percontohan',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-12-05',
+    catatan_approval: 'Disetujui, harap kembali tepat waktu.',
+    no_surat: ''
+  },
+  {
+    id_izin: 'IK-20261207004',
+    kategori: 'Hakim',
+    tanggal_izin: '2026-12-07',
+    nip: '197906122005021007',
+    nama_pegawai: 'Drs. H. Ridwan Hakim, M.H.',
+    jabatan: 'Hakim Madya Muda',
+    golongan: 'Pembina Utama Muda (IV/c)',
+    unit_kerja: 'Kepaniteraan / Majelis Hakim',
+    jenis_kepegawaian: 'PNS',
+    jam_keluar: '13:30',
+    jam_kembali: '15:00',
+    jenis_keperluan: 'Keperluan Keluarga Mendesak',
+    keperluan: 'Menjemput anggota keluarga di stasiun kota',
+    tujuan_lokasi: 'Stasiun Kota Percontohan',
+    no_hp: '081200000007',
+    nama_pejabat: 'Dr. H. Ahmad Fauzan, S.H., M.H.',
+    nip_pejabat: '197805142005011001',
+    jabatan_pejabat: 'Ketua Pengadilan Agama Percontohan',
+    status_approval: 'Menunggu',
+    tgl_approval: '',
+    catatan_approval: '',
+    no_surat: ''
   },
   {
     id_izin: 'IK-20261206002',
@@ -464,12 +492,16 @@ export const DEMO_IZIN_KELUAR = [
     no_hp: '081200000005',
     nama_pejabat: 'Siti Aminah, S.H., M.H.',
     nip_pejabat: '198303212009122003',
-    jabatan_pejabat: 'Panitera'
+    jabatan_pejabat: 'Panitera Pengadilan Agama Percontohan',
+    status_approval: 'Disetujui',
+    tgl_approval: '2026-12-06',
+    catatan_approval: 'Disetujui untuk diselesaikan pada jam istirahat/siang.',
+    no_surat: ''
   },
   {
-    id_izin: 'IK-20261204003',
+    id_izin: 'IK-20261207003',
     kategori: 'ASN',
-    tanggal_izin: '2026-12-04',
+    tanggal_izin: '2026-12-07',
     nip: '199509082024212006',
     nama_pegawai: 'Dewi Lestari, A.Md.',
     jabatan: 'Arsiparis Terampil (PPPK)',
@@ -484,6 +516,10 @@ export const DEMO_IZIN_KELUAR = [
     no_hp: '081200000006',
     nama_pejabat: 'Drs. Hendra Wijaya, M.H.',
     nip_pejabat: '198008172006041002',
-    jabatan_pejabat: 'Sekretaris'
+    jabatan_pejabat: 'Sekretaris Pengadilan Agama Percontohan',
+    status_approval: 'Menunggu',
+    tgl_approval: '',
+    catatan_approval: '',
+    no_surat: ''
   }
 ]

@@ -3612,7 +3612,7 @@ export async function saveDataKGB(data) {
 
 // ============================================================================
 // MODUL IZIN KELUAR KANTOR (HAKIM & ASN)
-// Langsung tercatat & langsung cetak surat tanpa perlu approval Admin
+// Dengan alur pengajuan -> approval Admin -> cetak surat sesuai lampiran resmi
 // ============================================================================
 export const IZIN_KELUAR_SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS public.izin_keluar (
     id_izin VARCHAR(50) PRIMARY KEY,
@@ -3633,11 +3633,20 @@ export const IZIN_KELUAR_SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS public.izin_ke
     nama_pejabat VARCHAR(255) NOT NULL,
     nip_pejabat VARCHAR(30) DEFAULT '',
     jabatan_pejabat VARCHAR(255) DEFAULT 'Pejabat Pemberi Izin',
+    status_approval VARCHAR(50) DEFAULT 'Menunggu',
+    tgl_approval DATE,
+    catatan_approval TEXT DEFAULT '',
+    no_surat VARCHAR(100) DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS status_approval VARCHAR(50) DEFAULT 'Menunggu';
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS tgl_approval DATE;
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS catatan_approval TEXT DEFAULT '';
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS no_surat VARCHAR(100) DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_izin_keluar_nip ON public.izin_keluar(nip);
 CREATE INDEX IF NOT EXISTS idx_izin_keluar_kategori ON public.izin_keluar(kategori);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_status ON public.izin_keluar(status_approval);
 CREATE INDEX IF NOT EXISTS idx_izin_keluar_tgl ON public.izin_keluar(tanggal_izin DESC);
 ALTER TABLE public.izin_keluar ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.izin_keluar TO anon, authenticated;
@@ -3655,6 +3664,14 @@ function isMissingIzinKeluarTableError(err) {
     (msg.includes('izin_keluar') && msg.includes('does not exist')) ||
     msg.includes('schema cache')
   )
+}
+
+function normalizeWaPhone(rawPhone) {
+  const cleanWa = String(rawPhone || '').replace(/\D/g, '')
+  if (!cleanWa) return ''
+  return cleanWa.startsWith('0')
+    ? '62' + cleanWa.slice(1)
+    : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
 }
 
 function formatIzinKeluarRow(r) {
@@ -3680,6 +3697,11 @@ function formatIzinKeluarRow(r) {
     namaPejabat: r.nama_pejabat || '-',
     nipPejabat: cleanNip(r.nip_pejabat || ''),
     jabatanPejabat: r.jabatan_pejabat || 'Pejabat Pemberi Izin',
+    statusApproval: r.status_approval || 'Menunggu',
+    tglApproval: r.tgl_approval ? toInputDate(r.tgl_approval) : '',
+    tglApprovalDisplay: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
+    catatanApproval: r.catatan_approval || '',
+    noSurat: r.no_surat || '',
     createdAt: r.created_at || ''
   }
 }
@@ -3759,10 +3781,10 @@ export async function submitIzinKeluar(payload) {
   if (!payload.tanggalIzin) {
     return { success: false, message: 'Tanggal izin keluar wajib diisi.' }
   }
-  if (!payload.jamKeluar || !payload.jamKembali) {
-    return { success: false, message: 'Jam keluar dan perkiraan jam kembali wajib diisi.' }
+  if (kategori === 'Hakim' && (!payload.jamKeluar || !payload.jamKembali || payload.jamKembali <= payload.jamKeluar)) {
+    return { success: false, message: 'Jam keluar dan jam kembali Hakim wajib valid (jam kembali > jam keluar).' }
   }
-  if (payload.jamKembali <= payload.jamKeluar) {
+  if (payload.jamKeluar && payload.jamKembali && payload.jamKembali <= payload.jamKeluar) {
     return { success: false, message: 'Jam kembali harus lebih besar daripada jam keluar.' }
   }
   if (!String(payload.keperluan || '').trim()) {
@@ -3784,15 +3806,21 @@ export async function submitIzinKeluar(payload) {
     golongan: String(payload.golongan || '-').trim(),
     unit_kerja: String(payload.unit || getAppSettingsSync().namaInstansi).trim(),
     jenis_kepegawaian: String(payload.jenisKepegawaian || 'PNS').toUpperCase(),
-    jam_keluar: String(payload.jamKeluar).trim(),
-    jam_kembali: String(payload.jamKembali).trim(),
+    jam_keluar: String(payload.jamKeluar || '08:00').trim(),
+    jam_kembali: String(payload.jamKembali || '16:30').trim(),
     jenis_keperluan: String(payload.jenisKeperluan || 'Kepentingan Pribadi').trim(),
     keperluan: String(payload.keperluan).trim(),
     tujuan_lokasi: String(payload.tujuanLokasi || '-').trim() || '-',
     no_hp: String(payload.hp || '').trim(),
     nama_pejabat: String(payload.namaPejabat).trim(),
     nip_pejabat: cleanNip(payload.nipPejabat || ''),
-    jabatan_pejabat: String(payload.jabatanPejabat || (kategori === 'Hakim' ? 'Ketua Pengadilan Agama' : 'Atasan Langsung')).trim(),
+    jabatan_pejabat: String(
+      payload.jabatanPejabat || (kategori === 'Hakim' ? 'Ketua Pengadilan Agama' : 'Atasan Langsung')
+    ).trim(),
+    status_approval: 'Menunggu',
+    tgl_approval: null,
+    catatan_approval: '',
+    no_surat: '',
     created_at: nowIso,
     updated_at: nowIso
   }
@@ -3817,36 +3845,163 @@ export async function submitIzinKeluar(payload) {
     }
   }
 
-  // Simpan di cache lokal agar riwayat & cetak tetap sinkron
   const localList = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
   localList.unshift(dataInsert)
   setLocal('izin_keluar', localList)
 
+  const formType = dataInsert.jenis_kepegawaian === 'PPPK' ? 'PPPK' : 'PNS'
+  const penerimaWa = await getKontakPejabatSDM(formType)
   const { namaInstansi } = getAppSettingsSync()
+  const waktuLabel =
+    kategori === 'Hakim' || (payload.jamKeluar && payload.jamKembali)
+      ? `${dataInsert.jam_keluar} s/d ${dataInsert.jam_kembali} WIB`
+      : '-'
   const pesanWa =
-    `📋 *PEMBERITAHUAN IZIN KELUAR ${kategori.toUpperCase()} (KlikCuti)*\n` +
+    `🔔 *NOTIFIKASI PENGAJUAN IZIN KELUAR ${kategori.toUpperCase()} (KlikCuti)*\n` +
     `_${namaInstansi}_\n\n` +
     `Assalamu'alaikum Wr. Wb.\n` +
-    `Disampaikan permohonan izin keluar kantor pada jam kerja:\n\n` +
-    `👤 *Nama:* ${dataInsert.nama_pegawai}\n` +
+    `Diberitahukan terdapat permohonan *Izin Keluar Kantor (${kategori})* baru:\n\n` +
+    `👤 *Pemohon:* ${dataInsert.nama_pegawai}\n` +
     `🆔 *NIP:* ${dataInsert.nip}\n` +
-    `🏛️ *Kategori:* ${kategori}\n` +
     `📅 *Tanggal:* ${formatStrDate(dataInsert.tanggal_izin)}\n` +
-    `⏰ *Waktu:* ${dataInsert.jam_keluar} s/d ${dataInsert.jam_kembali} WIB\n` +
-    `📍 *Tujuan:* ${dataInsert.tujuan_lokasi}\n` +
-    `📝 *Keperluan:* ${dataInsert.keperluan}\n` +
-    `✍️ *Pejabat Pemberi Izin:* ${dataInsert.nama_pejabat}\n\n` +
-    `Surat izin keluar telah tercatat di sistem dan siap dicetak.`
+    `⏰ *Waktu:* ${waktuLabel}\n` +
+    `📝 *Untuk Keperluan:* ${dataInsert.keperluan}\n` +
+    `✍️ *Pejabat Pemberi Izin:* ${dataInsert.nama_pejabat} (${dataInsert.jabatan_pejabat})\n\n` +
+    `Mohon berkenan untuk melakukan verifikasi & persetujuan pada Panel Admin aplikasi KlikCuti. Terima kasih.`
+
+  let fonnteSuccess = false
+  const fonnteDetails = []
+  if (penerimaWa && penerimaWa.length > 0) {
+    for (const p of penerimaWa) {
+      if (p.noHp) {
+        const resFonnte = await kirimPesanFonnte(p.noHp, pesanWa)
+        fonnteDetails.push({ nama: p.nama, noHp: p.noHp, ...resFonnte })
+        if (resFonnte.success) fonnteSuccess = true
+      }
+    }
+  }
 
   return {
     success: true,
     item: formatIzinKeluarRow(dataInsert),
     savedToCloud,
     needsTableSetup,
+    penerimaWa,
     pesanWa,
+    fonnteSuccess,
+    fonnteDetails,
     message: needsTableSetup
-      ? 'Izin keluar tersimpan lokal & siap dicetak (tabel izin_keluar di Supabase belum dibuat).'
-      : 'Izin keluar berhasil dicatat dan siap dicetak!'
+      ? 'Permohonan izin keluar tersimpan lokal & menunggu persetujuan Admin (tabel izin_keluar di Supabase belum dibuat).'
+      : 'Permohonan izin keluar berhasil diajukan dan menunggu persetujuan Admin!'
+  }
+}
+
+export async function ubahStatusIzinKeluar(idIzin, payload = {}) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
+  if (!idIzin) return { success: false, message: 'ID izin keluar tidak valid.' }
+  const statusBaru = payload.status === 'Ditolak' ? 'Ditolak' : 'Disetujui'
+  const tglApproval = toInputDate(payload.tglApproval) || new Date().toISOString().split('T')[0]
+  const catatan = String(payload.catatan || '').trim()
+  const noSurat = String(payload.noSurat || '').trim()
+  const nowIso = new Date().toISOString()
+
+  let existingRow = null
+  const localList = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+  existingRow = localList.find(r => r.id_izin === idIzin) || null
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: sbRow } = await supabase
+        .from('izin_keluar')
+        .select('*')
+        .eq('id_izin', idIzin)
+        .maybeSingle()
+      if (sbRow) existingRow = sbRow
+    } catch {}
+  }
+
+  if (!existingRow) {
+    return { success: false, message: 'Data permohonan izin keluar tidak ditemukan.' }
+  }
+
+  const updateFields = {
+    status_approval: statusBaru,
+    tgl_approval: tglApproval,
+    catatan_approval: catatan,
+    no_surat: noSurat,
+    updated_at: nowIso
+  }
+  if (payload.namaPejabat) updateFields.nama_pejabat = String(payload.namaPejabat).trim()
+  if (payload.nipPejabat !== undefined) updateFields.nip_pejabat = cleanNip(payload.nipPejabat)
+  if (payload.jabatanPejabat) updateFields.jabatan_pejabat = String(payload.jabatanPejabat).trim()
+
+  let needsTableSetup = false
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase
+        .from('izin_keluar')
+        .update(updateFields)
+        .eq('id_izin', idIzin)
+      if (error) {
+        if (isMissingIzinKeluarTableError(error)) {
+          needsTableSetup = true
+        } else {
+          return { success: false, message: `Gagal memperbarui status izin keluar: ${error.message}` }
+        }
+      }
+    } catch (err) {
+      return { success: false, message: `Gagal memperbarui status izin keluar: ${err.message}` }
+    }
+  }
+
+  const updatedRow = { ...existingRow, ...updateFields }
+  const idx = localList.findIndex(r => r.id_izin === idIzin)
+  if (idx >= 0) localList[idx] = updatedRow
+  else localList.unshift(updatedRow)
+  setLocal('izin_keluar', localList)
+
+  const { namaInstansi } = getAppSettingsSync()
+  const statusIcon = statusBaru === 'Disetujui' ? '✅' : '❌'
+  const pesanWa =
+    `🔔 *KEPUTUSAN IZIN KELUAR ${String(updatedRow.kategori || 'ASN').toUpperCase()} (KlikCuti)*\n` +
+    `_${namaInstansi}_\n\n` +
+    `Assalamu'alaikum Wr. Wb.\n` +
+    `Yth. *${updatedRow.nama_pegawai}*\n` +
+    `NIP: ${updatedRow.nip}\n\n` +
+    `Permohonan Izin Keluar Kantor Anda telah diproses oleh Admin dengan keputusan:\n\n` +
+    `📌 *Status:* *${statusBaru.toUpperCase()}* ${statusIcon}\n` +
+    `📅 *Tanggal Izin:* ${formatStrDate(updatedRow.tanggal_izin)}\n` +
+    `⏰ *Waktu:* ${updatedRow.jam_keluar} s/d ${updatedRow.jam_kembali} WIB\n` +
+    `📝 *Keperluan:* ${updatedRow.keperluan}\n` +
+    `💬 *Catatan:* ${catatan || '-'}\n\n` +
+    (statusBaru === 'Disetujui'
+      ? `Silakan membuka menu *Izin Keluar ${updatedRow.kategori} -> Riwayat & Cetak* pada aplikasi KlikCuti untuk mencetak surat izin Anda.`
+      : `Silakan berkoordinasi lebih lanjut dengan Admin/Atasan Langsung. Terima kasih.`)
+
+  let rawPhone = payload.manualPhone || updatedRow.no_hp || ''
+  if (!rawPhone) {
+    const localPeg = getLocal('pegawai', INITIAL_PEGAWAI).find(p => cleanNip(p.nip) === cleanNip(updatedRow.nip))
+    if (localPeg?.no_wa) rawPhone = localPeg.no_wa
+  }
+  const normalizedWa = normalizeWaPhone(rawPhone)
+  let fonnteResult = { success: false, reason: 'Nomor WhatsApp pemohon tidak tersedia' }
+  if (payload.kirimWa !== false && normalizedWa.length >= 9) {
+    fonnteResult = await kirimPesanFonnte(normalizedWa, pesanWa)
+  }
+
+  return {
+    success: true,
+    item: formatIzinKeluarRow(updatedRow),
+    needsTableSetup,
+    pesanWa,
+    waUrl: normalizedWa
+      ? `https://api.whatsapp.com/send?phone=${normalizedWa}&text=${encodeURIComponent(pesanWa)}`
+      : `https://api.whatsapp.com/send?text=${encodeURIComponent(pesanWa)}`,
+    fonnteSuccess: fonnteResult.success,
+    fonnteReason: fonnteResult.reason || '',
+    message: `Permohonan izin keluar berhasil diubah menjadi ${statusBaru}!`
   }
 }
 

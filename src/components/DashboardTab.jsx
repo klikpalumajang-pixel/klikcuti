@@ -297,7 +297,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
                 </div>
                 <div className="text-left">
                   <div className="font-extrabold">Izin Keluar Hakim</div>
-                  <div className="text-[11px] text-stone-600 font-normal">Catat izin keluar & langsung cetak surat</div>
+                  <div className="text-[11px] text-stone-600 font-normal">Ajukan izin keluar PERMA 7/2016 & cetak setelah approval</div>
                 </div>
               </div>
               <ArrowRight className="w-5 h-5 text-[#B55A30]" />
@@ -314,7 +314,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, onU
                 </div>
                 <div className="text-left">
                   <div className="font-extrabold">Izin Keluar ASN</div>
-                  <div className="text-[11px] text-emerald-800/80 font-normal">Izin keluar PNS / PPPK & langsung cetak surat</div>
+                  <div className="text-[11px] text-emerald-800/80 font-normal">Ajukan izin keluar PNS/PPPK & cetak setelah approval</div>
                 </div>
               </div>
               <ArrowRight className="w-5 h-5 text-emerald-700" />

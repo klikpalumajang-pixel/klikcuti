@@ -16,11 +16,13 @@ import {
   Phone,
   Send,
   ExternalLink,
-  BellRing
+  BellRing,
+  DoorOpen
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
   getPersetujuanData,
+  getIzinKeluarList,
   ubahStatusCutiPro,
   editPengajuanCuti,
   hapusPengajuanCuti,
@@ -28,12 +30,15 @@ import {
   getKontakPejabatPersetujuan
 } from '../services/api'
 import { formatStrDate, toInputDate, getNamaSingkatInstansi } from '../lib/utils'
+import AdminPersetujuanIzinKeluar from './AdminPersetujuanIzinKeluar'
 
-export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings }) {
+export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings, initialMode = 'cuti' }) {
   const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
   const shortInstansi = getNamaSingkatInstansi(appSettings?.namaInstansi)
   const isUnauthorized = Boolean(user && user.role !== 'admin')
 
+  const [approvalMode, setApprovalMode] = useState(initialMode === 'izin_keluar' ? 'izin_keluar' : 'cuti')
+  const [izinPendingCount, setIzinPendingCount] = useState(0)
   const [dataList, setDataList] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -62,10 +67,20 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
 
   const loadData = async () => {
     setLoading(true)
-    const res = await getPersetujuanData()
+    const [res, resIzin] = await Promise.all([
+      getPersetujuanData(),
+      getIzinKeluarList('')
+    ])
     setDataList(res || [])
+    setIzinPendingCount(
+      (resIzin?.items || []).filter((r) => (r.statusApproval || 'Menunggu').toLowerCase() === 'menunggu').length
+    )
     setLoading(false)
   }
+
+  useEffect(() => {
+    setApprovalMode(initialMode === 'izin_keluar' ? 'izin_keluar' : 'cuti')
+  }, [initialMode])
 
   useEffect(() => {
     if (isUnauthorized) return
@@ -244,8 +259,53 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
     )
   }
 
+  const cutiPendingCount = dataList.filter((r) => (r.statusApproval || 'Menunggu').toLowerCase() === 'menunggu').length
+
   return (
     <div className="space-y-4 max-w-5xl mx-auto animate-fade-in">
+      {/* Mode Switcher: Persetujuan Cuti vs Izin Keluar */}
+      <div className="no-print bg-white p-1.5 rounded-2xl border border-gray-200 shadow-xs grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setApprovalMode('cuti')}
+          className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+            approvalMode === 'cuti'
+              ? 'bg-[#1A3B2B] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          <span>Persetujuan Cuti</span>
+          {cutiPendingCount > 0 && (
+            <span className="bg-[#B55A30] text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+              {cutiPendingCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setApprovalMode('izin_keluar')}
+          className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+            approvalMode === 'izin_keluar'
+              ? 'bg-[#1A3B2B] text-white shadow-sm'
+              : 'text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <DoorOpen className="w-4 h-4" />
+          <span>Persetujuan Izin Keluar</span>
+          {izinPendingCount > 0 && (
+            <span className="bg-[#B55A30] text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+              {izinPendingCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {approvalMode === 'izin_keluar' ? (
+        <AdminPersetujuanIzinKeluar user={user} appSettings={appSettings} />
+      ) : (
+        <>
       {/* Header & Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-3">
         <div>
@@ -896,6 +956,8 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings 
           </div>
         </div>,
         document.body
+      )}
+        </>
       )}
     </div>
   )

@@ -7,20 +7,17 @@ const NAMA_BULAN_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ]
-const ROMAWI = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
-function formatHariTanggalIndo(dateStr) {
+function getHariIndo(dateStr) {
   const iso = toInputDate(dateStr)
-  if (!iso) return formatStrDate(dateStr)
+  if (!iso) return ''
   const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return formatStrDate(dateStr)
+  if (!y || !m || !d) return ''
   const dt = new Date(y, m - 1, d)
-  const hari = NAMA_HARI_ID[dt.getDay()] || ''
-  const bulan = NAMA_BULAN_ID[m - 1] || ''
-  return `${hari}, ${d} ${bulan} ${y}`
+  return NAMA_HARI_ID[dt.getDay()] || ''
 }
 
-function formatTanggalSuratIndo(dateStr) {
+function formatTanggalIndo(dateStr) {
   const iso = toInputDate(dateStr)
   if (!iso) return formatStrDate(dateStr)
   const [y, m, d] = iso.split('-').map(Number)
@@ -28,62 +25,39 @@ function formatTanggalSuratIndo(dateStr) {
   return `${d} ${NAMA_BULAN_ID[m - 1] || ''} ${y}`
 }
 
-function hitungDurasiMenit(jamMulai, jamSelesai) {
-  if (!jamMulai || !jamSelesai) return '-'
-  const [h1, m1] = String(jamMulai).split(':').map(Number)
-  const [h2, m2] = String(jamSelesai).split(':').map(Number)
-  if ([h1, m1, h2, m2].some(isNaN)) return '-'
-  const total = h2 * 60 + m2 - (h1 * 60 + m1)
-  if (total <= 0) return '-'
-  const jam = Math.floor(total / 60)
-  const menit = total % 60
-  if (jam > 0 && menit > 0) return `${jam} Jam ${menit} Menit`
-  if (jam > 0) return `${jam} Jam`
-  return `${menit} Menit`
-}
-
 export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
-  const namaPta = appSettings?.namaPta || 'Pengadilan Tinggi Agama'
-  const alamatInstansi = appSettings?.alamatInstansi || 'Alamat Satuan Kerja Pengadilan Agama'
-  const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
   const kotaInstansi = getNamaKotaInstansi(namaInstansi)
 
-  const [tahunFallback] = useState(() => String(new Date().getFullYear()))
-  const [bulanFallback] = useState(() => new Date().getMonth())
-  const [useQrTte, setUseQrTte] = useState(true)
-  const [nomorSurat, setNomorSurat] = useState('')
-  const [qrPemohon, setQrPemohon] = useState('')
+  const [useQrTte, setUseQrTte] = useState(false)
+  const [showJamDiAsn, setShowJamDiAsn] = useState(false)
   const [qrPejabat, setQrPejabat] = useState('')
 
   const isHakim = dataIzin?.kategori === 'Hakim'
-  const tglIso = toInputDate(dataIzin?.tanggalIzin || '')
-  const bulanIdx = tglIso ? Math.max(0, Number(tglIso.split('-')[1]) - 1) : bulanFallback
-  const tahunStr = tglIso ? tglIso.split('-')[0] : tahunFallback
-  const placeholderNomor = `..../KPA.${kodeSatker}/KP.05.2/${ROMAWI[bulanIdx] || 'I'}/${tahunStr}`
+  const tanggalTtdSource = dataIzin?.tglApproval || dataIzin?.tanggalIzin || ''
+  const tglSuratIndo = formatTanggalIndo(tanggalTtdSource)
+  const hariIzin = getHariIndo(dataIzin?.tanggalIzin)
+  const tglIzinIndo = formatTanggalIndo(dataIzin?.tanggalIzin)
 
   useEffect(() => {
     let isMounted = true
     const buildQr = async () => {
-      if (!dataIzin) return
-      const tglLabel = formatStrDate(dataIzin.tanggalIzin)
-      const pemohonText = `Pemohon Izin Keluar (${dataIzin.kategori}): ${dataIzin.nama} | NIP: ${dataIzin.nip} | Tgl: ${tglLabel} ${dataIzin.jamKeluar}-${dataIzin.jamKembali} | ${namaInstansi}`
-      const pejabatText = `Pemberi Izin Keluar (${dataIzin.kategori}): ${dataIzin.namaPejabat} | ${dataIzin.jabatanPejabat} | NIP: ${dataIzin.nipPejabat || '-'} | ID: ${dataIzin.id_izin} | ${namaInstansi}`
-
-      const [url1, url2] = await Promise.all([
-        createQRCodeDataUrl(pemohonText, { width: 76 }),
-        createQRCodeDataUrl(pejabatText, { width: 76 })
-      ])
-      if (isMounted) {
-        setQrPemohon(url1)
-        setQrPejabat(url2)
+      if (!dataIzin || !useQrTte) {
+        if (isMounted) setQrPejabat('')
+        return
       }
+      const qrText =
+        `Disetujui secara elektronik oleh ${dataIzin.namaPejabat} (${dataIzin.jabatanPejabat || '-'}) | ` +
+        `Izin Keluar ${dataIzin.kategori}: ${dataIzin.nama} (NIP ${dataIzin.nip}) | ` +
+        `Tgl Izin: ${formatStrDate(dataIzin.tanggalIzin)} | ${namaInstansi} | ID: ${dataIzin.id_izin}`
+      const url = await createQRCodeDataUrl(qrText, { width: 74 })
+      if (isMounted) setQrPejabat(url)
     }
     buildQr()
     return () => {
       isMounted = false
     }
-  }, [dataIzin, namaInstansi])
+  }, [dataIzin, useQrTte, namaInstansi])
 
   if (!dataIzin) return null
 
@@ -94,221 +68,319 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
   return (
     <div className="space-y-4">
       {/* Toolbar Kontrol Cetak (Tidak ikut tercetak) */}
-      <div className="no-print bg-white p-4 rounded-2xl shadow-sm border border-gray-200 space-y-3">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-2">
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 transition active:scale-95 cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Kembali ke Daftar</span>
-              </button>
-            )}
+      <div className="no-print bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-wrap justify-between items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 transition active:scale-95 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Kembali</span>
+            </button>
+          )}
 
-            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setUseQrTte(true)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                  useQrTte ? 'bg-[#1A3B2B] text-white shadow-xs' : 'text-gray-600 hover:text-black'
-                }`}
-              >
-                <QrCode className="w-3.5 h-3.5" />
-                <span>QR TTE Digital</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setUseQrTte(false)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                  !useQrTte ? 'bg-[#1A3B2B] text-white shadow-xs' : 'text-gray-600 hover:text-black'
-                }`}
-              >
-                <PenLine className="w-3.5 h-3.5" />
-                <span>Tanda Tangan Basah</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setUseQrTte(false)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                !useQrTte ? 'bg-[#1A3B2B] text-white shadow-xs' : 'text-gray-600 hover:text-black'
+              }`}
+            >
+              <PenLine className="w-3.5 h-3.5" />
+              <span>Sesuai Lampiran (TTD)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUseQrTte(true)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                useQrTte ? 'bg-[#1A3B2B] text-white shadow-xs' : 'text-gray-600 hover:text-black'
+              }`}
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>Sertakan QR TTE</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] text-white text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Cetak Surat Izin Keluar (A4)</span>
-          </button>
+          {!isHakim && (
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-50 border border-gray-200 text-[11px] font-bold text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showJamDiAsn}
+                onChange={(e) => setShowJamDiAsn(e.target.checked)}
+                className="rounded border-gray-300 text-[#B55A30] focus:ring-[#B55A30]"
+              />
+              <span>Tampilkan jam di keperluan</span>
+            </label>
+          )}
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs pt-2 border-t border-gray-100">
-          <label className="font-bold text-gray-700 shrink-0">Nomor Surat (Opsional):</label>
-          <input
-            type="text"
-            value={nomorSurat}
-            onChange={(e) => setNomorSurat(e.target.value)}
-            placeholder={`Kosongkan untuk titik-titik atau isi misal: ${placeholderNomor}`}
-            className="flex-1 p-2 rounded-xl border border-gray-300 text-xs font-medium focus:ring-2 focus:ring-[#B55A30]"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] text-white text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
+        >
+          <Printer className="w-4 h-4" />
+          <span>Cetak Formulir (A4)</span>
+        </button>
       </div>
 
-      {/* LEMBAR SURAT IZIN KELUAR KANTOR RESMI (A4) */}
-      <div
-        className="print-clean bg-white p-7 sm:p-12 rounded-2xl shadow-xl border border-gray-300 max-w-[210mm] mx-auto text-black text-[12px] leading-relaxed print:p-0 print:border-none print:shadow-none print:max-w-none"
-        style={{ fontFamily: "'Times New Roman', Times, serif" }}
-      >
-        {/* KOP SURAT INSTANSI */}
-        <div className="text-center border-b-[3px] border-black pb-2.5 mb-1">
-          <p className="text-[13px] font-bold uppercase tracking-wide leading-tight">
-            MAHKAMAH AGUNG REPUBLIK INDONESIA
-          </p>
-          <p className="text-[12px] font-bold uppercase leading-tight">
-            DIREKTORAT JENDERAL BADAN PERADILAN AGAMA
-          </p>
-          <p className="text-[12px] font-bold uppercase leading-tight">
-            {namaPta.toUpperCase()}
-          </p>
-          <p className="text-[15px] font-extrabold uppercase tracking-wider leading-tight mt-0.5">
-            {namaInstansi.toUpperCase()}
-          </p>
-          <p className="text-[10.5px] leading-snug mt-0.5">
-            {alamatInstansi}
-          </p>
-        </div>
-        <div className="border-t border-black mb-5" />
+      {/* =================================================================== */}
+      {/* FORMAT 1: HAKIM - PERSIS LAMPIRAN II PERMA NOMOR 7 TAHUN 2016       */}
+      {/* =================================================================== */}
+      {isHakim ? (
+        <div
+          className="print-clean bg-white px-8 py-10 sm:px-14 sm:py-12 rounded-2xl shadow-xl border border-gray-300 max-w-[210mm] mx-auto text-black text-[13px] leading-[1.6] print:p-6 print:border-none print:shadow-none print:max-w-none"
+          style={{ fontFamily: "'Bookman Old Style', Georgia, 'Times New Roman', serif" }}
+        >
+          {/* Kanan Atas: Lampiran II PERMA 7/2016 */}
+          <div className="mb-8" style={{ marginLeft: '45%' }}>
+            <table className="w-full text-[11.5px] leading-[1.35]" style={{ borderCollapse: 'collapse' }}>
+              <tbody>
+                <tr>
+                  <td className="align-top whitespace-nowrap pr-1.5">Lampiran II :</td>
+                  <td className="align-top">
+                    Contoh Formulir Izin Keluar Kantor
+                  </td>
+                </tr>
+                <tr>
+                  <td />
+                  <td className="align-top pt-0.5">
+                    Peraturan Mahkamah Agung Nomor 7 Tahun 2016 tentang Penegakan Disiplin Kerja Hakim Pada Mahkamah Agung dan Badan Peradilan Yang Berada di bawahnya
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-        {/* JUDUL SURAT */}
-        <div className="text-center mb-5">
-          <p className="text-[14px] font-bold uppercase underline underline-offset-4 tracking-wide">
-            SURAT IZIN KELUAR KANTOR {isHakim ? 'HAKIM' : 'ASN'}
-          </p>
-          <p className="text-[11.5px] mt-1">
-            Nomor : {nomorSurat.trim() || placeholderNomor}
-          </p>
-        </div>
+          {/* Judul Tengah */}
+          <div className="text-center my-7">
+            <p className="text-[14px] font-normal tracking-wide uppercase">
+              IZIN KELUAR KANTOR
+            </p>
+          </div>
 
-        {/* DASAR & PEMBUKA */}
-        <p className="mb-3 text-justify">
-          {isHakim
-            ? `Berdasarkan ketentuan penegakan disiplin kerja Hakim sesuai Peraturan Mahkamah Agung Republik Indonesia Nomor 7 Tahun 2016, bersama ini diberikan izin keluar kantor sementara selama jam kerja pada ${namaInstansi} kepada:`
-            : `Berdasarkan ketentuan disiplin kerja Aparatur Sipil Negara pada lingkungan Peradilan Agama, bersama ini diberikan izin keluar kantor sementara selama jam kerja pada ${namaInstansi} kepada:`}
-        </p>
-
-        {/* IDENTITAS PEMOHON */}
-        <table className="w-full mb-4 text-[12px]" style={{ borderCollapse: 'collapse' }}>
-          <tbody>
-            <tr>
-              <td className="w-[30%] py-1 align-top">Nama Lengkap</td>
-              <td className="w-[3%] py-1 align-top">:</td>
-              <td className="py-1 font-bold align-top">{dataIzin.nama}</td>
-            </tr>
-            <tr>
-              <td className="py-1 align-top">NIP</td>
-              <td className="py-1 align-top">:</td>
-              <td className="py-1 align-top">{dataIzin.nip}</td>
-            </tr>
-            <tr>
-              <td className="py-1 align-top">Pangkat / Golongan Ruang</td>
-              <td className="py-1 align-top">:</td>
-              <td className="py-1 align-top">{dataIzin.golongan || '-'}</td>
-            </tr>
-            <tr>
-              <td className="py-1 align-top">Jabatan</td>
-              <td className="py-1 align-top">:</td>
-              <td className="py-1 align-top">{dataIzin.jabatan || '-'}</td>
-            </tr>
-            {!isHakim && (
+          {/* Isi Formulir Lampiran II PERMA 7/2016 */}
+          <table className="w-full text-[12.5px] leading-[1.7] mb-7" style={{ borderCollapse: 'collapse' }}>
+            <tbody>
               <tr>
-                <td className="py-1 align-top">Status Kepegawaian</td>
-                <td className="py-1 align-top">:</td>
-                <td className="py-1 align-top">{dataIzin.jenisKepegawaian || 'PNS'}</td>
+                <td className="w-[33%] align-top py-1.5 pr-2">
+                  Yang bertandatangan di bawah ini
+                </td>
+                <td className="w-[3%] align-top py-1.5 text-center">:</td>
+                <td className="align-top py-1.5">
+                  <div className="border-b border-black pb-0.5 min-h-[22px] font-semibold">
+                    {dataIzin.namaPejabat}
+                  </div>
+                </td>
               </tr>
+
+              <tr>
+                <td className="align-top py-1.5 pr-2">Selaku</td>
+                <td className="align-top py-1.5 text-center">:</td>
+                <td className="align-top py-1.5">
+                  <div className="border-b border-black pb-0.5 min-h-[22px]">
+                    {dataIzin.jabatanPejabat || 'Ketua Pengadilan Agama'}
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td className="align-top py-1.5 pr-2">
+                  Dengan ini memberikan izin kepada
+                </td>
+                <td className="align-top py-1.5 text-center">:</td>
+                <td className="align-top py-1.5">
+                  <div className="border-b border-black pb-0.5 min-h-[22px] font-semibold">
+                    {dataIzin.nama}
+                  </div>
+                  <div className="flex items-baseline gap-2 pt-1.5">
+                    <span className="shrink-0">NIP</span>
+                    <span className="flex-1 border-b border-black pb-0.5 min-h-[22px]">
+                      {dataIzin.nip}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td className="align-top py-1.5 pr-2">Untuk keluar kantor pada</td>
+                <td className="align-top py-1.5 text-center">:</td>
+                <td className="align-top py-1.5">
+                  <div className="flex items-baseline gap-2">
+                    <span className="w-[34%] border-b border-black pb-0.5 min-h-[22px]">
+                      {hariIzin || '-'}
+                    </span>
+                    <span>,</span>
+                    <span className="flex-1 border-b border-black pb-0.5 min-h-[22px]">
+                      {tglIzinIndo}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2 pt-1.5">
+                    <span className="shrink-0">Pukul</span>
+                    <span className="w-[28%] border-b border-black pb-0.5 text-center min-h-[22px]">
+                      {dataIzin.jamKeluar}
+                    </span>
+                    <span className="shrink-0">s.d.</span>
+                    <span className="w-[28%] border-b border-black pb-0.5 text-center min-h-[22px]">
+                      {dataIzin.jamKembali}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td className="align-top py-1.5 pr-2">Untuk keperluan</td>
+                <td className="align-top py-1.5 text-center">:</td>
+                <td className="align-top py-1.5">
+                  <div className="border-b border-black pb-0.5 min-h-[22px]">
+                    {dataIzin.keperluan}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* Kalimat Penutup */}
+          <p className="text-[12.5px] leading-[1.6] mb-8">
+            Demikian izin ini diberikan kepada yang bersangkutan untuk digunakan sebagaimana mestinya.
+          </p>
+
+          {/* Blok Tanda Tangan Pejabat (Kanan Bawah persis Lampiran II) */}
+          <div style={{ marginLeft: '46%' }} className="text-[12.5px]">
+            <div className="flex items-baseline gap-1.5">
+              <span className="border-b border-black px-2 pb-0.5 min-w-[110px] text-center">
+                {kotaInstansi}
+              </span>
+              <span>,</span>
+              <span className="border-b border-black px-2 pb-0.5 flex-1 text-center">
+                {tglSuratIndo}
+              </span>
+            </div>
+
+            {useQrTte && qrPejabat ? (
+              <div className="my-2 pl-2">
+                <img src={qrPejabat} alt="QR TTE Pejabat" className="w-[68px] h-[68px] object-contain" />
+              </div>
+            ) : (
+              <div className="mt-1 mb-10">
+                <p className="font-bold">ttd</p>
+              </div>
             )}
-            <tr>
-              <td className="py-1 align-top">Unit Kerja</td>
-              <td className="py-1 align-top">:</td>
-              <td className="py-1 align-top">{dataIzin.unit || namaInstansi}</td>
-            </tr>
-          </tbody>
-        </table>
 
-        {/* RINCIAN WAKTU & KEPERLUAN */}
-        <p className="mb-2 font-bold">Untuk keperluan meninggalkan kantor sementara waktu dengan rincian sebagai berikut:</p>
-
-        <table className="w-full border border-black mb-4 text-[11.5px]" style={{ borderCollapse: 'collapse' }}>
-          <tbody>
-            <tr>
-              <td className="w-[32%] p-2 border border-black font-bold bg-gray-50">Hari / Tanggal</td>
-              <td className="p-2 border border-black font-bold">{formatHariTanggalIndo(dataIzin.tanggalIzin)}</td>
-            </tr>
-            <tr>
-              <td className="p-2 border border-black font-bold bg-gray-50">Waktu Izin Keluar</td>
-              <td className="p-2 border border-black">
-                Pukul <strong>{dataIzin.jamKeluar} WIB</strong> s.d. <strong>{dataIzin.jamKembali} WIB</strong>{' '}
-                <span className="text-[11px]">(Durasi: {hitungDurasiMenit(dataIzin.jamKeluar, dataIzin.jamKembali)})</span>
-              </td>
-            </tr>
-            <tr>
-              <td className="p-2 border border-black font-bold bg-gray-50">Jenis Keperluan</td>
-              <td className="p-2 border border-black">{dataIzin.jenisKeperluan || 'Kepentingan Pribadi'}</td>
-            </tr>
-            <tr>
-              <td className="p-2 border border-black font-bold bg-gray-50">Tujuan / Lokasi</td>
-              <td className="p-2 border border-black">{dataIzin.tujuanLokasi || '-'}</td>
-            </tr>
-            <tr>
-              <td className="p-2 border border-black font-bold bg-gray-50 align-top">Uraian Keperluan</td>
-              <td className="p-2 border border-black text-justify">{dataIzin.keperluan}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* PENUTUP */}
-        <p className="mb-6 text-justify">
-          {isHakim
-            ? 'Demikian surat izin keluar kantor ini dibuat untuk dipergunakan sebagaimana mestinya, dengan ketentuan tidak mengganggu jadwal persidangan dan kembali melaksanakan tugas kedinasan sesuai waktu yang ditetapkan.'
-            : 'Demikian surat izin keluar kantor ini dibuat untuk dipergunakan sebagaimana mestinya, dengan ketentuan wajib kembali melaksanakan tugas kedinasan tepat waktu setelah keperluan selesai.'}
-        </p>
-
-        {/* TANDA TANGAN */}
-        <div className="grid grid-cols-2 gap-8 mt-4 text-[11.5px]">
-          <div className="text-center">
-            <p className="mb-0.5">Mengetahui / Memberi Izin,</p>
-            <p className="font-bold min-h-[18px]">{dataIzin.jabatanPejabat || (isHakim ? 'Ketua Pengadilan Agama' : 'Atasan Langsung')}</p>
-
-            <div className="h-20 flex items-center justify-center my-1.5">
-              {useQrTte && qrPejabat ? (
-                <img src={qrPejabat} alt="QR Pejabat Pemberi Izin" className="w-[70px] h-[70px] object-contain" />
-              ) : null}
-            </div>
-
-            <p className="font-bold underline underline-offset-2">{dataIzin.namaPejabat}</p>
-            <p>NIP. {dataIzin.nipPejabat || '-'}</p>
-          </div>
-
-          <div className="text-center">
-            <p className="mb-0.5">{kotaInstansi}, {formatTanggalSuratIndo(dataIzin.tanggalIzin)}</p>
-            <p className="font-bold min-h-[18px]">Pemohon,</p>
-
-            <div className="h-20 flex items-center justify-center my-1.5">
-              {useQrTte && qrPemohon ? (
-                <img src={qrPemohon} alt="QR Pemohon" className="w-[70px] h-[70px] object-contain" />
-              ) : null}
-            </div>
-
-            <p className="font-bold underline underline-offset-2">{dataIzin.nama}</p>
-            <p>NIP. {dataIzin.nip}</p>
+            <p className="font-bold">
+              (<span className="px-2">{dataIzin.namaPejabat}</span>)
+            </p>
           </div>
         </div>
+      ) : (
+        /* =================================================================== */
+        /* FORMAT 2: ASN - PERSIS LAMPIRAN FORMULIR IZIN KELUAR KANTOR ASN     */
+        /* =================================================================== */
+        <div
+          className="print-clean bg-white px-10 py-12 sm:px-16 sm:py-14 rounded-2xl shadow-xl border border-gray-300 max-w-[210mm] mx-auto text-black text-[13px] leading-[1.7] print:p-8 print:border-none print:shadow-none print:max-w-none"
+          style={{ fontFamily: "'Times New Roman', Times, serif" }}
+        >
+          {/* Bagian Atas: Pejabat */}
+          <div className="mb-4">
+            <p className="mb-1">Pejabat</p>
+            <div className="border-b border-dotted border-black py-0.5 min-h-[24px] font-bold">
+              {dataIzin.namaPejabat}
+            </div>
+            <div className="border-b border-dotted border-black py-0.5 min-h-[24px]">
+              {dataIzin.jabatanPejabat || 'Atasan Langsung'}
+            </div>
+            <div className="flex items-baseline">
+              <div className="flex-1 border-b border-dotted border-black py-0.5 min-h-[24px]">
+                {dataIzin.nipPejabat ? `NIP. ${dataIzin.nipPejabat}` : ''}
+              </div>
+              <span className="pl-1 font-bold">*</span>
+            </div>
+          </div>
 
-        {/* FOOTER ARSIP */}
-        <div className="mt-8 pt-2 border-t border-dashed border-gray-300 flex justify-between items-center text-[9.5px] text-gray-500">
-          <span>Dicetak melalui KlikCuti • {namaInstansi}</span>
-          <span>Kode Arsip: {dataIzin.id_izin}</span>
+          <p className="mb-3 mt-4">Memberikan izin keluar kantor kepada :</p>
+
+          {/* Detail Pegawai ASN */}
+          <table
+            className="w-full mb-8 text-[13px] leading-[1.8]"
+            style={{ borderCollapse: 'collapse', marginLeft: '1.5rem', width: 'calc(100% - 1.5rem)' }}
+          >
+            <tbody>
+              <tr>
+                <td className="w-[24%] align-top py-1">Nama</td>
+                <td className="w-[4%] align-top py-1">:</td>
+                <td className="align-top py-1">
+                  <div className="border-b border-dotted border-black pb-0.5 min-h-[24px] font-bold">
+                    {dataIzin.nama}
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td className="align-top py-1">NIP/Gol</td>
+                <td className="align-top py-1">:</td>
+                <td className="align-top py-1">
+                  <div className="border-b border-dotted border-black pb-0.5 min-h-[24px]">
+                    {dataIzin.nip} / {dataIzin.golongan || '-'}
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td className="align-top py-1">Unit Kerja</td>
+                <td className="align-top py-1">:</td>
+                <td className="align-top py-1">
+                  <div className="border-b border-dotted border-black pb-0.5 min-h-[24px]">
+                    {dataIzin.unit || namaInstansi}
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td className="align-top py-1">Untuk Keperluan</td>
+                <td className="align-top py-1">:</td>
+                <td className="align-top py-1">
+                  <div className="border-b border-dotted border-black pb-0.5 min-h-[48px]">
+                    {dataIzin.keperluan}
+                    {showJamDiAsn && dataIzin.jamKeluar && dataIzin.jamKembali
+                      ? ` (Tanggal ${tglIzinIndo}, Pukul ${dataIzin.jamKeluar} s.d. ${dataIzin.jamKembali} WIB)`
+                      : ''}
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* Tanda Tangan Pejabat yang Memberikan Izin (Kanan Bawah persis Lampiran 2) */}
+          <div style={{ marginLeft: '50%' }} className="text-[13px] mb-12 text-center">
+            <p className="mb-1">
+              {kotaInstansi}, {tglSuratIndo}
+            </p>
+            <p className="mb-1">Pejabat yang memberikan izin</p>
+
+            {useQrTte && qrPejabat ? (
+              <div className="h-20 flex items-center justify-center my-1.5">
+                <img src={qrPejabat} alt="QR TTE Pejabat" className="w-[70px] h-[70px] object-contain" />
+              </div>
+            ) : (
+              <div className="h-16 flex items-end justify-center pb-1">
+                <div className="w-56 border-b border-dotted border-black" />
+              </div>
+            )}
+
+            <p className="font-bold mt-1">
+              ({dataIzin.namaPejabat})
+            </p>
+          </div>
+
+          {/* Keterangan Bawah persis Lampiran 2 */}
+          <div className="text-[11px] leading-snug pt-2">
+            <p className="font-semibold">*Keterangan.</p>
+            <p className="pl-3">
+              Nama pejabat atasan langsung dari Hakim atau Pegawai Negeri yang memohon izin keluar kantor
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

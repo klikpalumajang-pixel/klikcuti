@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS public.penerima_notifikasi (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 13. TABEL IZIN KELUAR KANTOR (HAKIM & ASN - LANGSUNG CETAK TANPA APPROVAL ADMIN)
+-- 13. TABEL IZIN KELUAR KANTOR (HAKIM & ASN - DENGAN APPROVAL ADMIN)
 CREATE TABLE IF NOT EXISTS public.izin_keluar (
     id_izin VARCHAR(50) PRIMARY KEY, -- Contoh: 'IK-1733542800000'
     kategori VARCHAR(20) NOT NULL CHECK (kategori IN ('Hakim', 'ASN')),
@@ -177,9 +177,19 @@ CREATE TABLE IF NOT EXISTS public.izin_keluar (
     nama_pejabat VARCHAR(255) NOT NULL,
     nip_pejabat VARCHAR(30) DEFAULT '',
     jabatan_pejabat VARCHAR(255) DEFAULT 'Pejabat Pemberi Izin',
+    status_approval VARCHAR(50) DEFAULT 'Menunggu', -- Menunggu, Disetujui, Ditolak
+    tgl_approval DATE,
+    catatan_approval TEXT DEFAULT '',
+    no_surat VARCHAR(100) DEFAULT '',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Skrip migrasi aman apabila tabel izin_keluar sudah dibuat sebelumnya:
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS status_approval VARCHAR(50) DEFAULT 'Menunggu';
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS tgl_approval DATE;
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS catatan_approval TEXT DEFAULT '';
+ALTER TABLE public.izin_keluar ADD COLUMN IF NOT EXISTS no_surat VARCHAR(100) DEFAULT '';
 
 -- Skrip migrasi jika tabel sebelumnya dibuat dengan tipe DATE:
 -- ALTER TABLE public.master_kgb ADD COLUMN IF NOT EXISTS tgl_kgb_berikutnya VARCHAR(20);
@@ -196,6 +206,7 @@ CREATE INDEX IF NOT EXISTS idx_master_kgb_nip ON public.master_kgb(nip);
 CREATE INDEX IF NOT EXISTS idx_master_kgb_tgl ON public.master_kgb(tgl_kgb_terakhir);
 CREATE INDEX IF NOT EXISTS idx_izin_keluar_nip ON public.izin_keluar(nip);
 CREATE INDEX IF NOT EXISTS idx_izin_keluar_kategori ON public.izin_keluar(kategori);
+CREATE INDEX IF NOT EXISTS idx_izin_keluar_status ON public.izin_keluar(status_approval);
 CREATE INDEX IF NOT EXISTS idx_izin_keluar_tgl ON public.izin_keluar(tanggal_izin DESC);
 
 -- ============================================================================
