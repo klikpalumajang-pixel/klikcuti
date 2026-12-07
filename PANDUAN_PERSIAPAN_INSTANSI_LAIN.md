@@ -11,7 +11,8 @@ Source code aplikasi KlikCuti ini **sudah dikonfigurasi bersih** agar aman dibag
 - Tidak ada lagi *hardcoded* Token Fonnte WhatsApp maupun ID Google Spreadsheet PA Lumajang di [src/services/api.js](src/services/api.js) (seluruhnya membaca dari `.env`).
 - Data awal (`INITIAL_*` pada `src/services/api.js` dan [schema.sql](schema.sql)) sudah bersih tanpa NIP, nama, pengajuan, maupun nomor WA pegawai PA Lumajang.
 - Aplikasi sudah dilengkapi menu **Perhitungan Cuti Tahunan** (di bawah *Dashboard*) yang menjelaskan **Ketentuan Penggunaan Cuti Tahunan** beserta urutan pemotongan otomatis (`N-2 → N-1 → N`) dan simulator interaktif.
-- **Nama Pengadilan Agama**, **Tahun Kuota**, **Kode Satker Nomor Surat**, **Pengadilan Tinggi Agama**, **Alamat Kop Laporan**, serta **Penandatangan Laporan** sudah **100% dinamis** dan dapat langsung diatur Admin lewat antarmuka web maupun tabel master.
+- Aplikasi sudah dilengkapi modul **Izin Keluar Kantor** (*Izin Keluar Hakim* sesuai PERMA Nomor 7 Tahun 2016 & *Izin Keluar ASN* di *Menu Utama*), persetujuan dan fitur **Edit** di menu **Verifikasi & Persetujuan** (*tab Persetujuan Izin Keluar*), **Cetak Formulir** terpadu (*Formulir Cuti* & *Formulir Izin Keluar*), notifikasi WhatsApp otomatis (ke Ketua/Wakil Ketua terpilih, Admin, dan Kasubag Kepegawaian), serta menu **Informasi Pencipta** di *Menu Utama*.
+- **Nama Pengadilan Agama**, **Tahun Kuota**, **Kode Satker Nomor Surat**, **Pengadilan Tinggi Agama**, **Alamat Kop Laporan**, serta **Penandatangan Laporan** sudah **100% dinamis** dan dapat langsung diatur Admin lewat antarmuka web maupun tabel master (termasuk Kop Surat dan TTE pada **Formulir Cetak Izin Keluar Hakim & ASN**).
 
 ### Arsitektur Isolasi
 > **1 Instansi / Satker = 1 Project Supabase + 1 Hosting (Vercel/Server) + 1 Token Fonnte WA + Salinan Kode Bersih**
@@ -38,6 +39,7 @@ Instansi penerima **wajib membuat Project Supabase baru** di [supabase.com](http
    - `master_cuti`
    - `master_libur` (hari libur nasional & cuti bersama)
    - `pengajuan_cuti`
+   - `izin_keluar` (permohonan & persetujuan Izin Keluar Kantor Hakim PERMA 7/2016 dan ASN)
    - `petugas_cuti`
    - `atasan_pns`
    - `atasan_pppk`
@@ -46,8 +48,8 @@ Instansi penerima **wajib membuat Project Supabase baru** di [supabase.com](http
 3. Pastikan *trigger* `handle_new_pegawai` dan `handle_update_pegawai_nama` aktif agar setiap penambahan pegawai otomatis membuatkan akun login, baris masa kerja, dan kuota cuti.
 4. Salin **Project URL** dan **Anon Public Key** dari menu **Project Settings → API** pada Supabase milik instansi tujuan.
 5. **Impor Massal Lebih Cepat via Excel (`TEMPLATE_DATABASE_KLIKCUTI.xls`):**
-   - Gunakan file **`TEMPLATE_DATABASE_KLIKCUTI.xls`** yang sudah tersedia di root proyek (berisi 12 sheet lengkap sesuai tabel Supabase dengan format kolom Text `@` untuk NIP 18 digit & No. WA `08xx`).
-   - Ikuti petunjuk pada sheet **`PANDUAN_PENGISIAN`**, simpan setiap sheet yang telah diisi sebagai **CSV UTF-8**, lalu impor lewat **Supabase Dashboard → Table Editor → Insert → Import data from CSV** (mulai dari sheet `pegawai` terlebih dahulu).
+   - Gunakan file **`TEMPLATE_DATABASE_KLIKCUTI.xls`** yang sudah tersedia di root proyek (berisi 12 sheet master awal sesuai tabel Supabase dengan format kolom Text `@` untuk NIP 18 digit & No. WA `08xx`).
+   - Ikuti petunjuk pada sheet **`PANDUAN_PENGISIAN`**, simpan setiap sheet yang telah diisi sebagai **CSV UTF-8**, lalu impor lewat **Supabase Dashboard → Table Editor → Insert → Import data from CSV** (mulai dari sheet `pegawai` terlebih dahulu). Tabel `izin_keluar` dan `pengajuan_cuti` adalah tabel transaksi yang otomatis terisi saat aplikasi digunakan.
 
 ---
 
@@ -90,12 +92,14 @@ Setelah aplikasi berhasil dibuka di URL baru, Admin kepegawaian instansi penerim
      - Klik **Simpan Satker**. Seluruh pengaturan otomatis tersimpan di Supabase Cloud.
    - Di menu **Informasi Kuota Cuti**, klik **`Ubah Tahun`** untuk mengatur tahun kuota aktif sesuai tahun berjalan (misal `2026`).
 3. **Isi 9 Master Data Instansi Baru:**
-   - **Master Data Pegawai**: Input seluruh data ASN (PNS & PPPK) instansi tujuan beserta NIP, No. WA aktif, Jabatan, Golongan, Unit Kerja, dan Jenis Kepegawaian.
+   - **Master Data Pegawai**: Input seluruh data Hakim & ASN (PNS & PPPK) instansi tujuan beserta NIP, No. WA aktif, Jabatan, Golongan, Unit Kerja, dan Jenis Kepegawaian.
+     - *Penting untuk Modul Izin Keluar*: Pastikan data jabatan **Ketua** (`Ketua Pengadilan Agama...`), **Wakil Ketua** (`Wakil Ketua Pengadilan Agama...`), dan **Kasubbag Kepegawaian** diisi dengan benar beserta **No. WA aktif**. Dropdown Pejabat Pemberi Izin pada formulir *Izin Keluar Hakim* & *Izin Keluar ASN* otomatis menyaring pejabat dengan jabatan **Ketua** dan **Wakil Ketua**, dan pengajuan Izin Keluar akan mengirim notifikasi WhatsApp otomatis ke **Pejabat terpilih (Ketua/Wakil Ketua)**, **Admin/Verifikator**, serta **Kasubag Kepegawaian**.
    - **Masa Kerja Pegawai**: Sesuaikan tahun/bulan masa kerja dan TMT masing-masing pegawai.
    - **Kuota Cuti Pegawai**: Sesuaikan hak cuti tahunan `n`, `n-1`, `n-2` serta sisa yang sudah diambil.
    - **Hari Libur Nasional**: Periksa/tambahkan tanggal merah & cuti bersama tahun berjalan.
    - **Petugas Cuti (Paraf)**, **Atasan PNS**, **Atasan PPPK**, dan **Pejabat Pemberi Cuti**: Isi sesuai struktur pimpinan instansi tujuan (otomatis mengisi blok penandatangan pada Formulir Cuti dan Rekapitulasi Cuti).
    - **Pengaturan Notifikasi (WA)**: Klik tombol **Token** di kartu *Status Gateway WA* untuk mengisi Token API Fonnte instansi tujuan (terenkripsi AES-256 di server, wajib konfirmasi PIN Admin), daftarkan nomor WA pejabat verifikator & pejabat penerima persetujuan, lalu lakukan **Tes Kirim WA**.
+   - **Verifikasi, Edit, & Cetak Terpadu**: Seluruh persetujuan **Cuti** maupun **Izin Keluar** dikelola terpusat melalui menu **Verifikasi & Persetujuan** (*tab Persetujuan Cuti* & *tab Persetujuan Izin Keluar* dengan tombol *Proses Persetujuan*, *Edit*, dan *Hapus*), sedangkan pencetakan dokumen resmi tersedia di **Cetak Formulir → Formulir Cuti / Formulir Izin Keluar**.
 
 ---
 
@@ -105,6 +109,7 @@ Sebelum membagikan tautan aplikasi ke seluruh pegawai di instansi baru, periksa 
 
 - [ ] **Cek Status Koneksi:** Klik indikator *Supabase Cloud* di pojok kanan atas dan pastikan terhubung ke project Supabase instansi baru.
 - [ ] **Cek Daftar Pegawai:** Buka *Master Data Pegawai* — pastikan hanya berisi pegawai instansi tujuan.
-- [ ] **Cek Identitas & Kop Surat:** Pastikan nama Pengadilan Agama, kode satker nomor surat (`KPA`/`SEK`), nama PTA, alamat, dan nama penandatangan pada formulir A4 & laporan rekapitulasi sudah sesuai instansi tujuan.
-- [ ] **Cek Pengajuan & Notifikasi WA:** Uji 1 pengajuan cuti percobaan; pastikan notifikasi WA masuk ke nomor pengelola instansi baru, lalu hapus data percobaan tersebut.
+- [ ] **Cek Identitas & Kop Surat:** Pastikan nama Pengadilan Agama, kode satker nomor surat (`KPA`/`SEK`), nama PTA, alamat, dan nama penandatangan pada formulir A4 cuti, formulir A4 izin keluar (Hakim & ASN), serta laporan rekapitulasi sudah sesuai instansi tujuan.
+- [ ] **Cek Pengajuan Cuti, Izin Keluar, & Notifikasi WA:** Uji 1 pengajuan cuti dan 1 pengajuan izin keluar percobaan (pastikan pilihan pejabat Ketua/Wakil Ketua muncul sesuai master pegawai, notifikasi WA otomatis terkirim ke pejabat terpilih, Admin, dan Kasubag Kepegawaian, serta persetujuan & edit di Admin berfungsi), lalu hapus data percobaan tersebut.
+- [ ] **Cek Informasi Pencipta:** Pastikan menu **Informasi Pencipta** tampil utuh pada **Menu Utama** beserta identitas pencipta resmi.
 - [ ] **Cek Keamanan Admin:** Pastikan PIN `admin` tidak lagi `123456` dan uji login dengan 1 akun pegawai biasa untuk memastikan Panel Admin terkunci dari akses non-admin.

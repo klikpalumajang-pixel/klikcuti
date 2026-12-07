@@ -45,29 +45,28 @@ Aplikasi ini dirancang responsif secara penuh sehingga dapat dibuka dengan nyama
    - Dropdown Atasan Langsung dinamis (otomatis difilter sesuai status Blangko PNS / PPPK) dan Pejabat Pemberi Cuti beserta auto-fill NIP.
    - Upload file bukti / surat dokter (maks 2MB).
    - Validasi bentrok tanggal (overlap check) dan validasi sisa kuota sebelum permohonan dikirim.
-   - **Notifikasi WhatsApp Otomatis**: Terintegrasi tombol pesan WhatsApp ke Analis SDM dan Sekretaris.
+   - **Notifikasi WhatsApp Otomatis**: Terintegrasi gateway Fonnte server-side (`/api/fonnte`) dan tombol pesan WhatsApp ke Verifikator / Kepegawaian.
 
-4. **Verifikasi & Persetujuan Cuti (Panel Admin)**:
-   - Antrean pengajuan cuti pegawai yang masuk.
-   - Keputusan persetujuan: *Disetujui, Ada Perubahan, Ditangguhkan, Ditolak*.
-   - Generator format Nomor Surat Cuti resmi:
-     - Format KPA: `xxxx/KPA.W13-A8/KP5.3/X/2026`
-     - Format SEK: `xxxx/SEK.W13-A8/KP5.3/X/2026`
-   - **Pemotongan & Pengembalian Kuota Otomatis**: Jika disetujui, kuota otomatis terpotong (dari $n-2 \to n-1 \to n$). Jika status dibatalkan/ditolak, kuota otomatis dikembalikan.
-   - Fitur Edit dan Hapus pengajuan oleh admin.
+4. **Layanan Izin Keluar Kantor (Hakim PERMA 7/2016 & ASN)**:
+   - Menu expandable **Izin Keluar** (*Izin Keluar Hakim* & *Izin Keluar ASN*) pada Menu Utama.
+   - Dropdown pejabat pemberi izin menyaring **Ketua** dan **Wakil Ketua** (auto Jabatan untuk Hakim tanpa NIP Pejabat & tanpa No. HP; auto Jabatan & NIP Pejabat untuk ASN), serta menampilkan kolom **Hari** otomatis.
+   - Klik tombol pengajuan otomatis menyimpan ke Supabase dan mengirim notifikasi WhatsApp ke **Pejabat terpilih (Ketua/Wakil Ketua)**, **Admin**, dan **Kasubag Kepegawaian** tanpa pengiriman manual.
+   - Tab **Riwayat & Cetak** untuk memantau status approval dan mencetak formulir yang telah disetujui.
 
-5. **Cetak Formulir Cuti Resmi (Standar BKN / Mahkamah Agung)**:
-   - Format standar cetak siap A4 untuk blangko Cuti PNS dan Cuti PPPK.
-   - Menampilkan 4 QR Code Tanda Tangan Digital (TTE) resmi:
-     1. TTE Pemohon
-     2. TTE Atasan Langsung
-     3. Paraf QR Petugas Cuti (Kepegawaian)
-     4. TTE Pejabat Pemberi Cuti
-   - Tombol print langsung yang otomatis mengatur layout cetak browser.
+5. **Verifikasi & Persetujuan Terpadu (Panel Admin)**:
+   - Menu **Verifikasi & Persetujuan** mencakup dua tab: **Persetujuan Cuti** dan **Persetujuan Izin Keluar**.
+   - Pada *Persetujuan Cuti*: keputusan *Disetujui, Ada Perubahan, Ditangguhkan, Ditolak*, generator nomor surat (`KPA`/`SEK`), pemotongan & pengembalian kuota otomatis (`n-2 → n-1 → n`), edit, dan hapus.
+   - Pada *Persetujuan Izin Keluar*: verifikasi *Disetujui / Ditolak* dengan WA notifikasi otomatis ke pemohon, tombol **Edit** data izin keluar, serta **Hapus**.
 
-6. **Manajemen 9 Master Data (Panel Admin)**:
-   - CRUD lengkap: Akun (Users), Pegawai, Masa Kerja, Kuota Cuti, Hari Libur, Petugas Cuti, Atasan PNS, Atasan PPPK, dan Pejabat Pemberi Cuti.
-   - Kolom kalkulasi otomatis (Total Masa Kerja Saat Ini dan Sisa Kuota Cuti).
+6. **Cetak Formulir Resmi (Cuti Standar BKN/MA & Izin Keluar)**:
+   - Sub-menu **Cetak Formulir → Formulir Cuti**: format siap A4 untuk blangko Cuti PNS dan Cuti PPPK lengkap dengan 4 QR Code TTE (*Pemohon, Atasan Langsung, Paraf Petugas Cuti, Pejabat Pemberi Cuti*).
+   - Sub-menu **Cetak Formulir → Formulir Izin Keluar**: format siap A4 sesuai template resmi **Izin Keluar Hakim (PERMA 7/2016)** dan **Izin Keluar ASN**, lengkap dengan Kop Surat satker dinamis dan TTE digital.
+
+7. **Manajemen 9 Master Data, Rekapitulasi, & Informasi Pencipta**:
+   - CRUD lengkap: Akun (Users), Pegawai, Masa Kerja, Kuota Cuti, Hari Libur (pemilih kalender interaktif), Petugas Cuti, Atasan PNS, Atasan PPPK, dan Pejabat Pemberi Cuti.
+   - **Rekapitulasi Cuti**: rekap bulanan/tahunan, ekspor CSV, serta Berita Acara Rekapitulasi Sisa Cuti Akhir Desember.
+   - **Pengaturan Notifikasi (WA)**: konfigurasi token Fonnte terenkripsi AES-256-GCM, penerima pengajuan/persetujuan, dan pratinjau format pesan.
+   - **Informasi Pencipta**: menu khusus pada Menu Utama yang menampilkan profil pencipta dan pernyataan perlindungan hak cipta.
 
 ---
 
@@ -83,10 +82,12 @@ Seluruh logika tabel Google Sheets lama telah dikonversi menjadi skema database 
 | `master_cuti` | Kuota & pencatatan cuti yang diambil | `nip` (VARCHAR) | `n`, `n_1`, `n_2`, `kuota_besar`, `kuota_sakit`, `kuota_melahirkan`, `kuota_penting`, `kuota_cltn`, `diambil_n`, dll. |
 | `master_libur` | Hari libur nasional & cuti bersama | `id` (BIGSERIAL) | `tanggal_libur` (DATE, UNIQUE), `keterangan` |
 | `pengajuan_cuti` | Transaksi permohonan cuti | `id_cuti` (VARCHAR) | `tanggal_pengajuan`, `nip`, `mulai`, `sampai`, `lama_cuti`, `jenis_cuti`, `status_approval`, `no_surat`, dll. |
+| `izin_keluar` | Transaksi permohonan izin keluar kantor (Hakim & ASN) | `id_izin` (VARCHAR) | `kategori` (`Hakim`/`ASN`), `tanggal_izin`, `nip`, `jam_keluar`, `jam_kembali`, `keperluan`, `nama_pejabat`, `status_approval`, dll. |
 | `petugas_cuti` | Petugas yang memparaf cuti | `id` (BIGSERIAL) | `nip`, `nama_pegawai`, `jabatan` |
 | `atasan_pns` | Daftar atasan langsung PNS | `id` (BIGSERIAL) | `nama_pegawai`, `nip` |
 | `atasan_pppk` | Daftar atasan langsung PPPK | `id` (BIGSERIAL) | `nama_pegawai`, `nip` |
 | `pemberi_cuti` | Daftar pejabat pemberi cuti | `id` (BIGSERIAL) | `nama_pegawai`, `nip` |
+| `penerima_notifikasi` | Daftar penerima notifikasi WhatsApp | `id` (BIGSERIAL) | `nip`, `nama`, `jabatan`, `no_hp`, `is_active`, `tipe_notif` |
 
 ---
 
@@ -138,15 +139,18 @@ Pastikan Node.js sudah terpasang di komputer Anda.
 
 ---
 
-## 🔑 Akun Pengguna Default (Uji Coba)
+## 🔑 Akun Pengguna Uji Coba (Mode Demo)
+
+Pada mode demo (`npm run dev:demo` / `.env.demo`), login dapat dilakukan 1-klik dengan PIN default `123456`:
 
 | Role | Username / NIP | PIN / Password | Keterangan |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin` | `123456` | Memiliki akses penuh ke panel persetujuan, cetak formulir, dan 9 master data |
-| **Pegawai (Sekretaris)** | `197805142006041014` | `123456` | Achmad Chozin, S.H. (Masa kerja 18 thn 2 bln) |
-| **Pegawai (Analis SDM)** | `199411262019032008` | `123456` | Nindyra Ayu Sagita, S.Sos. |
-| **Pegawai (Kasubbag Ortala)** | `197011061994032004` | `123456` | Mas Khabibah Nur, S.H. |
-| **Pegawai (Prakom)** | `199001012022031005` | `123456` | Budi Santoso, S.Kom. |
+| **Admin Demo** | `admin` | `123456` | Akses penuh: Verifikasi & Persetujuan (Cuti & Izin Keluar), Cetak Formulir, Rekapitulasi, Pengaturan WA, & 9 Master Data |
+| **Hakim Demo** | `197906122005021007` | `123456` | Drs. H. Ridwan Hakim, M.H. — uji coba Izin Keluar Hakim (PERMA 7/2016) & Cuti |
+| **Pegawai PNS Demo** | `199204152019031005` | `123456` | Budi Santoso, S.H. — uji coba Cuti PNS & Izin Keluar ASN |
+| **Pegawai PPPK Demo** | `199509082024212006` | `123456` | Dewi Lestari, A.Md. — uji coba Cuti PPPK & Izin Keluar ASN |
+
+> Untuk persiapan dan penyebaran aplikasi produksi di satuan kerja baru, ikuti langkah lengkap di [`PANDUAN_PERSIAPAN_INSTANSI_LAIN.md`](PANDUAN_PERSIAPAN_INSTANSI_LAIN.md).
 
 ---
 
@@ -158,26 +162,36 @@ klikcuti/
 │   ├── logo-klikcuti.png       # Logo aplikasi Klikcuti
 │   ├── logo_instansi.png       # Logo Pengadilan Agama Lumajang
 │   └── dashboard-klikcuti.jpeg # Banner visual beranda aplikasi (3168x1344)
+├── api/
+│   └── fonnte.js                       # Serverless proxy Fonnte WA & enkripsi AES-256-GCM
 ├── src/
 │   ├── components/
-│   │   ├── AdminCetak.jsx      # Panel admin cetak formulir cuti
-│   │   ├── AdminMasterCrud.jsx # Panel admin kelola 9 master data
-│   │   ├── AdminPersetujuan.jsx# Panel antrean verifikasi & keputusan cuti
-│   │   ├── BottomNav.jsx       # Navigasi bawah untuk smartphone (iOS/Android)
-│   │   ├── CetakFormulir.jsx   # Template cetak A4 resmi BKN / MA dengan 4 QR TTE
-│   │   ├── DashboardTab.jsx    # Beranda pengantar & info ringkas
-│   │   ├── KuotaTab.jsx        # Halaman informasi kuota cuti tahunan & lainnya
-│   │   ├── LoginView.jsx       # Layar login, aktivasi akun, & reset PIN
-│   │   ├── Navbar.jsx          # Header navigasi desktop & mobile
-│   │   ├── PengajuanTab.jsx    # Form pengajuan cuti + WhatsApp notification
-│   │   ├── ProfilTab.jsx       # Profil pegawai & TTE QR Code besar
-│   │   ├── RiwayatTab.jsx      # Riwayat pengajuan cuti pemohon
-│   │   └── Sidebar.jsx         # Sidebar navigasi desktop & drawer mobile
+│   │   ├── AdminCetak.jsx              # Panel admin cetak Formulir Cuti & Formulir Izin Keluar
+│   │   ├── AdminMasterCrud.jsx         # Panel admin kelola 9 master data
+│   │   ├── AdminPersetujuan.jsx        # Panel verifikasi Cuti & pengalih Izin Keluar
+│   │   ├── AdminPersetujuanIzinKeluar.jsx # Panel approval, edit, & hapus Izin Keluar
+│   │   ├── AdminRekapitulasi.jsx       # Panel rekapitulasi bulanan/tahunan & akhir Desember
+│   │   ├── BottomNav.jsx               # Navigasi bawah untuk smartphone (iOS/Android)
+│   │   ├── CetakFormulir.jsx           # Template cetak A4 cuti PNS/PPPK dengan 4 QR TTE
+│   │   ├── CetakIzinKeluar.jsx         # Template cetak A4 Izin Keluar Hakim (PERMA 7/2016) & ASN
+│   │   ├── DashboardTab.jsx            # Beranda & ringkasan kuota + identitas satker dinamis
+│   │   ├── InformasiPenciptaTab.jsx    # Halaman khusus Informasi Pencipta KlikCuti
+│   │   ├── IzinKeluarTab.jsx           # Form pengajuan & riwayat Izin Keluar Hakim / ASN
+│   │   ├── KetentuanCutiTab.jsx        # Perhitungan Cuti Tahunan & simulator N-2 → N-1 → N
+│   │   ├── KuotaTab.jsx                # Halaman informasi kuota cuti tahunan & lainnya
+│   │   ├── LoginView.jsx               # Layar login & akses cepat mode demo
+│   │   ├── Navbar.jsx                  # Header navigasi desktop & mobile
+│   │   ├── PengajuanTab.jsx            # Form pengajuan cuti + WhatsApp notification
+│   │   ├── PengaturanNotifikasiTab.jsx # Pengaturan gateway WA, penerima, & pratinjau pesan
+│   │   ├── ProfilTab.jsx               # Profil pegawai, TTE QR Code, & ganti PIN
+│   │   ├── RiwayatTab.jsx              # Riwayat pengajuan cuti pemohon
+│   │   └── Sidebar.jsx                 # Sidebar navigasi desktop & drawer mobile
 │   ├── lib/
-│   │   ├── supabase.js         # Inisialisasi Supabase client (@supabase/supabase-js)
-│   │   └── utils.js            # Fungsi helper: kalkulasi tanggal, masa kerja, hash, QR
+│   │   ├── demoData.js                 # Dataset fiktif lengkap untuk mode demo terisolasi
+│   │   ├── supabase.js                 # Inisialisasi Supabase client (@supabase/supabase-js)
+│   │   └── utils.js                    # Fungsi helper: kalkulasi tanggal, masa kerja, hash, QR
 │   ├── services/
-│   │   └── api.js              # Service layer Supabase + Mock fallback lengkap
+│   │   └── api.js                      # Service layer Supabase + Mock/Demo fallback lengkap
 │   ├── App.jsx                 # Komponen utama & state management
 │   ├── index.css               # Styling Tailwind CSS & print media query
 │   └── main.jsx                # Entry point aplikasi

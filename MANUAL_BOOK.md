@@ -2,12 +2,12 @@
 # KLIKCUTI
 ### KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI
 ### PENGADILAN AGAMA — EDISI PEMBARUAN DESEMBER 2026
-#### Versi Sistem: 2.1 (Modern React 19 • Vite • Tailwind CSS • Supabase Cloud)
+#### Versi Sistem: 2.2 (Modern React 19 • Vite • Tailwind CSS • Supabase Cloud)
 
 ---
 
 > [!NOTE]
-> **Dokumen Resmi Operasional Sistem**: Panduan ini diterbitkan sebagai pedoman resmi operasional layanan cuti aparatur menggunakan aplikasi **KlikCuti**. Seluruh materi, ketentuan kuota, aturan perhitungan hari kerja/kalender, alur keamanan, serta cuplikan layar (*screenshot*) telah diselaraskan penuh dengan pembaruan antarmuka dan fitur terkini hingga **Desember 2026**.
+> **Dokumen Resmi Operasional Sistem**: Panduan ini diterbitkan sebagai pedoman resmi operasional layanan cuti dan izin keluar kantor aparatur menggunakan aplikasi **KlikCuti**. Seluruh materi, ketentuan kuota, aturan perhitungan hari kerja/kalender, alur **Izin Keluar Kantor (Hakim PERMA 7/2016 & ASN)**, halaman **Informasi Pencipta**, serta cuplikan layar (*screenshot*) telah diselaraskan penuh dengan pembaruan antarmuka dan fitur terkini hingga **Desember 2026**.
 
 ---
 
@@ -17,18 +17,19 @@
 2. [Bab I: Pendahuluan & Transformasi Digital Layanan Cuti](#bab-i-pendahuluan--transformasi-digital-layanan-cuti)
 3. [Bab II: Matriks Hak Akses & Peran Pengguna (Role-Based Access Control)](#bab-ii-matriks-hak-akses--peran-pengguna-role-based-access-control)
 4. [Bab III: Akses Sistem, Manajemen Akun Terpusat, & Keamanan](#bab-iii-akses-sistem-manajemen-akun-terpusat--keamanan)
-5. [Bab IV: Modul Beranda (Dashboard) & Tentang Pencipta KlikCuti](#bab-iv-modul-beranda-dashboard--tentang-pencipta-klikcuti)
+5. [Bab IV: Modul Beranda (Dashboard), Perhitungan Cuti, & Informasi Pencipta](#bab-iv-modul-beranda-dashboard-perhitungan-cuti--informasi-pencipta)
 6. [Bab V: Modul Informasi, Ketentuan Kuota, & Aturan Hari Kerja/Kalender](#bab-v-modul-informasi-ketentuan-kuota--aturan-hari-kerjakalender)
 7. [Bab VI: Modul Formulir Pengajuan Cuti Interaktif](#bab-vi-modul-formulir-pengajuan-cuti-interaktif)
 8. [Bab VII: Modul Pemantauan & Riwayat Pengajuan Cuti](#bab-vii-modul-pemantauan--riwayat-pengajuan-cuti)
-9. [Bab VIII: Modul Profil Aparatur & Tanda Tangan Elektronik (TTE)](#bab-viii-modul-profil-aparatur--tanda-tangan-elektronik-tte)
-10. [Bab IX: Panel Administrator — Verifikasi, Persetujuan, & Pengaturan Notifikasi WA](#bab-ix-panel-administrator--verifikasi-persetujuan--pengaturan-notifikasi-wa)
-11. [Bab X: Panel Administrator — Cetak Formulir Cuti Standar Resmi BKN / MA](#bab-x-panel-administrator--cetak-formulir-cuti-standar-resmi-bkn--ma)
-12. [Bab XI: Panel Administrator — Manajemen 9 Master Data & Kalender Hari Libur](#bab-xi-panel-administrator--manajemen-9-master-data--kalender-hari-libur)
-13. [Bab XII: Panel Administrator — Rekapitulasi Cuti & Sisa Cuti Akhir Desember](#bab-xii-panel-administrator--rekapitulasi-cuti--sisa-cuti-akhir-desember)
-14. [Bab XIII: Panduan Antarmuka Smartphone (Aplikasi Mobile)](#bab-xiii-panduan-antarmuka-smartphone-aplikasi-mobile)
-15. [Bab XIV: KlikCuti Versi Demo Interaktif](#bab-xiv-klikcuti-versi-demo-interaktif)
-16. [Bab XV: Standar Operasional Prosedur (SOP) & Tanya Jawab (FAQ)](#bab-xv-standar-operasional-prosedur-sop--tanya-jawab-faq)
+9. [Bab VIII: Modul Izin Keluar Kantor (Hakim PERMA 7/2016 & ASN)](#bab-viii-modul-izin-keluar-kantor-hakim-perma-72016--asn)
+10. [Bab IX: Modul Profil Aparatur & Tanda Tangan Elektronik (TTE)](#bab-ix-modul-profil-aparatur--tanda-tangan-elektronik-tte)
+11. [Bab X: Panel Administrator — Verifikasi, Persetujuan Cuti & Izin Keluar, & Notifikasi WA](#bab-x-panel-administrator--verifikasi-persetujuan-cuti--izin-keluar--notifikasi-wa)
+12. [Bab XI: Panel Administrator — Cetak Formulir Resmi (Cuti & Izin Keluar)](#bab-xi-panel-administrator--cetak-formulir-resmi-cuti--izin-keluar)
+13. [Bab XII: Panel Administrator — Manajemen 9 Master Data & Kalender Hari Libur](#bab-xii-panel-administrator--manajemen-9-master-data--kalender-hari-libur)
+14. [Bab XIII: Panel Administrator — Rekapitulasi Cuti & Sisa Cuti Akhir Desember](#bab-xiii-panel-administrator--rekapitulasi-cuti--sisa-cuti-akhir-desember)
+15. [Bab XIV: Panduan Antarmuka Smartphone (Aplikasi Mobile)](#bab-xiv-panduan-antarmuka-smartphone-aplikasi-mobile)
+16. [Bab XV: KlikCuti Versi Demo Interaktif](#bab-xv-klikcuti-versi-demo-interaktif)
+17. [Bab XVI: Standar Operasional Prosedur (SOP) & Tanya Jawab (FAQ)](#bab-xvi-standar-operasional-prosedur-sop--tanya-jawab-faq)
 
 ---
 
@@ -40,11 +41,11 @@
 | **Subjudul Resmi** | **Kanal Layanan Informasi Kepegawaian untuk Cuti** |
 | **Pencipta Aplikasi** | **Abdul Kodir, S.Ag., M.M.** *(Sekretaris Pengadilan Agama Lumajang Kelas IA)* |
 | **Hak Cipta Sistem** | Hak Cipta &copy; bangQo-2026. Seluruh hak dilindungi; dilarang menghapus, mengubah, atau menghilangkan identitas pencipta tanpa izin tertulis. |
-| **Versi Rilis** | Versi 2.1 (Edisi Pembaruan Desember 2026) |
+| **Versi Rilis** | Versi 2.2 (Edisi Pembaruan Desember 2026) |
 | **Tema & Skema Warna** | Harmonisasi *Terracotta* (`#B55A30`), *Forest Green* (`#1A3B2B`), & aksen *Ivory* hangat (`#FCF9EE`–`#F7F0DC`) |
 | **Basis Arsitektur** | Web Application Modern (React 19, Vite, Tailwind CSS, Supabase PostgreSQL Database) |
 | **Dukungan Perangkat** | Komputer PC / Desktop, Laptop, Tablet, serta Smartphone (Android & iOS) |
-| **Karakteristik Kunci** | Kalkulasi Otomatis Hari Kerja vs Hari Kalender, Kalender Pemilih Hari Libur, Kuota CAP 10 Hari, Pengembalian (*Refund*) Kuota, 4 QR Code TTE, Pengaturan Notifikasi Tahap Pengajuan & Persetujuan beserta Pratinjau WA, serta Versi Demo Terisolasi |
+| **Karakteristik Kunci** | Kalkulasi Otomatis Hari Kerja vs Hari Kalender, Kalender Pemilih Hari Libur, Kuota CAP 10 Hari, Pengembalian (*Refund*) Kuota, 4 QR Code TTE, Layanan **Izin Keluar Kantor (Hakim PERMA 7/2016 & ASN)** dengan Notifikasi WA Otomatis, Edit & Approval Admin Terpadu, Cetak Formulir Cuti & Izin Keluar A4, Menu Khusus **Informasi Pencipta**, serta Versi Demo Terisolasi (4 Akun Cepat termasuk Hakim Demo) |
 
 ---
 
@@ -102,24 +103,26 @@ Sistem KlikCuti menerapkan pemisahan tugas (*separation of duties*) berbasis per
 
 | Peran (Role) | Kredensial Masuk | Lingkup Wewenang & Tanggung Jawab |
 | :--- | :--- | :--- |
-| **Super Admin / Kepegawaian** | Username `admin` | Akses penuh ke seluruh panel: Verifikasi & Keputusan Cuti, Edit & Pengembalian Kuota, Cetak Formulir PNS & PPPK, Rekapitulasi Cuti, Pengaturan Notifikasi WA (Pengajuan & Persetujuan), Ubah Nama Satker, serta kelola **9 Master Data**. |
-| **Pegawai (PNS / PPPK)** | NIP 18 Digit | Akses mandiri: Dashboard, Informasi Kuota Pribadi, Form Pengajuan Cuti, Riwayat Pengajuan Pribadi, Profil Pribadi, QR Barcode TTE, dan Ganti PIN Mandiri. |
+| **Super Admin / Kepegawaian** | Username `admin` | Akses penuh ke seluruh panel: Verifikasi & Persetujuan (Cuti & Izin Keluar lengkap dengan Edit/Hapus), Cetak Formulir (Cuti PNS/PPPK & Izin Keluar Hakim/ASN), Rekapitulasi Cuti, Pengaturan Notifikasi WA (Pengajuan, Persetujuan, & Token Fonnte Terenkripsi), Ubah Nama Satker, serta kelola **9 Master Data**. |
+| **Hakim & Pegawai (PNS / PPPK)** | NIP 18 Digit | Akses mandiri di Menu Utama: Dashboard, Perhitungan Cuti Tahunan, Informasi Kuota Pribadi, Form Pengajuan Cuti, Riwayat Pengajuan Pribadi, **Izin Keluar** (*Hakim PERMA 7/2016* / *ASN*), Profil & TTE Digital, Ganti PIN Mandiri, dan **Informasi Pencipta**. |
 
 ### Matriks Ketersediaan Fitur Berdasarkan Peran
 
-| Modul / Menu Aplikasi | Pegawai Pemohon | Administrator Kepegawaian |
+| Modul / Menu Aplikasi | Hakim & Pegawai | Administrator Kepegawaian |
 | :--- | :---: | :---: |
 | Layar Masuk Terproteksi *(Tanpa Daftar Akun / Lupa PIN Mandiri)* | &check; | &check; |
-| Dashboard & Tentang Pencipta KlikCuti | &check; | &check; |
+| Dashboard & Kartu Tentang Pencipta KlikCuti | &check; | &check; |
 | Perhitungan Cuti Tahunan *(Ketentuan & Simulasi N-2 → N-1 → N)* | &check; | &check; |
 | Informasi Kuota Cuti & Aturan Hari Kerja/Kalender | &check; | &check; |
 | Formulir Pengajuan Cuti Baru | &check; | &check; |
 | Riwayat Pengajuan Cuti Pribadi | &check; | &check; |
+| **Izin Keluar Kantor** *(Sub-menu Izin Keluar Hakim & Izin Keluar ASN)* | &check; | &check; |
 | Profil Aparatur, TTE Digital, & Ganti PIN Mandiri | &check; | &check; |
-| Panel Verifikasi & Antrean Persetujuan Cuti | &cross; *(Restricted)* | &check; *(Full Access)* |
-| Cetak Blangko Cuti Resmi Standar BKN (A4) | &cross; *(Restricted)* | &check; *(Full Access)* |
+| **Menu Informasi Pencipta KlikCuti** | &check; | &check; |
+| Panel **Verifikasi & Persetujuan** *(Tab Persetujuan Cuti & Tab Persetujuan Izin Keluar + Edit)* | &cross; *(Restricted)* | &check; *(Full Access)* |
+| **Cetak Formulir** *(Sub-menu Formulir Cuti A4 & Formulir Izin Keluar Hakim/ASN A4)* | &cross; *(Restricted)* | &check; *(Full Access)* |
 | Panel Rekapitulasi Cuti & Sisa Cuti Akhir Desember | &cross; *(Restricted)* | &check; *(Full Access)* |
-| Pengaturan Notifikasi WA *(Pejabat Pengajuan, Persetujuan, & Pratinjau)* | &cross; *(Restricted)* | &check; *(Full Access)* |
+| Pengaturan Notifikasi WA *(Pejabat Pengajuan, Persetujuan, Pratinjau, & Token)* | &cross; *(Restricted)* | &check; *(Full Access)* |
 | Pengelolaan **9 Master Data** *(Users, Pegawai, Libur Kalender, dll.)* | &cross; *(Restricted)* | &check; *(Full Access)* |
 
 ---
@@ -158,7 +161,7 @@ KlikCuti telah menerapkan beberapa lapis pengamanan (*security hardening*):
 
 ---
 
-## BAB IV: MODUL BERANDA (DASHBOARD) & TENTANG PENCIPTA KLIKCUTI
+## BAB IV: MODUL BERANDA (DASHBOARD), PERHITUNGAN CUTI, & INFORMASI PENCIPTA
 
 ### 4.1 Tinjauan Visual Beranda
 
@@ -188,16 +191,22 @@ Setelah login berhasil, halaman **Dashboard** menyajikan sapaan personal, ringka
    > **Seluruh hak dilindungi; dilarang menghapus, mengubah, atau menghilangkan identitas pencipta tanpa izin tertulis.**
 
 ### 4.3 Struktur Menu Navigasi Sidebar (`#1A3B2B` Forest Green)
-- **Menu Utama (Semua Pengguna)**:
+- **Menu Utama (Semua Pengguna — Hakim, PNS, PPPK, & Admin)**:
   1. `Dashboard`
   2. `Perhitungan Cuti Tahunan` *(Ketentuan Penggunaan Cuti Tahunan N-2 → N-1 → N & Simulator Interaktif)*
   3. `Informasi Kuota Cuti`
   4. `Ajukan Permohonan Cuti`
   5. `Riwayat Pengajuan Cuti`
-  6. `Profil & TTE Digital`
+  6. `Izin Keluar` *(Sub-menu Expandable)*:
+     - `Izin Keluar Hakim` *(PERMA Nomor 7 Tahun 2016)*
+     - `Izin Keluar ASN` *(Izin Keluar Kantor Pegawai ASN)*
+  7. `Profil & TTE Digital`
+  8. `Informasi Pencipta` *(Halaman khusus identitas pencipta & hak cipta resmi)*
 - **Panel Admin (Khusus Administrator)**:
-  1. `Verifikasi & Persetujuan`
-  2. `Cetak Formulir Cuti`
+  1. `Verifikasi & Persetujuan` *(Terpadu memuat dua tab: **Persetujuan Cuti** dan **Persetujuan Izin Keluar**)*
+  2. `Cetak Formulir` *(Sub-menu Expandable)*:
+     - `Formulir Cuti` *(Blangko Resmi PNS & PPPK A4)*
+     - `Formulir Izin Keluar` *(Surat Izin Keluar Hakim PERMA 7/2016 & ASN A4)*
   3. `Rekapitulasi Cuti`
   4. `Pengaturan Notifikasi` *(berlencana `WA`)*
 - **Kelola 9 Master Data (Khusus Administrator)**:
@@ -226,6 +235,17 @@ Menu **Perhitungan Cuti Tahunan** terletak tepat di bawah **Dashboard** pada kel
 > 3. Apabila kuota **N-1** juga telah habis, sistem akan menggunakan **Hak Cuti Tahun Berjalan (N)**.
 
 Selain ketentuan tertulis, halaman ini menyediakan **Simulasi Pemotongan Kuota Cuti Tahunan** secara interaktif berdasarkan saldo aktif pegawai agar aparatur dapat melihat rincian pengurangan saldo `N-2`, `N-1`, dan `N` sebelum mengajukan permohonan.
+
+### 4.5 Menu Tersendiri: Informasi Pencipta KlikCuti
+
+Selain ringkasan pada halaman Dashboard, tersedia menu tersendiri **Informasi Pencipta** di bagian bawah **Menu Utama** sidebar yang dapat diakses oleh seluruh aparatur (Hakim, ASN, maupun Admin):
+
+![Halaman Informasi Pencipta KlikCuti](./docs/manual-assets/04d_informasi_pencipta.png)
+
+Halaman ini memuat secara lengkap:
+1. **Identitas Pencipta & Pengembang**: **Abdul Kodir, S.Ag., M.M.** *(Sekretaris Pengadilan Agama Lumajang Kelas IA)*.
+2. **Hak Cipta & Pernyataan Perlindungan**: **Hak Cipta &copy; bangQo-2026** beserta ketentuan resmi *"Seluruh hak dilindungi; dilarang menghapus, mengubah, atau menghilangkan identitas pencipta tanpa izin tertulis."*
+3. **Lisensi Sukarela & Cakupan Layanan**: Penjelasan dedikasi sukarela aplikasi bagi warga Peradilan Agama serta cakupan fitur utama (Layanan Cuti, Izin Keluar Hakim & ASN, TTE Digital, dan Notifikasi WhatsApp Otomatis).
 
 ---
 
@@ -297,7 +317,47 @@ Pegawai dapat memantau seluruh status pengajuan pribadinya:
 
 ---
 
-## BAB VIII: MODUL PROFIL APARATUR & TANDA TANGAN ELEKTRONIK (TTE)
+## BAB VIII: MODUL IZIN KELUAR KANTOR (HAKIM PERMA 7/2016 & ASN)
+
+Menu **Izin Keluar** pada **Menu Utama** menyediakan dua sub-menu sesuai ketentuan tata naskah dinas masing-masing aparatur, yaitu **Izin Keluar Hakim** dan **Izin Keluar ASN**.
+
+### 8.1 Sub-Menu Izin Keluar Hakim (PERMA Nomor 7 Tahun 2016)
+
+![Formulir Pengajuan Izin Keluar Hakim](./docs/manual-assets/07b_izin_keluar_hakim.png)
+
+Struktur isian formulir **Izin Keluar Hakim** dirancang ringkas sesuai blangko PERMA Nomor 7 Tahun 2016:
+1. **Bagian A — Pejabat Pemberi Izin**:
+   - Pilihan daftar pejabat hanya menampilkan **Ketua** dan **Wakil Ketua** dari Master Data Pegawai.
+   - Saat pejabat dipilih, **Jabatan Pejabat** terisi otomatis sesuai jabatan pimpinan tersebut (*kolom NIP Pejabat tidak ditampilkan sesuai lampiran PERMA 7/2016*). Tersedia pula tombol *Input Pejabat Manual* apabila diperlukan.
+2. **Bagian B — Identitas Hakim**:
+   - **Nama**, **NIP (Otomatis sesuai akun)**, **Jabatan**, dan **Unit Kerja** terisi otomatis tanpa kolom No. HP.
+3. **Bagian C — Jadwal & Keperluan Izin Keluar**:
+   - Memilih **Tanggal Izin**, sistem langsung memunculkan **Nama Hari** (*Senin, Selasa, dst.*), mengisi **Jam Keluar** dan **Jam Kembali**, serta menguraikan **Untuk Keperluan**.
+4. **Pengajuan & Notifikasi WhatsApp Otomatis**:
+   - Mengklik tombol **Ajukan Izin Keluar Hakim** akan menyimpan permohonan dengan status *Menunggu Persetujuan Admin* dan **langsung mengirim notifikasi WhatsApp otomatis** ke **Pejabat yang dipilih (Ketua/Wakil Ketua)**, **Admin**, serta **Kasubag Kepegawaian** (tanpa langkah pengiriman WA manual).
+
+### 8.2 Sub-Menu Izin Keluar ASN
+
+![Formulir Pengajuan Izin Keluar ASN](./docs/manual-assets/07c_izin_keluar_asn.png)
+
+Struktur isian formulir **Izin Keluar ASN** disesuaikan untuk PNS maupun PPPK:
+1. **Bagian A — Pejabat Pemberi Izin**:
+   - Dropdown pilihan pejabat hanya menampilkan **Ketua** dan **Wakil Ketua**.
+   - Ketika dipilih, **Jabatan Pejabat** dan **NIP Pejabat** muncul otomatis.
+2. **Bagian B — Pegawai ASN yang Diberikan Izin**:
+   - **Nama**, **NIP**, **Golongan / Ruang**, dan **Unit Kerja** terisi otomatis, serta **No. WhatsApp Aktif Pemohon** untuk menerima kabar persetujuan Admin.
+3. **Bagian C — Jadwal & Keperluan**:
+   - Memilih **Tanggal Izin** memunculkan **Nama Hari** otomatis, lalu mengisi **Jam Keluar**, **Jam Kembali**, dan **Untuk Keperluan**.
+4. **Pengajuan & Notifikasi WhatsApp Otomatis**:
+   - Mengklik tombol **Ajukan Izin Keluar ASN (Notifikasi otomatis terkirim ke pejabat yang dipilih sesuai isian Ketua/Wakil Ketua, Admin, dan Kasubag Kepegawaian)** langsung menyimpan pengajuan dan mengirimkan pesan WA secara otomatis tanpa tombol kirim manual.
+
+### 8.3 Tab Riwayat & Cetak Izin Keluar
+
+Pada bagian atas halaman *Izin Keluar Hakim* maupun *Izin Keluar ASN* terdapat tab **Riwayat & Cetak** bagi pemohon untuk memantau status (*Menunggu, Disetujui, Ditolak*) dan mencetak surat izin keluar yang telah disetujui oleh Admin.
+
+---
+
+## BAB IX: MODUL PROFIL APARATUR & TANDA TANGAN ELEKTRONIK (TTE)
 
 ![Profil Aparatur dan QR TTE Digital](./docs/manual-assets/09_profil_pegawai.png)
 
@@ -306,21 +366,33 @@ Pegawai dapat memantau seluruh status pengajuan pribadinya:
 
 ---
 
-## BAB IX: PANEL ADMINISTRATOR — VERIFIKASI, PERSETUJUAN, & PENGATURAN NOTIFIKASI WA
+## BAB X: PANEL ADMINISTRATOR — VERIFIKASI, PERSETUJUAN CUTI & IZIN KELUAR, & NOTIFIKASI WA
 
-### 9.1 Antrean Verifikasi & Persetujuan Cuti
+Menu **Verifikasi & Persetujuan** di Panel Admin kini menggabungkan antrean persetujuan **Cuti** maupun **Izin Keluar** dalam satu menu dengan dua tab pengalih di bagian atas (*Persetujuan Cuti* dan *Persetujuan Izin Keluar*), sehingga navigasi sidebar tetap ringkas.
+
+### 10.1 Antrean Verifikasi & Persetujuan Cuti
 
 ![Panel Verifikasi dan Antrean Persetujuan Cuti](./docs/manual-assets/10_admin_persetujuan.png)
 
 Admin dapat memfilter antrean berdasarkan status (*Semua, Menunggu, Disetujui, Perubahan, Ditangguhkan, Ditolak*) atau mencari berdasarkan NIP/Nama. Setiap baris permohonan menyediakan tombol **Keputusan**, **Edit Data** (otomatis menyesuaikan/mengembalikan kuota bila durasi diubah), **Hapus** (otomatis memulihkan kuota bila sebelumnya Disetujui), dan **Cetak Form**.
 
-### 9.2 Modal Keputusan & Penomoran Surat
+### 10.2 Modal Keputusan & Penomoran Surat Cuti
 
 ![Modal Keputusan Approval dan Generator Nomor Surat](./docs/manual-assets/11_admin_modal_approval.png)
 
 Saat memilih **Disetujui**, admin dapat langsung mengisi nomor urut untuk menghasilkan format surat resmi (`KPA` atau `SEK`), tanggal persetujuan atasan dan pemberi cuti, serta catatan pertimbangan.
 
-### 9.3 Pengaturan Notifikasi WhatsApp & Pratinjau Pesan (Baru)
+### 10.3 Antrean Persetujuan & Edit Data Izin Keluar Kantor (Hakim & ASN)
+
+![Panel Persetujuan Izin Keluar Kantor](./docs/manual-assets/10b_admin_persetujuan_izin_keluar.png)
+
+Dengan memilih tab **Persetujuan Izin Keluar**, Administrator dapat:
+1. Memantau ringkasan jumlah pengajuan (*Menunggu Approval, Disetujui/Siap Cetak, Ditolak*) serta menyaring berdasarkan **Kategori (`Hakim` / `ASN`)**, **Status**, atau **Nama/NIP/Keperluan**.
+2. Mengklik **Proses Persetujuan** untuk menyetujui atau menolak pengajuan beserta catatan dan pengiriman notifikasi WhatsApp otomatis ke pemohon.
+3. Mengklik **Edit** (berwarna kuning/amber) untuk membuka modal **Edit Data Izin Keluar**, memperbarui Pejabat Pemberi Izin (*Ketua/Wakil Ketua*), tanggal, jam keluar/kembali, atau keterangan keperluan apabila terdapat kekeliruan isian dari pemohon.
+4. Mengklik **Hapus** untuk menghapus pengajuan bila dibatalkan/tidak valid.
+
+### 10.4 Pengaturan Notifikasi WhatsApp & Pratinjau Pesan
 
 Menu **Pengaturan Notifikasi** (`WA`) di Panel Admin kini menjadi pusat tunggal pengelolaan seluruh notifikasi WhatsApp KlikCuti (menggantikan menu master *Penerima Notifikasi Cuti* yang telah dihapus dari sidebar Master Data).
 
@@ -341,19 +413,28 @@ Menu **Pengaturan Notifikasi** (`WA`) di Panel Admin kini menjadi pusat tunggal 
 
 ---
 
-## BAB X: PANEL ADMINISTRATOR — CETAK FORMULIR CUTI STANDAR RESMI BKN / MA
+## BAB XI: PANEL ADMINISTRATOR — CETAK FORMULIR RESMI (CUTI & IZIN KELUAR)
 
-KlikCuti menghasilkan formulir cetak standar ukuran A4 lengkap dengan **4 QR Code TTE** (Pemohon, Atasan Langsung, Paraf Petugas Cuti, dan Pejabat Pemberi Cuti):
+Menu **Cetak Formulir** di Panel Admin kini berbentuk sub-menu expandable dengan dua pilihan: **Formulir Cuti** dan **Formulir Izin Keluar**.
 
-### 10.1 Blangko Cuti PNS
+### 11.1 Blangko Cuti PNS (Standar Resmi BKN / MA)
+Menghasilkan formulir A4 lengkap dengan **4 QR Code TTE** (Pemohon, Atasan Langsung, Paraf Petugas Cuti, dan Pejabat Pemberi Cuti):
 ![Pratinjau Cetak Blangko Cuti PNS](./docs/manual-assets/12_admin_cetak_pns.png)
 
-### 10.2 Blangko Cuti PPPK
+### 11.2 Blangko Cuti PPPK (Standar Resmi BKN / MA)
 ![Pratinjau Cetak Blangko Cuti PPPK](./docs/manual-assets/13_admin_cetak_pppk.png)
+
+### 11.3 Formulir Izin Keluar Hakim (Sesuai Lampiran PERMA Nomor 7 Tahun 2016)
+Melalui sub-menu **Cetak Formulir &rarr; Formulir Izin Keluar**, Admin dapat memilih permohonan Izin Keluar Hakim yang telah disetujui untuk dicetak sesuai tata naskah **PERMA Nomor 7 Tahun 2016** (tanpa NIP Pejabat pada kolom pejabat dan tanpa No. HP, lengkap dengan nama hari & jam serta blok tanda tangan):
+![Pratinjau Cetak Formulir Izin Keluar Hakim](./docs/manual-assets/13b_admin_cetak_izin_keluar_hakim.png)
+
+### 11.4 Formulir Izin Keluar ASN (Sesuai Lampiran Resmi ASN)
+Untuk permohonan Izin Keluar ASN yang telah disetujui, sistem mencetak surat resmi lengkap dengan **Kop Surat dinamis Satuan Kerja**, bagian **A. Pejabat (Nama, Jabatan, & NIP Pejabat)**, **B. Pegawai ASN (Nama, NIP/Gol, & Unit Kerja)**, **C. Hari, Tanggal, Jam, & Keperluan**, serta tanda tangan persetujuan Pejabat Pemberi Izin:
+![Pratinjau Cetak Formulir Izin Keluar ASN](./docs/manual-assets/13c_admin_cetak_izin_keluar_asn.png)
 
 ---
 
-## BAB XI: PANEL ADMINISTRATOR — MANAJEMEN 9 MASTER DATA & KALENDER HARI LIBUR
+## BAB XII: PANEL ADMINISTRATOR — MANAJEMEN 9 MASTER DATA & KALENDER HARI LIBUR
 
 Menu Master Data disederhanakan menjadi **Kelola 9 Master Data** yang rapi (karena *Master Penerima Notifikasi* kini terintegrasi di menu *Pengaturan Notifikasi* dan *Master KGB* telah ditiadakan):
 
@@ -376,7 +457,7 @@ Menu Master Data disederhanakan menjadi **Kelola 9 Master Data** yang rapi (kare
 
 ---
 
-## BAB XII: PANEL ADMINISTRATOR — REKAPITULASI CUTI & SISA CUTI AKHIR DESEMBER
+## BAB XIII: PANEL ADMINISTRATOR — REKAPITULASI CUTI & SISA CUTI AKHIR DESEMBER
 
 ![Panel Rekapitulasi Cuti Aparatur](./docs/manual-assets/21_admin_rekapitulasi.png)
 
@@ -389,9 +470,9 @@ Menu Master Data disederhanakan menjadi **Kelola 9 Master Data** yang rapi (kare
 
 ---
 
-## BAB XIII: PANDUAN ANTARMUKA SMARTPHONE (APLIKASI MOBILE)
+## BAB XIV: PANDUAN ANTARMUKA SMARTPHONE (APLIKASI MOBILE)
 
-KlikCuti responsif penuh untuk layar smartphone melalui **Bottom Navigation Bar** (*Beranda, Kuota, Ajukan, Riwayat, Profil*):
+KlikCuti responsif penuh untuk layar smartphone melalui **Bottom Navigation Bar** (*Beranda, Kuota, Ajukan, Riwayat, Profil*) serta **Menu Drawer Mobile** untuk membuka *Izin Keluar*, *Perhitungan Cuti Tahunan*, *Informasi Pencipta*, dan *Panel Admin*:
 
 | Beranda Mobile | Formulir Pengajuan Mobile |
 | :---: | :---: |
@@ -399,7 +480,7 @@ KlikCuti responsif penuh untuk layar smartphone melalui **Bottom Navigation Bar*
 
 ---
 
-## BAB XIV: KLIKCUTI VERSI DEMO INTERAKTIF
+## BAB XV: KLIKCUTI VERSI DEMO INTERAKTIF
 
 Untuk keperluan uji coba mandiri, demonstrasi pimpinan, atau pengenalan kepada satuan kerja Peradilan Agama lain tanpa memengaruhi database produksi, tersedia **KlikCuti Versi Demo** pada alamat terpisah:
 
@@ -408,24 +489,25 @@ Untuk keperluan uji coba mandiri, demonstrasi pimpinan, atau pengenalan kepada s
 ![Halaman Login KlikCuti Versi Demo Interaktif](./docs/manual-assets/22_versi_demo_login.png)
 
 ### Karakteristik Versi Demo:
-1. **Terisolasi Penuh dari Database Asli**: Berjalan menggunakan simulasi penyimpanan lokal browser (*localStorage*) dengan seluruh data pegawai, NIP, nomor WhatsApp, atasan, kuota, dan transaksi cuti berupa **data contoh fiktif** (`Pengadilan Agama Percontohan`).
-2. **Masuk Cepat 1 Klik**: Tersedia tombol cepat di halaman login demo dengan PIN default `123456`:
-   - **Admin Demo** (`admin`) — mencoba panel verifikasi, cetak, rekapitulasi, pengaturan notifikasi, dan 9 master data.
-   - **Pegawai PNS Demo** (`Budi Santoso, S.H.` — `199204152019031005`).
-   - **Pegawai PPPK Demo** (`Dewi Lestari, A.Md.` — `199509082024212006`).
-3. **Tombol Reset Demo**: Di bilah navigasi atas tersedia tombol **Reset Demo** untuk mengembalikan seluruh data simulasi kembali ke kondisi awal kapan saja.
+1. **Terisolasi Penuh dari Database Asli**: Berjalan menggunakan simulasi penyimpanan lokal browser (*localStorage*) dengan seluruh data pegawai, NIP, nomor WhatsApp, atasan, kuota, transaksi cuti, serta transaksi **Izin Keluar Hakim & ASN** berupa **data contoh fiktif** (`Pengadilan Agama Percontohan`).
+2. **Masuk Cepat 1 Klik (4 Peran Demo)**: Tersedia 4 tombol cepat di halaman login demo dengan PIN default `123456`:
+   - **Admin Demo** (`admin`) — mencoba verifikasi & persetujuan (Cuti & Izin Keluar beserta Edit/Hapus), Cetak Formulir (Cuti & Izin Keluar), Rekapitulasi, Pengaturan Notifikasi, dan 9 Master Data.
+   - **Hakim Demo** (`Drs. H. Ridwan Hakim, M.H.` — `197906122005021007`) — mencoba formulir & riwayat **Izin Keluar Hakim (PERMA 7/2016)** serta pengajuan cuti.
+   - **Pegawai PNS Demo** (`Budi Santoso, S.H.` — `199204152019031005`) — mencoba pengajuan Cuti PNS & **Izin Keluar ASN**.
+   - **Pegawai PPPK Demo** (`Dewi Lestari, A.Md.` — `199509082024212006`) — mencoba pengajuan Cuti PPPK & **Izin Keluar ASN**.
+3. **Tombol Reset Demo**: Di bilah navigasi atas tersedia tombol **Reset Demo** untuk mengembalikan seluruh data simulasi (termasuk data cuti & izin keluar) kembali ke kondisi awal kapan saja.
 
 ---
 
-## BAB XV: STANDAR OPERASIONAL PROSEDUR (SOP) & TANYA JAWAB (FAQ)
+## BAB XVI: STANDAR OPERASIONAL PROSEDUR (SOP) & TANYA JAWAB (FAQ)
 
-### 15.1 Standar Operasional Prosedur (SOP) Pengajuan Cuti
-1. **Pengajuan**: Aparatur login menggunakan NIP dan PIN, memilih jenis cuti serta periode tanggal (sistem otomatis menghitung hari kerja/kalender), memilih atasan dan pemberi cuti, lalu mengirim permohonan.
-2. **Notifikasi & Verifikasi Kepegawaian**: Petugas terdaftar menerima notifikasi pengajuan baru dan menelaah kuota serta lampiran bukti.
-3. **Persetujuan & Penomoran Surat**: Admin mencatat keputusan pimpinan beserta nomor surat resmi; sistem memotong kuota otomatis serta mengirimkan notifikasi keputusan ke pemohon dan pejabat penerima persetujuan cuti.
-4. **Cetak Arsip**: Admin mencetak formulir A4 ber-4 QR Code TTE sebagai dokumen sah kepegawaian.
+### 16.1 Standar Operasional Prosedur (SOP) Layanan Cuti & Izin Keluar
+1. **Pengajuan Cuti**: Aparatur login menggunakan NIP dan PIN, memilih jenis cuti serta periode tanggal (sistem otomatis menghitung hari kerja/kalender), memilih atasan dan pemberi cuti, lalu mengirim permohonan.
+2. **Pengajuan Izin Keluar Kantor (Hakim / ASN)**: Hakim atau ASN membuka menu *Izin Keluar &rarr; Izin Keluar Hakim / Izin Keluar ASN*, memilih Pejabat Pemberi Izin (*Ketua* atau *Wakil Ketua*), mengisi tanggal (hari muncul otomatis), jam keluar/kembali, dan keperluan, lalu mengklik tombol **Ajukan**. Sistem otomatis menyimpan permohonan dan mengirim notifikasi WhatsApp ke **Pejabat yang dipilih (Ketua/Wakil Ketua)**, **Admin**, serta **Kasubag Kepegawaian**.
+3. **Verifikasi, Edit, & Persetujuan Admin**: Admin membuka menu **Verifikasi & Persetujuan** (*tab Persetujuan Cuti* atau *Persetujuan Izin Keluar*). Khusus pengajuan Izin Keluar, Admin dapat menggunakan tombol **Edit** apabila ada data yang perlu disesuaikan sebelum atau sesudah diputuskan, serta memproses persetujuan yang otomatis mengirim WA pemberitahuan ke pemohon.
+4. **Cetak Arsip Resmi**: Admin membuka menu **Cetak Formulir &rarr; Formulir Cuti** (A4 ber-4 QR TTE) atau **Cetak Formulir &rarr; Formulir Izin Keluar** (template resmi PERMA 7/2016 untuk Hakim & template resmi ASN lengkap dengan Kop Surat satker).
 
-### 15.2 Pertanyaan yang Sering Diajukan (FAQ)
+### 16.2 Pertanyaan yang Sering Diajukan (FAQ)
 
 **T: Mengapa tombol "Daftar Akun" dan "Lupa PIN?" tidak ada di halaman login?**  
 *J: Demi keamanan sistem dan mencegah akses tidak sah, pengelolaan akun pegawai dan reset PIN dilakukan terpusat oleh Administrator Kepegawaian melalui menu "Akun Login (Users)". Apabila Anda lupa PIN, silakan hubungi bagian Kepegawaian. Jika Anda sudah berhasil masuk dan ingin mengganti PIN, gunakan form Ganti PIN di menu "Profil & TTE Digital".*
@@ -436,6 +518,15 @@ Untuk keperluan uji coba mandiri, demonstrasi pimpinan, atau pengenalan kepada s
 **T: Bagaimana perbedaan perhitungan Hari Kerja dan Hari Kalender pada jenis cuti?**  
 *J: **Cuti Tahunan, Cuti Sakit, dan Cuti Alasan Penting** dihitung berdasarkan **Hari Kerja** sehingga Sabtu, Minggu, dan tanggal di Master Hari Libur tidak memotong kuota. Sebaliknya, **Cuti Melahirkan, Cuti Besar, dan CLTN** dihitung berdasarkan **Hari Kalender** sehingga hari libur dan akhir pekan ikut dihitung.*
 
+**T: Bagaimana alur notifikasi dan pilihan pejabat pada formulir Izin Keluar Hakim & ASN?**  
+*J: Pada formulir Izin Keluar (baik Hakim maupun ASN), pilihan **Nama Pejabat** hanya menampilkan **Ketua** dan **Wakil Ketua**. Untuk ASN, memilih pejabat otomatis mengisi Jabatan dan NIP Pejabat; untuk Hakim, jabatan terisi otomatis tanpa kolom NIP Pejabat dan tanpa kolom No. HP pada identitas Hakim, serta keduanya menampilkan **Nama Hari** otomatis. Saat tombol Ajukan diklik, notifikasi WhatsApp otomatis terkirim ke Pejabat yang dipilih, Admin, dan Kasubag Kepegawaian tanpa perlu klik kirim manual.*
+
+**T: Mengapa menu "Approval Izin Keluar" tidak ada di sidebar Panel Admin?**  
+*J: Persetujuan Izin Keluar telah disatukan ke dalam menu **Verifikasi & Persetujuan** (pada tab **Persetujuan Izin Keluar**) agar daftar menu Panel Admin tetap ringkas dan tidak duplikat. Di tab tersebut juga tersedia tombol **Edit** untuk memperbarui data pengajuan Izin Keluar.*
+
+**T: Di mana letak halaman Informasi Pencipta aplikasi?**  
+*J: Klik menu tersendiri **Informasi Pencipta** pada bagian **Menu Utama** di sidebar (dapat diakses semua pengguna: Hakim, ASN, dan Admin).*
+
 **T: Bagaimana cara menambah hari libur agar otomatis dikecualikan dari hitungan cuti?**  
 *J: Administrator membuka menu "Kelola 9 Master Data &rarr; Hari Libur Nasional", klik Tambah Data, lalu cukup mengklik tanggal langsung pada kalender interaktif yang muncul.*
 
@@ -443,7 +534,7 @@ Untuk keperluan uji coba mandiri, demonstrasi pimpinan, atau pengenalan kepada s
 *J: Buka menu "Pengaturan Notifikasi" (WA) di Panel Admin, tambahkan atau pilih pejabat dengan jenis notifikasi tahap "Persetujuan Cuti" (atau "Semua"). Anda juga dapat memeriksa bentuk pesannya langsung di panel "Pratinjau Format Pesan Notifikasi WA".*
 
 **T: Apakah tersedia aplikasi demo untuk dicoba tanpa merusak data asli kantor?**  
-*J: Ya. Buka `https://klikcuti-demo.vercel.app` yang berisi data simulasi fiktif lengkap, tombol masuk cepat Admin/PNS/PPPK, serta tombol "Reset Demo" di bilah atas.*
+*J: Ya. Buka `https://klikcuti-demo.vercel.app` yang berisi data simulasi fiktif lengkap (termasuk Cuti & Izin Keluar Hakim/ASN), 4 tombol masuk cepat (**Admin Demo, Hakim Demo, Pegawai PNS Demo, Pegawai PPPK Demo**), serta tombol "Reset Demo" di bilah atas.*
 
 ---
 

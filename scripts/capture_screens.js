@@ -17,7 +17,8 @@ import {
   DEMO_PEMBERI_CUTI,
   DEMO_PENERIMA_NOTIFIKASI,
   DEMO_MASTER_KGB,
-  DEMO_PENGAJUAN_CUTI
+  DEMO_PENGAJUAN_CUTI,
+  DEMO_IZIN_KELUAR
 } from '../src/lib/demoData.js'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -84,6 +85,7 @@ async function seedLocalStorage(page, prefix = 'klikcuti_') {
     penerima_notifikasi: DEMO_PENERIMA_NOTIFIKASI,
     master_kgb: DEMO_MASTER_KGB,
     pengajuan_cuti: DEMO_PENGAJUAN_CUTI,
+    izin_keluar: DEMO_IZIN_KELUAR,
     app_settings: {
       ...DEMO_APP_SETTINGS,
       namaInstansi: 'Pengadilan Agama Lumajang'
@@ -207,6 +209,23 @@ async function run() {
     await delay(800)
     saveToAll('08_riwayat_pengajuan.png', await page.screenshot({ fullPage: false }))
 
+    // 7b. Izin Keluar ASN (Budi Santoso, S.H.)
+    await page.evaluate(() => {
+      const toggle = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.trim().startsWith('Izin Keluar') && !b.textContent.includes('Hakim') && !b.textContent.includes('ASN')
+      )
+      if (toggle) toggle.click()
+    })
+    await delay(300)
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Izin Keluar ASN')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('07c_izin_keluar_asn.png', await page.screenshot({ fullPage: false }))
+
     // 8. Profil & TTE Digital
     await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
@@ -216,6 +235,47 @@ async function run() {
     })
     await delay(1000)
     saveToAll('09_profil_pegawai.png', await page.screenshot({ fullPage: false }))
+
+    // 8b. Informasi Pencipta
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Informasi Pencipta')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('04d_informasi_pencipta.png', await page.screenshot({ fullPage: false }))
+
+    // 8c. Hakim Screen -> Izin Keluar Hakim
+    await page.evaluate(() => {
+      localStorage.setItem(
+        'klikcuti_user_session',
+        JSON.stringify({
+          username: '197906122005021007',
+          role: 'pegawai',
+          nama: 'Drs. H. Ridwan Hakim, M.H.',
+          jabatan: 'Hakim Madya Muda',
+          linkBarcode: 'https://klikcuti.vercel.app/tte/197906122005021007'
+        })
+      )
+    })
+    await page.goto(APP_URL_STD, { waitUntil: 'networkidle2' })
+    await delay(800)
+    await page.evaluate(() => {
+      const toggle = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.trim().startsWith('Izin Keluar') && !b.textContent.includes('Hakim') && !b.textContent.includes('ASN')
+      )
+      if (toggle) toggle.click()
+    })
+    await delay(300)
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Izin Keluar Hakim')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('07b_izin_keluar_hakim.png', await page.screenshot({ fullPage: false }))
 
     // 9. Admin Screens
     await page.evaluate(() => {
@@ -250,7 +310,7 @@ async function run() {
     await delay(400)
     saveToAll('04b_dashboard_pencipta.png', await page.screenshot({ fullPage: false }))
 
-    // Admin Persetujuan
+    // Admin Persetujuan (Cuti & Izin Keluar)
     await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
         b.textContent.includes('Verifikasi & Persetujuan')
@@ -259,6 +319,25 @@ async function run() {
     })
     await delay(800)
     saveToAll('10_admin_persetujuan.png', await page.screenshot({ fullPage: false }))
+
+    // Switch to Persetujuan Izin Keluar
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('main button')).find((b) =>
+        b.textContent.includes('Persetujuan Izin Keluar')
+      )
+      if (btn) btn.click()
+    })
+    await delay(800)
+    saveToAll('10b_admin_persetujuan_izin_keluar.png', await page.screenshot({ fullPage: false }))
+
+    // Switch back to Persetujuan Cuti for Modal Keputusan
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('main button')).find((b) =>
+        b.textContent.includes('Persetujuan Cuti')
+      )
+      if (btn) btn.click()
+    })
+    await delay(600)
 
     // Modal Keputusan
     await page.evaluate(() => {
@@ -276,10 +355,17 @@ async function run() {
     })
     await delay(400)
 
-    // Cetak Formulir PNS & PPPK
+    // Cetak Formulir Cuti (PNS & PPPK) dan Formulir Izin Keluar (Hakim & ASN)
+    await page.evaluate(() => {
+      const toggle = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.trim().startsWith('Cetak Formulir') && !b.textContent.includes('Formulir Cuti') && !b.textContent.includes('Formulir Izin')
+      )
+      if (toggle) toggle.click()
+    })
+    await delay(300)
     await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
-        b.textContent.includes('Cetak Formulir Cuti')
+        b.textContent.includes('Formulir Cuti')
       )
       if (btn) btn.click()
     })
@@ -295,6 +381,30 @@ async function run() {
     })
     await delay(800)
     saveToAll('13_admin_cetak_pppk.png', await page.screenshot({ fullPage: false }))
+
+    // Cetak Formulir Izin Keluar Hakim & ASN
+    await page.evaluate(() => {
+      const btn = Array.from(document.querySelectorAll('aside button')).find((b) =>
+        b.textContent.includes('Formulir Izin Keluar')
+      )
+      if (btn) btn.click()
+    })
+    await delay(900)
+    saveToAll('13b_admin_cetak_izin_keluar_hakim.png', await page.screenshot({ fullPage: false }))
+    await page.evaluate(() => {
+      const select = Array.from(document.querySelectorAll('main select')).find((s) =>
+        Array.from(s.options).some((o) => o.textContent.includes('ASN'))
+      )
+      if (select) {
+        const asnOpt = Array.from(select.options).find((o) => o.textContent.includes('ASN'))
+        if (asnOpt) {
+          select.value = asnOpt.value
+          select.dispatchEvent(new Event('change', { bubbles: true }))
+        }
+      }
+    })
+    await delay(700)
+    saveToAll('13c_admin_cetak_izin_keluar_asn.png', await page.screenshot({ fullPage: false }))
 
     // Rekapitulasi Cuti
     await page.evaluate(() => {
