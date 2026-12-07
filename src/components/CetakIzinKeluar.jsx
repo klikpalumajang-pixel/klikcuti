@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
-import { Printer, ArrowLeft, QrCode, PenLine, ShieldCheck } from 'lucide-react'
-import { createQRCodeDataUrl, formatStrDate, getNamaKotaInstansi, toInputDate } from '../lib/utils'
+import { Printer, ArrowLeft, QrCode, PenLine, ShieldCheck, SlidersHorizontal, RotateCcw, Upload, Trash2 } from 'lucide-react'
+import Swal from 'sweetalert2'
+import { compressLogoFile, createQRCodeDataUrl, formatStrDate, getNamaKotaInstansi, toInputDate } from '../lib/utils'
 import CourtLogo from './CourtLogo'
 
 const NAMA_HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
@@ -52,6 +53,8 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
   // Mode Tanda Tangan: 'tte_docx' (sesuai .docx resmi), 'qr' (QR Code TTE), 'basah' (TTD Basah)
   const [signMode, setSignMode] = useState('tte_docx')
   const [qrPejabat, setQrPejabat] = useState('')
+  const [isCustomizeOpen, setIsCustomizeOpen] = useState(false)
+  const [overridesById, setOverridesById] = useState({})
 
   const isHakim = dataIzin?.kategori === 'Hakim'
   const tanggalTtdSource = dataIzin?.tglApproval || dataIzin?.tanggalIzin || ''
@@ -59,6 +62,51 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
   const hariIzin = getHariIndo(dataIzin?.tanggalIzin)
   const tglIzinIndo = formatTanggalIndo(dataIzin?.tanggalIzin)
   const jabatanTteUpper = getJabatanTteLine(dataIzin?.jabatanPejabat, namaInstansi)
+
+  const recordKey = dataIzin?.id_izin || 'default'
+  const custom = overridesById[recordKey] || {}
+
+  const tempatTanggal = custom.tempatTanggal ?? `${kotaInstansi}, ${tglSuratIndo}`
+  const subjudulPenutup = custom.subjudulPenutup ?? 'Pejabat yang memberikan izin,'
+  const jabatanBaris1 = custom.jabatanBaris1 ?? jabatanTteUpper
+  const jabatanBaris2 = custom.jabatanBaris2 ?? namaInstansi.toUpperCase()
+  const namaPenutup = custom.namaPenutup ?? (dataIzin?.namaPejabat || '')
+  const nipPenutup = custom.nipPenutup ?? (dataIzin?.nipPejabat || '')
+  const logoTteCustom = custom.logoTte ?? null // null = ikuti appSettings?.logoInstansi; string = override kustom
+
+  const updateOverride = (field, value) => {
+    setOverridesById((prev) => ({
+      ...prev,
+      [recordKey]: {
+        ...(prev[recordKey] || {}),
+        [field]: value
+      }
+    }))
+  }
+
+  const handleResetPenutup = () => {
+    setOverridesById((prev) => {
+      const next = { ...prev }
+      delete next[recordKey]
+      return next
+    })
+  }
+
+  const handleUploadLogoTte = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      Swal.fire('Format Tidak Didukung', 'Pilih file gambar PNG, JPG, WEBP, atau SVG.', 'warning')
+      return
+    }
+    try {
+      const dataUrl = await compressLogoFile(file, 220)
+      updateOverride('logoTte', dataUrl)
+    } catch (err) {
+      Swal.fire('Gagal Memproses Logo', err.message || 'File gambar gagal dimuat.', 'error')
+    }
+  }
 
   useEffect(() => {
     let isMounted = true
@@ -68,8 +116,8 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
         return
       }
       const qrText =
-        `Ditandatangani secara elektronik oleh: ${dataIzin.namaPejabat} | ${jabatanTteUpper} ${namaInstansi} | ` +
-        `NIP. ${dataIzin.nipPejabat || '-'} | Izin Keluar ${dataIzin.kategori}: ${dataIzin.nama} (${dataIzin.nip}) | ` +
+        `Ditandatangani secara elektronik oleh: ${namaPenutup} | ${jabatanBaris1} ${jabatanBaris2} | ` +
+        `NIP. ${nipPenutup || '-'} | Izin Keluar ${dataIzin.kategori}: ${dataIzin.nama} (${dataIzin.nip}) | ` +
         `Tgl: ${formatStrDate(dataIzin.tanggalIzin)} | ID: ${dataIzin.id_izin}`
       const url = await createQRCodeDataUrl(qrText, { width: 72 })
       if (isMounted) setQrPejabat(url)
@@ -78,7 +126,7 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
     return () => {
       isMounted = false
     }
-  }, [dataIzin, signMode, namaInstansi, jabatanTteUpper])
+  }, [dataIzin, signMode, namaPenutup, jabatanBaris1, jabatanBaris2, nipPenutup])
 
   if (!dataIzin) return null
 
@@ -136,15 +184,167 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handlePrint}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] text-white text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
-        >
-          <Printer className="w-4 h-4" />
-          <span>Cetak Formulir {isHakim ? 'Hakim' : 'ASN'} (A4)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsCustomizeOpen((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              isCustomizeOpen || overridesById[recordKey]
+                ? 'bg-emerald-50 text-[#1A3B2B] border-emerald-300 shadow-xs'
+                : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#B55A30]" />
+            <span>Sesuaikan Penutup &amp; Logo</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] text-white text-xs font-bold shadow-md transition active:scale-95 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Cetak Formulir {isHakim ? 'Hakim' : 'ASN'} (A4)</span>
+          </button>
+        </div>
       </div>
+
+      {/* Panel Penyesuaian Bagian Penutup Surat & Logo TTE (Tidak ikut tercetak) */}
+      {isCustomizeOpen && (
+        <div className="no-print bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-emerald-200/80 space-y-3.5 text-xs animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+            <div>
+              <h4 className="font-black text-[#1A3B2B] text-xs sm:text-sm">
+                Sesuaikan Bagian Penutup Surat &amp; Logo TTE
+              </h4>
+              <p className="text-[11px] text-gray-500">
+                Ubah tempat/tanggal, jabatan, nama, NIP penandatangan, atau logo TTE langsung sebelum mencetak.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetPenutup}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-[11px] cursor-pointer transition"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset ke Data Surat</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Tempat &amp; Tanggal Surat</label>
+              <input
+                type="text"
+                value={tempatTanggal}
+                onChange={(e) => updateOverride('tempatTanggal', e.target.value)}
+                placeholder="Contoh: Lumajang, 7 Desember 2026"
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Keterangan Pemberi Izin</label>
+              <input
+                type="text"
+                value={subjudulPenutup}
+                onChange={(e) => updateOverride('subjudulPenutup', e.target.value)}
+                placeholder="Pejabat yang memberikan izin,"
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Jabatan Penandatangan (Baris 1)</label>
+              <input
+                type="text"
+                value={jabatanBaris1}
+                onChange={(e) => updateOverride('jabatanBaris1', e.target.value)}
+                placeholder="Contoh: KETUA / PLH. KETUA"
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Satuan Kerja (Baris 2)</label>
+              <input
+                type="text"
+                value={jabatanBaris2}
+                onChange={(e) => updateOverride('jabatanBaris2', e.target.value)}
+                placeholder="Contoh: PENGADILAN AGAMA LUMAJANG"
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Nama Pejabat Penandatangan</label>
+              <input
+                type="text"
+                value={namaPenutup}
+                onChange={(e) => updateOverride('namaPenutup', e.target.value)}
+                placeholder="Nama lengkap & gelar pejabat"
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">NIP Pejabat Penandatangan</label>
+              <input
+                type="text"
+                value={nipPenutup}
+                onChange={(e) => updateOverride('nipPenutup', e.target.value)}
+                placeholder="Kosongkan bila tidak ditampilkan"
+                className="w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-xs text-gray-800 bg-white focus:ring-2 focus:ring-[#B55A30]"
+              />
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 flex flex-wrap items-center gap-3">
+            <div className="w-11 h-12 rounded-lg bg-white border border-gray-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+              <CourtLogo
+                logoInstansi={logoTteCustom !== null ? logoTteCustom : appSettings?.logoInstansi}
+                namaInstansi={namaInstansi}
+                size={36}
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <div className="flex-1 min-w-[200px] space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold text-gray-800 text-[11px]">Logo pada Blok TTE Penutup</span>
+                {logoTteCustom !== null && (
+                  <button
+                    type="button"
+                    onClick={() => updateOverride('logoTte', null)}
+                    className="text-[10px] font-bold text-red-600 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Gunakan Logo Default Satker</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-[11px] font-bold cursor-pointer transition shrink-0">
+                  <Upload className="w-3 h-3" />
+                  <span>Ganti Logo TTE</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={handleUploadLogoTte}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="text"
+                  value={logoTteCustom && !logoTteCustom.startsWith('data:') ? logoTteCustom : ''}
+                  onChange={(e) => updateOverride('logoTte', e.target.value)}
+                  placeholder={logoTteCustom?.startsWith('data:') ? 'Logo TTE kustom terunggah' : 'Atau tempel URL logo TTE...'}
+                  className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-gray-300 text-[11px] bg-white text-gray-700"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* =================================================================== */}
       {/* LEMBAR CETAK RESMI A4 - SESUAI izin_hakim.docx & izin_asn.docx      */}
@@ -342,17 +542,19 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
         {/* BLOK TANDA TANGAN PEJABAT (Identik Table 3/4 izin_hakim.docx & izin_asn.docx) */}
         <div style={{ marginLeft: '46%' }}>
           <p style={{ fontSize: '12pt', lineHeight: '1.45' }}>
-            {kotaInstansi}, {tglSuratIndo}
+            {tempatTanggal}
           </p>
-          <p className="mb-2" style={{ fontSize: '12pt', lineHeight: '1.45' }}>
-            Pejabat yang memberikan izin,
-          </p>
+          {subjudulPenutup && (
+            <p className="mb-2" style={{ fontSize: '12pt', lineHeight: '1.45' }}>
+              {subjudulPenutup}
+            </p>
+          )}
 
           {signMode === 'basah' ? (
             <div style={{ fontSize: '12pt' }}>
               <div className="h-20" />
-              <p className="font-bold underline underline-offset-2">{dataIzin.namaPejabat}</p>
-              {dataIzin.nipPejabat && <p>NIP. {dataIzin.nipPejabat}</p>}
+              <p className="font-bold underline underline-offset-2">{namaPenutup}</p>
+              {nipPenutup && <p>NIP. {nipPenutup}</p>}
             </div>
           ) : (
             <table className="mt-2" style={{ borderCollapse: 'collapse' }}>
@@ -370,7 +572,7 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
                       />
                     ) : (
                       <CourtLogo
-                        logoInstansi={appSettings?.logoInstansi}
+                        logoInstansi={logoTteCustom !== null ? logoTteCustom : appSettings?.logoInstansi}
                         namaInstansi={namaInstansi}
                         size={48}
                         className="w-[52px] h-[60px] object-contain mx-auto"
@@ -382,10 +584,10 @@ export default function CetakIzinKeluar({ dataIzin, appSettings, onBack }) {
                     style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '10pt', lineHeight: '1.28' }}
                   >
                     <p>Ditandatangani secara elektronik oleh:</p>
-                    <p className="font-semibold">{jabatanTteUpper}</p>
-                    <p className="font-semibold">{namaInstansi.toUpperCase()}</p>
-                    <p className="font-semibold">{String(dataIzin.namaPejabat || '').toUpperCase()}</p>
-                    <p>NIP. {dataIzin.nipPejabat || '-'}</p>
+                    {jabatanBaris1 && <p className="font-semibold">{jabatanBaris1}</p>}
+                    {jabatanBaris2 && <p className="font-semibold">{jabatanBaris2}</p>}
+                    {namaPenutup && <p className="font-semibold">{String(namaPenutup).toUpperCase()}</p>}
+                    {nipPenutup && <p>NIP. {nipPenutup}</p>}
                   </td>
                 </tr>
               </tbody>
