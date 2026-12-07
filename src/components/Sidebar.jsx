@@ -25,7 +25,8 @@ import {
   Scale,
   Briefcase,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  Sparkles
 } from 'lucide-react'
 
 export default function Sidebar({
@@ -246,6 +247,19 @@ export default function Sidebar({
               >
                 <User className="w-4 h-4 text-orange-200" />
                 <span>Profil & TTE Digital</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('pencipta')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-left cursor-pointer ${
+                  activeTab === 'pencipta'
+                    ? 'bg-[#B55A30] text-white shadow-md'
+                    : 'text-gray-200 hover:bg-[#2D5A46]'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 text-amber-200" />
+                <span>Informasi Pencipta</span>
               </button>
             </nav>
           </div>

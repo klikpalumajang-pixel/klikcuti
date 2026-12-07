@@ -17,6 +17,7 @@ import PengaturanNotifikasiTab from './components/PengaturanNotifikasiTab'
 import ProfilTab from './components/ProfilTab'
 import KgbTab from './components/KgbTab'
 import IzinKeluarTab from './components/IzinKeluarTab'
+import InformasiPenciptaTab from './components/InformasiPenciptaTab'
 import LoginView from './components/LoginView'
 import ErrorBoundary from './components/ErrorBoundary'
 import {
@@ -345,6 +346,10 @@ export default function App() {
                 onLogout={handleLogout}
                 appSettings={appSettings}
               />
+            )}
+
+            {activeTab === 'pencipta' && (
+              <InformasiPenciptaTab onNavigate={handleSelectTab} />
             )}
 
             {/* TAB KHUSUS ADMIN (Hanya dirender jika user.role === 'admin') */}
