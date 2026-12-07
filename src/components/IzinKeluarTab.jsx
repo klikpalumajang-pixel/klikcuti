@@ -287,6 +287,8 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
       setSuksesModal({
         item: res.item,
         penerimaWa: res.penerimaWa || [],
+        waPejabat: res.waPejabat || null,
+        waAdmins: res.waAdmins || [],
         pesanWa: res.pesanWa || '',
         fonnteSuccess: Boolean(res.fonnteSuccess)
       })
@@ -1014,22 +1016,60 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                 </p>
                 {suksesModal.fonnteSuccess && (
                   <p className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-2 mt-2">
-                    Notifikasi WhatsApp otomatis berhasil dikirim via Fonnte.
+                    Notifikasi WhatsApp otomatis berhasil dikirim via Fonnte ke{' '}
+                    {suksesModal.item.jabatanPejabat || 'Pejabat Pemberi Izin'} & Admin.
                   </p>
                 )}
               </div>
 
               <div className="space-y-2 pt-1">
-                {suksesModal.penerimaWa?.length > 0 && suksesModal.pesanWa && (
-                  <a
-                    href={`https://api.whatsapp.com/send?phone=${suksesModal.penerimaWa[0].noHp}&text=${encodeURIComponent(suksesModal.pesanWa)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Kirim Notifikasi WA ke Verifikator / Admin</span>
-                  </a>
+                {suksesModal.pesanWa && (
+                  <>
+                    <p className="text-[11px] font-bold text-gray-500">
+                      Kirim Notifikasi WA ke {suksesModal.item.jabatanPejabat || 'Pejabat Pemberi Izin'} dan Admin:
+                    </p>
+                    <a
+                      href={
+                        suksesModal.waPejabat?.noHp
+                          ? `https://api.whatsapp.com/send?phone=${suksesModal.waPejabat.noHp}&text=${encodeURIComponent(suksesModal.pesanWa)}`
+                          : `https://api.whatsapp.com/send?text=${encodeURIComponent(suksesModal.pesanWa)}`
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition"
+                    >
+                      <MessageCircle className="w-4 h-4 shrink-0" />
+                      <span>Kirim Notifikasi WA ke {suksesModal.item.jabatanPejabat || 'Pejabat Pemberi Izin'}</span>
+                    </a>
+
+                    {suksesModal.waAdmins && suksesModal.waAdmins.length > 0 ? (
+                      suksesModal.waAdmins.map((adm, idx) => (
+                        <a
+                          key={`${adm.noHp}-${idx}`}
+                          href={`https://api.whatsapp.com/send?phone=${adm.noHp}&text=${encodeURIComponent(suksesModal.pesanWa)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-full py-2.5 px-4 rounded-2xl bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition"
+                        >
+                          <MessageCircle className="w-4 h-4 shrink-0 text-emerald-300" />
+                          <span>
+                            Kirim Notifikasi WA ke Admin
+                            {suksesModal.waAdmins.length > 1 ? ` (${adm.nama})` : ''}
+                          </span>
+                        </a>
+                      ))
+                    ) : (
+                      <a
+                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(suksesModal.pesanWa)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-full py-2.5 px-4 rounded-2xl bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm transition"
+                      >
+                        <MessageCircle className="w-4 h-4 shrink-0 text-emerald-300" />
+                        <span>Kirim Notifikasi WA ke Admin</span>
+                      </a>
+                    )}
+                  </>
                 )}
 
                 {isAdmin && (

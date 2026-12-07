@@ -3903,7 +3903,6 @@ export async function submitIzinKeluar(payload) {
   setLocal('izin_keluar', localList)
 
   const formType = dataInsert.jenis_kepegawaian === 'PPPK' ? 'PPPK' : 'PNS'
-  const penerimaWa = await getKontakPejabatSDM(formType)
   const { namaInstansi } = getAppSettingsSync()
   const waktuLabel =
     kategori === 'Hakim' || (payload.jamKeluar && payload.jamKembali)
@@ -3922,16 +3921,118 @@ export async function submitIzinKeluar(payload) {
     `✍️ *Pejabat Pemberi Izin:* ${dataInsert.nama_pejabat} (${dataInsert.jabatan_pejabat})\n\n` +
     `Mohon berkenan untuk melakukan verifikasi & persetujuan pada Panel Admin aplikasi KlikCuti. Terima kasih.`
 
-  let fonnteSuccess = false
-  const fonnteDetails = []
-  if (penerimaWa && penerimaWa.length > 0) {
-    for (const p of penerimaWa) {
-      if (p.noHp) {
-        const resFonnte = await kirimPesanFonnte(p.noHp, pesanWa)
-        fonnteDetails.push({ nama: p.nama, noHp: p.noHp, ...resFonnte })
-        if (resFonnte.success) fonnteSuccess = true
+  // 1. Cari nomor WA Pejabat Pemberi Izin yang dipilih (Ketua / Wakil Ketua)
+  let noWaPejabat = ''
+  if (isSupabaseConfigured()) {
+    try {
+      let pegPejabat = null
+      if (dataInsert.nip_pejabat) {
+        const { data } = await supabase
+          .from('pegawai')
+          .select('no_wa')
+          .eq('nip', dataInsert.nip_pejabat)
+          .maybeSingle()
+        pegPejabat = data
+      } else if (dataInsert.nama_pejabat) {
+        const { data } = await supabase
+          .from('pegawai')
+          .select('no_wa')
+          .ilike('nama_pegawai', dataInsert.nama_pejabat)
+          .maybeSingle()
+        pegPejabat = data
+      }
+      if (pegPejabat?.no_wa) {
+        noWaPejabat = normalizeWaPhone(pegPejabat.no_wa)
+      }
+    } catch (e) {
+      console.warn('Lookup no_wa pejabat izin keluar gagal:', e)
+    }
+  } else {
+    const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
+    const foundPeg = localPegs.find(
+      p =>
+        (dataInsert.nip_pejabat && cleanNip(p.nip) === dataInsert.nip_pejabat) ||
+        String(p.nama_pegawai || '').toLowerCase() === dataInsert.nama_pejabat.toLowerCase()
+    )
+    if (foundPeg?.no_wa) {
+      noWaPejabat = normalizeWaPhone(foundPeg.no_wa)
+    }
+  }
+
+  const waPejabat = {
+    nama: dataInsert.nama_pejabat,
+    jabatan: dataInsert.jabatan_pejabat,
+    noHp: noWaPejabat,
+    roleType: 'pejabat'
+  }
+
+  // 2. Cari nomor WA Admin (dari penerima_notifikasi, fallback ke petugas_cuti / pegawai kepegawaian)
+  let adminContacts = await getKontakPejabatSDM(formType)
+  if (!adminContacts || adminContacts.length === 0) {
+    const adminFallback = []
+    if (isSupabaseConfigured()) {
+      try {
+        const { data: petugasRows } = await supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan')
+        const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
+        if (petugasNips.length > 0) {
+          const { data: pegAdminRows } = await supabase
+            .from('pegawai')
+            .select('nip, nama_pegawai, jabatan, no_wa')
+            .in('nip', petugasNips)
+          for (const pa of pegAdminRows || []) {
+            const hpNorm = normalizeWaPhone(pa.no_wa)
+            if (hpNorm.length >= 9) {
+              adminFallback.push({
+                nama: pa.nama_pegawai,
+                jabatan: pa.jabatan || 'Admin',
+                noHp: hpNorm,
+                nip: cleanNip(pa.nip)
+              })
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Fallback kontak admin petugas_cuti gagal:', e)
+      }
+    } else {
+      const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
+      const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
+      for (const pt of localPetugas) {
+        const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
+        const hpNorm = normalizeWaPhone(peg?.no_wa)
+        if (hpNorm.length >= 9) {
+          adminFallback.push({
+            nama: pt.nama_pegawai || peg?.nama_pegawai,
+            jabatan: pt.jabatan || peg?.jabatan || 'Admin',
+            noHp: hpNorm,
+            nip: cleanNip(pt.nip)
+          })
+        }
       }
     }
+    adminContacts = adminFallback
+  }
+
+  const waAdmins = (adminContacts || []).map(a => ({ ...a, roleType: 'admin' }))
+
+  // Gabungkan dan deduplikasi target Fonnte (Pejabat Jabatan + Admin)
+  const penerimaWaMap = new Map()
+  if (waPejabat.noHp && waPejabat.noHp.length >= 9) {
+    penerimaWaMap.set(waPejabat.noHp, waPejabat)
+  }
+  for (const adm of waAdmins) {
+    if (adm.noHp && adm.noHp.length >= 9 && !penerimaWaMap.has(adm.noHp)) {
+      penerimaWaMap.set(adm.noHp, adm)
+    }
+  }
+  const penerimaWa = Array.from(penerimaWaMap.values())
+
+  let fonnteSuccess = false
+  const fonnteDetails = []
+  for (const p of penerimaWa) {
+    const resFonnte = await kirimPesanFonnte(p.noHp, pesanWa)
+    fonnteDetails.push({ nama: p.nama, jabatan: p.jabatan, noHp: p.noHp, ...resFonnte })
+    if (resFonnte.success) fonnteSuccess = true
   }
 
   return {
@@ -3940,6 +4041,8 @@ export async function submitIzinKeluar(payload) {
     savedToCloud,
     needsTableSetup,
     penerimaWa,
+    waPejabat,
+    waAdmins,
     pesanWa,
     fonnteSuccess,
     fonnteDetails,
