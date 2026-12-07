@@ -14,16 +14,28 @@ import {
   Check,
   Scale,
   Briefcase,
-  Calendar
+  Calendar,
+  Edit
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
   getIzinKeluarList,
+  getPejabatKetuaWakil,
   ubahStatusIzinKeluar,
+  editIzinKeluar,
   deleteIzinKeluar
 } from '../services/api'
 import { toInputDate, getNamaSingkatInstansi } from '../lib/utils'
 import CetakIzinKeluar from './CetakIzinKeluar'
+
+const NAMA_HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+function getHariLabel(dateStr) {
+  const iso = toInputDate(dateStr)
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return ''
+  return NAMA_HARI_ID[new Date(y, m - 1, d).getDay()] || ''
+}
 
 export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
   const isUnauthorized = Boolean(user && user.role !== 'admin')
@@ -49,10 +61,28 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
   const [kirimWaVal, setKirimWaVal] = useState(true)
   const [saving, setSaving] = useState(false)
 
+  // Modal Edit Data
+  const [listKetuaWakil, setListKetuaWakil] = useState([])
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [editRow, setEditRow] = useState(null)
+  const [editTanggal, setEditTanggal] = useState('')
+  const [editJamKeluar, setEditJamKeluar] = useState('10:00')
+  const [editJamKembali, setEditJamKembali] = useState('12:00')
+  const [editKeperluan, setEditKeperluan] = useState('')
+  const [editNamaPejabat, setEditNamaPejabat] = useState('')
+  const [editJabatanPejabat, setEditJabatanPejabat] = useState('')
+  const [editNipPejabat, setEditNipPejabat] = useState('')
+  const [editNoHp, setEditNoHp] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
+
   const loadData = async () => {
     setLoading(true)
-    const res = await getIzinKeluarList('')
+    const [res, kwList] = await Promise.all([
+      getIzinKeluarList(''),
+      getPejabatKetuaWakil()
+    ])
     setList(res?.items || [])
+    setListKetuaWakil(kwList || [])
     setLoading(false)
   }
 
@@ -72,6 +102,60 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
     setNoHpVal(row.noHp || '')
     setKirimWaVal(true)
     setModalOpen(true)
+  }
+
+  const handleOpenEdit = (row) => {
+    setEditRow(row)
+    setEditTanggal(toInputDate(row.tanggalIzin))
+    setEditJamKeluar(row.jamKeluar || '10:00')
+    setEditJamKembali(row.jamKembali || '12:00')
+    setEditKeperluan(row.keperluan || '')
+    setEditNamaPejabat(row.namaPejabat || '')
+    setEditJabatanPejabat(row.jabatanPejabat || '')
+    setEditNipPejabat(row.nipPejabat || '')
+    setEditNoHp(row.noHp || '')
+    setEditModalOpen(true)
+  }
+
+  const handleSelectEditPejabat = (selectedNama) => {
+    setEditNamaPejabat(selectedNama)
+    const found = (listKetuaWakil || []).find((o) => o.nama === selectedNama)
+    if (found) {
+      setEditJabatanPejabat(found.jabatan || '')
+      setEditNipPejabat(found.nip || '')
+    }
+  }
+
+  const handleSimpanEdit = async (e) => {
+    e.preventDefault()
+    if (!editRow) return
+
+    setSavingEdit(true)
+    const res = await editIzinKeluar(editRow.id_izin, {
+      tanggalIzin: editTanggal,
+      jamKeluar: editJamKeluar,
+      jamKembali: editJamKembali,
+      keperluan: editKeperluan,
+      namaPejabat: editNamaPejabat,
+      jabatanPejabat: editJabatanPejabat,
+      nipPejabat: editNipPejabat,
+      noHp: editNoHp
+    })
+    setSavingEdit(false)
+
+    if (res.success) {
+      setEditModalOpen(false)
+      await loadData()
+      Swal.fire({
+        title: 'Berhasil Diperbarui!',
+        text: res.message,
+        icon: 'success',
+        confirmButtonColor: '#1A3B2B',
+        timer: 1800
+      })
+    } else {
+      Swal.fire('Gagal Memperbarui', res.message || 'Periksa kembali isian data.', 'error')
+    }
   }
 
   const handleSimpanKeputusan = async (e) => {
@@ -375,6 +459,15 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
                     <span>Proses Persetujuan</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(row)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold border border-amber-300 transition active:scale-95 cursor-pointer"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+
                   {isApproved && (
                     <button
                       type="button"
@@ -544,6 +637,176 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{saving ? 'Menyimpan...' : 'Simpan Keputusan'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* MODAL EDIT DATA IZIN KELUAR */}
+      {editModalOpen &&
+        editRow &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setEditModalOpen(false)
+            }}
+          >
+            <div
+              className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-center border-b pb-3">
+                <div>
+                  <h3 className="text-base font-black text-[#1A3B2B]">
+                    Edit Data Izin Keluar ({editRow.kategori})
+                  </h3>
+                  <p className="text-[11px] text-gray-500">
+                    {editRow.nama} • NIP. {editRow.nip}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(false)}
+                  className="p-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSimpanEdit} className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    Pejabat Pemberi Izin (Ketua / Wakil Ketua) *
+                  </label>
+                  <select
+                    value={editNamaPejabat}
+                    onChange={(e) => handleSelectEditPejabat(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-gray-300 font-bold bg-white"
+                    required
+                  >
+                    <option value="">-- Pilih Ketua atau Wakil Ketua --</option>
+                    {listKetuaWakil.map((o) => (
+                      <option key={`${o.nip}-${o.nama}`} value={o.nama}>
+                        {o.nama}
+                      </option>
+                    ))}
+                    {editNamaPejabat && !listKetuaWakil.some((o) => o.nama === editNamaPejabat) && (
+                      <option value={editNamaPejabat}>{editNamaPejabat}</option>
+                    )}
+                  </select>
+                </div>
+
+                <div className={`grid grid-cols-1 ${editRow.kategori === 'ASN' ? 'sm:grid-cols-2' : ''} gap-2.5`}>
+                  <div>
+                    <label className="block font-bold text-gray-500 mb-1">Jabatan Pejabat</label>
+                    <input
+                      type="text"
+                      value={editJabatanPejabat}
+                      onChange={(e) => setEditJabatanPejabat(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50 font-semibold"
+                      required
+                    />
+                  </div>
+                  {editRow.kategori === 'ASN' && (
+                    <div>
+                      <label className="block font-bold text-gray-500 mb-1">NIP Pejabat</label>
+                      <input
+                        type="text"
+                        value={editNipPejabat}
+                        onChange={(e) => setEditNipPejabat(e.target.value)}
+                        className="w-full p-2.5 rounded-xl border border-gray-200 bg-gray-50 font-mono"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Hari</label>
+                    <input
+                      type="text"
+                      value={getHariLabel(editTanggal) || '-'}
+                      readOnly
+                      className="w-full p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 font-black"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Tanggal Izin *</label>
+                    <input
+                      type="date"
+                      value={editTanggal}
+                      onChange={(e) => setEditTanggal(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-gray-300 font-bold"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Pukul Keluar *</label>
+                    <input
+                      type="time"
+                      value={editJamKeluar}
+                      onChange={(e) => setEditJamKeluar(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-gray-300 font-bold"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">s.d. Pukul Kembali *</label>
+                    <input
+                      type="time"
+                      value={editJamKembali}
+                      onChange={(e) => setEditJamKembali(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-gray-300 font-bold"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Untuk Keperluan *</label>
+                  <textarea
+                    rows={3}
+                    value={editKeperluan}
+                    onChange={(e) => setEditKeperluan(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-gray-300"
+                    required
+                  />
+                </div>
+
+                {editRow.kategori === 'ASN' && (
+                  <div>
+                    <label className="block font-bold text-gray-700 mb-1">Nomor WhatsApp Pemohon</label>
+                    <input
+                      type="tel"
+                      value={editNoHp}
+                      onChange={(e) => setEditNoHp(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-gray-300 font-mono"
+                    />
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditModalOpen(false)}
+                    className="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="flex-1 py-2.5 rounded-xl bg-[#B55A30] hover:bg-[#9E4C27] text-white font-black shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
                   </button>
                 </div>
               </form>

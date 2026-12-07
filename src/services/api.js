@@ -4216,6 +4216,90 @@ export async function ubahStatusIzinKeluar(idIzin, payload = {}) {
   }
 }
 
+export async function editIzinKeluar(idIzin, payload = {}) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
+  if (!idIzin) return { success: false, message: 'ID izin keluar tidak valid.' }
+
+  const tanggalIzin = toInputDate(payload.tanggalIzin)
+  const jamKeluar = String(payload.jamKeluar || '').trim()
+  const jamKembali = String(payload.jamKembali || '').trim()
+  const keperluan = String(payload.keperluan || '').trim()
+  const namaPejabat = String(payload.namaPejabat || '').trim()
+
+  if (!tanggalIzin) {
+    return { success: false, message: 'Tanggal izin keluar wajib diisi.' }
+  }
+  if (!jamKeluar || !jamKembali || jamKembali <= jamKeluar) {
+    return { success: false, message: 'Jam kembali harus lebih akhir daripada jam keluar.' }
+  }
+  if (!keperluan) {
+    return { success: false, message: 'Uraian keperluan wajib diisi.' }
+  }
+  if (!namaPejabat) {
+    return { success: false, message: 'Pejabat pemberi izin wajib dipilih.' }
+  }
+
+  const localList = getLocal('izin_keluar', INITIAL_IZIN_KELUAR)
+  let existingRow = localList.find(r => r.id_izin === idIzin) || null
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data: sbRow } = await supabase
+        .from('izin_keluar')
+        .select('*')
+        .eq('id_izin', idIzin)
+        .maybeSingle()
+      if (sbRow) existingRow = sbRow
+    } catch {}
+  }
+
+  if (!existingRow) {
+    return { success: false, message: 'Data izin keluar tidak ditemukan.' }
+  }
+
+  const updateFields = {
+    tanggal_izin: tanggalIzin,
+    jam_keluar: jamKeluar,
+    jam_kembali: jamKembali,
+    keperluan,
+    nama_pejabat: namaPejabat,
+    nip_pejabat: cleanNip(payload.nipPejabat || ''),
+    jabatan_pejabat: String(payload.jabatanPejabat || existingRow.jabatan_pejabat || 'Pejabat Pemberi Izin').trim(),
+    updated_at: new Date().toISOString()
+  }
+  if (payload.noHp !== undefined) {
+    updateFields.no_hp = String(payload.noHp || '').trim()
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase
+        .from('izin_keluar')
+        .update(updateFields)
+        .eq('id_izin', idIzin)
+      if (error && !isMissingIzinKeluarTableError(error)) {
+        return { success: false, message: `Gagal memperbarui data izin keluar: ${error.message}` }
+      }
+    } catch (err) {
+      return { success: false, message: `Gagal memperbarui data izin keluar: ${err.message}` }
+    }
+  }
+
+  const updatedRow = { ...existingRow, ...updateFields }
+  const idx = localList.findIndex(r => r.id_izin === idIzin)
+  if (idx >= 0) localList[idx] = updatedRow
+  else localList.unshift(updatedRow)
+  setLocal('izin_keluar', localList)
+
+  return {
+    success: true,
+    item: formatIzinKeluarRow(updatedRow),
+    message: 'Data izin keluar berhasil diperbarui!'
+  }
+}
+
 export async function deleteIzinKeluar(idIzin) {
   if (!idIzin) return { success: false, message: 'ID izin keluar tidak valid.' }
   const sess = getSessionUserSync()
