@@ -42,7 +42,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
   const [dataList, setDataList] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
-  const [filterStatus, setFilterStatus] = useState('Menunggu')
+  const [filterStatus, setFilterStatus] = useState('Semua')
 
   // State Modal Keputusan
   const [selectedRow, setSelectedRow] = useState(null)
@@ -239,14 +239,20 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
     })
   }
 
-  // Filter Data
-  const filteredData = dataList.filter((r) => {
-    const cocokNama =
-      r.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      r.nip.toLowerCase().includes(searchTerm.toLowerCase())
-    if (filterStatus === 'Semua') return cocokNama
-    return cocokNama && (r.statusApproval || 'Menunggu').toLowerCase() === filterStatus.toLowerCase()
-  })
+  // Filter & Urutkan Data (status Menunggu ditampilkan di urutan paling atas)
+  const filteredData = dataList
+    .filter((r) => {
+      const cocokNama =
+        r.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        r.nip.toLowerCase().includes(searchTerm.toLowerCase())
+      if (filterStatus === 'Semua') return cocokNama
+      return cocokNama && (r.statusApproval || 'Menunggu').toLowerCase() === filterStatus.toLowerCase()
+    })
+    .sort((a, b) => {
+      const aPending = (a.statusApproval || 'Menunggu').toLowerCase() === 'menunggu' ? 0 : 1
+      const bPending = (b.statusApproval || 'Menunggu').toLowerCase() === 'menunggu' ? 0 : 1
+      return aPending - bPending
+    })
 
   if (isUnauthorized) {
     return (
@@ -357,8 +363,21 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
           Memuat daftar antrean persetujuan...
         </div>
       ) : filteredData.length === 0 ? (
-        <div className="bg-white p-8 rounded-2xl text-center border border-gray-100 text-xs text-gray-400 shadow-xs">
-          Tidak ada pengajuan cuti yang sesuai dengan kriteria.
+        <div className="bg-white p-8 rounded-2xl text-center border border-gray-100 text-xs text-gray-500 shadow-xs space-y-2.5">
+          <p>
+            {filterStatus !== 'Semua' && dataList.length > 0
+              ? `Tidak ada pengajuan cuti berstatus "${filterStatus}".`
+              : 'Tidak ada pengajuan cuti yang sesuai dengan kriteria.'}
+          </p>
+          {filterStatus !== 'Semua' && dataList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilterStatus('Semua')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1A3B2B] hover:bg-[#2D5A46] text-white font-bold text-[11px] cursor-pointer transition"
+            >
+              Tampilkan Semua Data ({dataList.length})
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-3">

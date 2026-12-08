@@ -45,7 +45,7 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterKategori, setFilterKategori] = useState('Semua')
-  const [filterStatus, setFilterStatus] = useState('Menunggu')
+  const [filterStatus, setFilterStatus] = useState('Semua')
   const [printItem, setPrintItem] = useState(null)
 
   // Modal Persetujuan
@@ -249,18 +249,24 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
 
   const filteredList = useMemo(() => {
     const q = searchTerm.trim().toLowerCase()
-    return list.filter((r) => {
-      if (filterKategori !== 'Semua' && r.kategori !== filterKategori) return false
-      if (filterStatus !== 'Semua' && (r.statusApproval || 'Menunggu').toLowerCase() !== filterStatus.toLowerCase()) {
-        return false
-      }
-      if (!q) return true
-      return (
-        String(r.nama || '').toLowerCase().includes(q) ||
-        String(r.nip || '').toLowerCase().includes(q) ||
-        String(r.keperluan || '').toLowerCase().includes(q)
-      )
-    })
+    return list
+      .filter((r) => {
+        if (filterKategori !== 'Semua' && r.kategori !== filterKategori) return false
+        if (filterStatus !== 'Semua' && (r.statusApproval || 'Menunggu').toLowerCase() !== filterStatus.toLowerCase()) {
+          return false
+        }
+        if (!q) return true
+        return (
+          String(r.nama || '').toLowerCase().includes(q) ||
+          String(r.nip || '').toLowerCase().includes(q) ||
+          String(r.keperluan || '').toLowerCase().includes(q)
+        )
+      })
+      .sort((a, b) => {
+        const aPending = (a.statusApproval || 'Menunggu').toLowerCase() === 'menunggu' ? 0 : 1
+        const bPending = (b.statusApproval || 'Menunggu').toLowerCase() === 'menunggu' ? 0 : 1
+        return aPending - bPending
+      })
   }, [list, filterKategori, filterStatus, searchTerm])
 
   if (isUnauthorized) return null
