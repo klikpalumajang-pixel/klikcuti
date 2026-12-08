@@ -42,7 +42,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
   const [dataList, setDataList] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
-  const [filterStatus, setFilterStatus] = useState('Semua')
+  const [filterStatus, setFilterStatus] = useState('Menunggu')
 
   // State Modal Keputusan
   const [selectedRow, setSelectedRow] = useState(null)
@@ -245,7 +245,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
       r.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.nip.toLowerCase().includes(searchTerm.toLowerCase())
     if (filterStatus === 'Semua') return cocokNama
-    return cocokNama && (r.statusApproval || '').toLowerCase() === filterStatus.toLowerCase()
+    return cocokNama && (r.statusApproval || 'Menunggu').toLowerCase() === filterStatus.toLowerCase()
   })
 
   if (isUnauthorized) {

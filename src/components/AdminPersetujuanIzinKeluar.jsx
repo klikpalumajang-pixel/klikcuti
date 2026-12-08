@@ -45,7 +45,7 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterKategori, setFilterKategori] = useState('Semua')
-  const [filterStatus, setFilterStatus] = useState('Semua')
+  const [filterStatus, setFilterStatus] = useState('Menunggu')
   const [printItem, setPrintItem] = useState(null)
 
   // Modal Persetujuan
