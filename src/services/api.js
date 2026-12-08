@@ -1183,22 +1183,107 @@ export async function getPejabatKetuaWakil() {
   return mapped
 }
 
-// Helper pengkodean tahap & cakupan penerima notifikasi tanpa mengubah skema kolom DB
+// Helper pengkodean layanan (Cuti & Izin Keluar), tahap & cakupan penerima notifikasi tanpa mengubah skema kolom DB (VARCHAR 50)
 export function parseTipeNotif(rawVal) {
   const raw = String(rawVal || 'semua').toLowerCase().trim()
-  if (raw.includes(':')) {
-    const [tahapPart, cakupanPart] = raw.split(':')
-    const tahap = ['pengajuan', 'persetujuan', 'keduanya'].includes(tahapPart) ? tahapPart : 'pengajuan'
-    const cakupan = ['pns', 'pppk'].includes(cakupanPart) ? cakupanPart : 'semua'
-    return { tahap, cakupan }
+  const parts = raw.split('|').map((s) => s.trim()).filter(Boolean)
+
+  let cutiPart = ''
+  let ikPart = ''
+
+  for (const part of parts) {
+    if (part.startsWith('ik:')) {
+      ikPart = part
+    } else if (!cutiPart) {
+      cutiPart = part
+    }
   }
-  const cakupan = ['pns', 'pppk'].includes(raw) ? raw : 'semua'
-  return { tahap: 'pengajuan', cakupan }
+
+  let cutiEnabled = false
+  let tahap = 'pengajuan'
+  let cakupan = 'semua'
+
+  if (cutiPart) {
+    cutiEnabled = true
+    if (cutiPart.includes(':')) {
+      const [tahapPart, cakupanPart] = cutiPart.split(':')
+      tahap = ['pengajuan', 'persetujuan', 'keduanya'].includes(tahapPart) ? tahapPart : 'pengajuan'
+      cakupan = ['pns', 'pppk'].includes(cakupanPart) ? cakupanPart : 'semua'
+    } else {
+      cakupan = ['pns', 'pppk'].includes(cutiPart) ? cutiPart : 'semua'
+      tahap = 'pengajuan'
+    }
+  }
+
+  let izinKeluarEnabled = false
+  let izinKeluarTahap = 'pengajuan'
+  let izinKeluarCakupan = 'semua'
+
+  if (ikPart) {
+    izinKeluarEnabled = true
+    const segs = ikPart.split(':')
+    if (segs.length >= 3) {
+      izinKeluarTahap = ['pengajuan', 'persetujuan', 'keduanya'].includes(segs[1]) ? segs[1] : 'pengajuan'
+      izinKeluarCakupan = ['hakim', 'asn'].includes(segs[2]) ? segs[2] : 'semua'
+    } else if (segs.length === 2) {
+      if (['pengajuan', 'persetujuan', 'keduanya'].includes(segs[1])) {
+        izinKeluarTahap = segs[1]
+      } else if (['hakim', 'asn'].includes(segs[1])) {
+        izinKeluarCakupan = segs[1]
+      }
+    }
+  }
+
+  if (!cutiEnabled && !izinKeluarEnabled) {
+    cutiEnabled = true
+  }
+
+  return {
+    cutiEnabled,
+    tahap,
+    cakupan,
+    izinKeluarEnabled,
+    izinKeluarTahap,
+    izinKeluarCakupan
+  }
 }
 
-export function encodeTipeNotif(tahap = 'pengajuan', cakupan = 'semua') {
-  const t = ['pengajuan', 'persetujuan', 'keduanya'].includes(String(tahap).toLowerCase())
-    ? String(tahap).toLowerCase()
+export function encodeTipeNotif(tahapOrOpts = 'pengajuan', cakupan = 'semua') {
+  if (tahapOrOpts && typeof tahapOrOpts === 'object') {
+    const {
+      cutiEnabled = true,
+      tahap = 'pengajuan',
+      cakupan: cutiCakupan = 'semua',
+      izinKeluarEnabled = false,
+      izinKeluarTahap = 'pengajuan',
+      izinKeluarCakupan = 'semua'
+    } = tahapOrOpts
+
+    const tokens = []
+    if (cutiEnabled) {
+      const t = ['pengajuan', 'persetujuan', 'keduanya'].includes(String(tahap).toLowerCase())
+        ? String(tahap).toLowerCase()
+        : 'pengajuan'
+      const c = ['pns', 'pppk'].includes(String(cutiCakupan).toLowerCase())
+        ? String(cutiCakupan).toLowerCase()
+        : 'semua'
+      tokens.push(t === 'pengajuan' ? c : `${t}:${c}`)
+    }
+    if (izinKeluarEnabled) {
+      const ikT = ['pengajuan', 'persetujuan', 'keduanya'].includes(String(izinKeluarTahap).toLowerCase())
+        ? String(izinKeluarTahap).toLowerCase()
+        : 'pengajuan'
+      const ikC = ['hakim', 'asn'].includes(String(izinKeluarCakupan).toLowerCase())
+        ? String(izinKeluarCakupan).toLowerCase()
+        : 'semua'
+      tokens.push(`ik:${ikT}:${ikC}`)
+    }
+    if (tokens.length === 0) return 'semua'
+    return tokens.join('|')
+  }
+
+  const t = ['pengajuan', 'persetujuan', 'keduanya'].includes(String(tahapOrOpts).toLowerCase())
+    ? String(tahapOrOpts).toLowerCase()
     : 'pengajuan'
   const c = ['pns', 'pppk'].includes(String(cakupan).toLowerCase())
     ? String(cakupan).toLowerCase()
@@ -1253,8 +1338,12 @@ export async function getPenerimaNotifikasi() {
       no_hp: item.no_hp || item.noHp || '',
       is_active: item.is_active !== false,
       tipe_notif: item.tipe_notif || 'semua',
+      cuti_enabled: parsed.cutiEnabled,
       tahap_notif: parsed.tahap,
       cakupan_pegawai: parsed.cakupan,
+      izin_keluar_enabled: parsed.izinKeluarEnabled,
+      izin_keluar_tahap: parsed.izinKeluarTahap,
+      izin_keluar_cakupan: parsed.izinKeluarCakupan,
       keterangan: item.keterangan || '-'
     }
   })
@@ -1268,8 +1357,19 @@ export async function savePenerimaNotifikasi(data) {
   if (!adminCheck.ok) return { success: false, message: adminCheck.message }
 
   const currentList = await getPenerimaNotifikasi()
-  const encodedTipe = data.tahap_notif
-    ? encodeTipeNotif(data.tahap_notif, data.cakupan_pegawai || data.tipe_notif || 'semua')
+  const hasStructuredOpts =
+    data.cuti_enabled !== undefined ||
+    data.izin_keluar_enabled !== undefined ||
+    data.tahap_notif !== undefined
+  const encodedTipe = hasStructuredOpts
+    ? encodeTipeNotif({
+        cutiEnabled: data.cuti_enabled !== undefined ? Boolean(data.cuti_enabled) : true,
+        tahap: data.tahap_notif || 'pengajuan',
+        cakupan: data.cakupan_pegawai || data.tipe_notif || 'semua',
+        izinKeluarEnabled: Boolean(data.izin_keluar_enabled),
+        izinKeluarTahap: data.izin_keluar_tahap || 'pengajuan',
+        izinKeluarCakupan: data.izin_keluar_cakupan || 'semua'
+      })
     : (data.tipe_notif || 'semua')
   const item = {
     id: data.id ? Number(data.id) : Date.now(),
@@ -1371,7 +1471,7 @@ export async function kirimUjiNotifikasi(noHp, namaPenerima) {
     `Assalamu'alaikum Wr. Wb.\n` +
     `Halo *${namaPenerima || 'Bapak/Ibu'}*,\n\n` +
     `Ini adalah pesan uji coba dari sistem *KlikCuti ${namaInstansi}*.\n` +
-    `Nomor WhatsApp Anda terdaftar sebagai *Penerima Notifikasi Pengajuan Cuti Pegawai*.\n\n` +
+    `Nomor WhatsApp Anda terdaftar sebagai *Penerima Notifikasi Cuti & Izin Keluar Kantor*.\n\n` +
     `📅 *Waktu Uji:* ${new Date().toLocaleString('id-ID')}\n` +
     `✅ *Status Sistem:* Notifikasi Otomatis Terhubung & Aktif\n\n` +
     `Terima kasih.`
@@ -1395,6 +1495,7 @@ function filterPenerimaByFormulirDanTahap(allPenerima, formulir = 'PNS', targetT
   const activeList = (allPenerima || []).filter(p => {
     if (p.is_active === false) return false
     const parsed = parseTipeNotif(p.tipe_notif)
+    if (!parsed.cutiEnabled) return false
     const tahapMatch = parsed.tahap === 'keduanya' || parsed.tahap === targetTahap
     if (!tahapMatch) return false
 
@@ -1439,6 +1540,52 @@ export async function getKontakPejabatSDM(formulir = 'PNS') {
 export async function getKontakPejabatPersetujuan(formulir = 'PNS') {
   const allPenerima = await getPenerimaNotifikasi()
   return filterPenerimaByFormulirDanTahap(allPenerima, formulir, 'persetujuan')
+}
+
+export function hasCustomIzinKeluarConfig(allPenerima) {
+  return (allPenerima || []).some((p) => parseTipeNotif(p.tipe_notif).izinKeluarEnabled)
+}
+
+function filterPenerimaIzinKeluar(allPenerima, kategori = 'Hakim', targetTahap = 'pengajuan') {
+  const kLower = String(kategori || 'Hakim').toLowerCase() === 'asn' ? 'asn' : 'hakim'
+
+  const activeList = (allPenerima || []).filter((p) => {
+    if (p.is_active === false) return false
+    const parsed = parseTipeNotif(p.tipe_notif)
+    if (!parsed.izinKeluarEnabled) return false
+
+    const tahapMatch = parsed.izinKeluarTahap === 'keduanya' || parsed.izinKeluarTahap === targetTahap
+    if (!tahapMatch) return false
+
+    const cakupan = parsed.izinKeluarCakupan || 'semua'
+    if (cakupan === 'semua') return true
+    if (cakupan === 'hakim' && kLower === 'hakim') return true
+    if (cakupan === 'asn' && kLower === 'asn') return true
+    return false
+  })
+
+  return activeList
+    .map((p) => ({
+      id: p.id,
+      jabatan: p.jabatan || 'Penerima Notifikasi Izin Keluar',
+      nama: p.nama || p.nama_pegawai || 'Pejabat',
+      noHp: normalizeWaPhone(p.no_hp || p.noHp || ''),
+      nip: p.nip || '',
+      roleType: 'izin_keluar_notif'
+    }))
+    .filter((p) => p.noHp && p.noHp.length >= 9)
+}
+
+/**
+ * Mengambil daftar kontak penerima notifikasi Izin Keluar Kantor (Hakim / ASN)
+ * berdasarkan konfigurasi pada menu Pengaturan Notifikasi.
+ */
+export async function getKontakPenerimaIzinKeluar(kategori = 'Hakim', targetTahap = 'pengajuan') {
+  const allPenerima = await getPenerimaNotifikasi()
+  return {
+    configured: hasCustomIzinKeluarConfig(allPenerima),
+    contacts: filterPenerimaIzinKeluar(allPenerima, kategori, targetTahap)
+  }
 }
 
 // ============================================================================
@@ -4034,101 +4181,109 @@ export async function submitIzinKeluar(payload) {
     roleType: 'pejabat'
   }
 
-  // 2. Cari nomor WA Admin (dari penerima_notifikasi & petugas_cuti non-kasubag / analis SDM)
-  let adminContacts = await getKontakPejabatSDM(formType)
+  // 2. Cari nomor WA Penerima Notifikasi Izin Keluar dari Pengaturan Notifikasi
+  //    (Jika belum ada pengaturan khusus Izin Keluar, fallback ke penerima pengajuan cuti + petugas_cuti + kepegawaian)
+  const ikConfigured = await getKontakPenerimaIzinKeluar(kategori, 'pengajuan')
+  let adminContacts = []
   const extraPegawaiContacts = []
 
-  if (isSupabaseConfigured()) {
-    try {
-      const [{ data: petugasRows }, { data: kepegPegRows }] = await Promise.all([
-        supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan'),
-        supabase
-          .from('pegawai')
-          .select('nip, nama_pegawai, jabatan, no_wa, status')
-          .ilike('jabatan', '%kepegawaian%')
-      ])
+  if (ikConfigured.configured) {
+    adminContacts = ikConfigured.contacts
+  } else {
+    adminContacts = await getKontakPejabatSDM(formType)
 
-      const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
-      let petugasPegMap = new Map()
-      if (petugasNips.length > 0) {
-        const { data: pegAdminRows } = await supabase
-          .from('pegawai')
-          .select('nip, nama_pegawai, jabatan, no_wa, status')
-          .in('nip', petugasNips)
-        petugasPegMap = new Map((pegAdminRows || []).map(pa => [cleanNip(pa.nip), pa]))
+    if (isSupabaseConfigured()) {
+      try {
+        const [{ data: petugasRows }, { data: kepegPegRows }] = await Promise.all([
+          supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan'),
+          supabase
+            .from('pegawai')
+            .select('nip, nama_pegawai, jabatan, no_wa, status')
+            .ilike('jabatan', '%kepegawaian%')
+        ])
+
+        const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
+        let petugasPegMap = new Map()
+        if (petugasNips.length > 0) {
+          const { data: pegAdminRows } = await supabase
+            .from('pegawai')
+            .select('nip, nama_pegawai, jabatan, no_wa, status')
+            .in('nip', petugasNips)
+          petugasPegMap = new Map((pegAdminRows || []).map(pa => [cleanNip(pa.nip), pa]))
+        }
+
+        for (const pt of petugasRows || []) {
+          const cleanPtNip = cleanNip(pt.nip)
+          const peg = petugasPegMap.get(cleanPtNip)
+          if (peg && ['non aktif', 'mutasi'].includes(String(peg.status || '').toLowerCase())) continue
+          const hpNorm = normalizeWaPhone(peg?.no_wa)
+          if (hpNorm.length >= 9) {
+            const jText = peg?.jabatan || pt.jabatan || 'Admin'
+            const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
+            extraPegawaiContacts.push({
+              nama: peg?.nama_pegawai || pt.nama_pegawai,
+              jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
+              noHp: hpNorm,
+              nip: cleanPtNip,
+              roleType: isKasubag ? 'kasubag' : 'admin'
+            })
+          }
+        }
+
+        for (const kp of kepegPegRows || []) {
+          if (['non aktif', 'mutasi'].includes(String(kp.status || '').toLowerCase())) continue
+          const hpNorm = normalizeWaPhone(kp.no_wa)
+          if (hpNorm.length >= 9) {
+            const isKasubag = /kasub|kepala\s*sub/i.test(kp.jabatan || '')
+            extraPegawaiContacts.push({
+              nama: kp.nama_pegawai,
+              jabatan: isKasubag ? 'Kasubag Kepegawaian' : (kp.jabatan || 'Kepegawaian'),
+              noHp: hpNorm,
+              nip: cleanNip(kp.nip),
+              roleType: isKasubag ? 'kasubag' : 'admin'
+            })
+          }
+        }
+      } catch (e) {
+        console.warn('Lookup kontak admin & kasubag kepegawaian gagal:', e)
       }
-
-      for (const pt of petugasRows || []) {
-        const cleanPtNip = cleanNip(pt.nip)
-        const peg = petugasPegMap.get(cleanPtNip)
-        if (peg && ['non aktif', 'mutasi'].includes(String(peg.status || '').toLowerCase())) continue
+    } else {
+      const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
+      const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
+      for (const pt of localPetugas) {
+        const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
         const hpNorm = normalizeWaPhone(peg?.no_wa)
         if (hpNorm.length >= 9) {
           const jText = peg?.jabatan || pt.jabatan || 'Admin'
           const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
           extraPegawaiContacts.push({
-            nama: peg?.nama_pegawai || pt.nama_pegawai,
+            nama: pt.nama_pegawai || peg?.nama_pegawai,
             jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
             noHp: hpNorm,
-            nip: cleanPtNip,
+            nip: cleanNip(pt.nip),
             roleType: isKasubag ? 'kasubag' : 'admin'
           })
         }
       }
-
-      for (const kp of kepegPegRows || []) {
-        if (['non aktif', 'mutasi'].includes(String(kp.status || '').toLowerCase())) continue
-        const hpNorm = normalizeWaPhone(kp.no_wa)
+      for (const lp of localPegs) {
+        if (!/kepegawaian/i.test(lp.jabatan || '')) continue
+        const hpNorm = normalizeWaPhone(lp.no_wa)
         if (hpNorm.length >= 9) {
-          const isKasubag = /kasub|kepala\s*sub/i.test(kp.jabatan || '')
+          const isKasubag = /kasub|kepala\s*sub/i.test(lp.jabatan || '')
           extraPegawaiContacts.push({
-            nama: kp.nama_pegawai,
-            jabatan: isKasubag ? 'Kasubag Kepegawaian' : (kp.jabatan || 'Kepegawaian'),
+            nama: lp.nama_pegawai,
+            jabatan: isKasubag ? 'Kasubag Kepegawaian' : lp.jabatan,
             noHp: hpNorm,
-            nip: cleanNip(kp.nip),
+            nip: cleanNip(lp.nip),
             roleType: isKasubag ? 'kasubag' : 'admin'
           })
         }
-      }
-    } catch (e) {
-      console.warn('Lookup kontak admin & kasubag kepegawaian gagal:', e)
-    }
-  } else {
-    const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
-    const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
-    for (const pt of localPetugas) {
-      const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
-      const hpNorm = normalizeWaPhone(peg?.no_wa)
-      if (hpNorm.length >= 9) {
-        const jText = peg?.jabatan || pt.jabatan || 'Admin'
-        const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
-        extraPegawaiContacts.push({
-          nama: pt.nama_pegawai || peg?.nama_pegawai,
-          jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
-          noHp: hpNorm,
-          nip: cleanNip(pt.nip),
-          roleType: isKasubag ? 'kasubag' : 'admin'
-        })
-      }
-    }
-    for (const lp of localPegs) {
-      if (!/kepegawaian/i.test(lp.jabatan || '')) continue
-      const hpNorm = normalizeWaPhone(lp.no_wa)
-      if (hpNorm.length >= 9) {
-        const isKasubag = /kasub|kepala\s*sub/i.test(lp.jabatan || '')
-        extraPegawaiContacts.push({
-          nama: lp.nama_pegawai,
-          jabatan: isKasubag ? 'Kasubag Kepegawaian' : lp.jabatan,
-          noHp: hpNorm,
-          nip: cleanNip(lp.nip),
-          roleType: isKasubag ? 'kasubag' : 'admin'
-        })
       }
     }
   }
 
   const waAdmins = [
-    ...(adminContacts || []).map(a => ({ ...a, roleType: 'admin' })),
+    ...(adminContacts || []).map(a => ({ ...a, roleType: a.roleType || 'admin' })),
     ...extraPegawaiContacts
   ]
 
@@ -4270,11 +4425,56 @@ export async function ubahStatusIzinKeluar(idIzin, payload = {}) {
     fonnteResult = await kirimPesanFonnte(normalizedWa, pesanWa)
   }
 
+  // Kirim juga pemberitahuan ke Penerima Notifikasi Persetujuan Izin Keluar (jika disetujui & dikonfigurasi)
+  const penerimaPersetujuan = []
+  let pesanWaPejabat = ''
+  if (statusBaru === 'Disetujui' && payload.kirimWa !== false) {
+    const ikPersetujuan = await getKontakPenerimaIzinKeluar(updatedRow.kategori || 'Hakim', 'persetujuan')
+    if (ikPersetujuan.contacts.length > 0) {
+      pesanWaPejabat =
+        `✅ *PEMBERITAHUAN IZIN KELUAR DISETUJUI (KlikCuti)*\n` +
+        `_${namaInstansi}_\n\n` +
+        `Assalamu'alaikum Wr. Wb.\n` +
+        `Diberitahukan bahwa permohonan *Izin Keluar Kantor (${updatedRow.kategori || 'ASN'})* berikut telah *DISETUJUI*:\n\n` +
+        `👤 *Pemohon:* ${updatedRow.nama_pegawai}\n` +
+        `🆔 *NIP:* ${updatedRow.nip}\n` +
+        `📅 *Tanggal Izin:* ${formatStrDate(updatedRow.tanggal_izin)}\n` +
+        `⏰ *Waktu:* ${updatedRow.jam_keluar} s/d ${updatedRow.jam_kembali} WIB\n` +
+        `📝 *Keperluan:* ${updatedRow.keperluan}\n` +
+        `✍️ *Pejabat Pemberi Izin:* ${updatedRow.nama_pejabat || '-'}\n` +
+        `💬 *Catatan:* ${catatan || '-'}\n\n` +
+        `Pemberitahuan ini dikirim otomatis kepada penerima notifikasi Izin Keluar Kantor. Terima kasih.`
+
+      for (const pj of ikPersetujuan.contacts) {
+        if (pj.noHp && pj.noHp !== normalizedWa) {
+          const resPj = await kirimPesanFonnte(pj.noHp, pesanWaPejabat)
+          penerimaPersetujuan.push({
+            id: pj.id,
+            nama: pj.nama,
+            jabatan: pj.jabatan,
+            noHp: pj.noHp,
+            fonnteResult: resPj
+          })
+        } else if (pj.noHp && pj.noHp === normalizedWa) {
+          penerimaPersetujuan.push({
+            id: pj.id,
+            nama: pj.nama,
+            jabatan: pj.jabatan,
+            noHp: pj.noHp,
+            fonnteResult
+          })
+        }
+      }
+    }
+  }
+
   return {
     success: true,
     item: formatIzinKeluarRow(updatedRow),
     needsTableSetup,
     pesanWa,
+    pesanWaPejabat,
+    penerimaPersetujuan,
     waUrl: normalizedWa
       ? `https://api.whatsapp.com/send?phone=${normalizedWa}&text=${encodeURIComponent(pesanWa)}`
       : `https://api.whatsapp.com/send?text=${encodeURIComponent(pesanWa)}`,

@@ -825,7 +825,7 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                         ? 'Ketua'
                         : jabatanPejabat
                       : 'Ketua/Wakil Ketua'
-                    return `Ajukan Izin Keluar ${activeKategori} (Notifikasi Otomatis Terkirim ke ${pejabatBtnLabel}, Admin & Kasubag Kepegawaian)`
+                    return `Ajukan Izin Keluar ${activeKategori} (Notifikasi Otomatis ke ${pejabatBtnLabel} & Penerima Izin Keluar)`
                   })()}
                 </span>
               </>
@@ -1027,20 +1027,8 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
                   <MessageCircle className="w-4 h-4 shrink-0 text-emerald-700" />
                   <span>
                     {suksesModal.fonnteSuccess
-                      ? `Notifikasi WA Otomatis Terkirim ke ${
-                          /wakil\s*ketua/i.test(suksesModal.item.jabatanPejabat || '')
-                            ? 'Wakil Ketua'
-                            : /ketua/i.test(suksesModal.item.jabatanPejabat || '')
-                            ? 'Ketua'
-                            : suksesModal.item.jabatanPejabat || 'Pejabat'
-                        }, Admin & Kasubag Kepegawaian`
-                      : `Penerima Notifikasi Otomatis (${
-                          /wakil\s*ketua/i.test(suksesModal.item.jabatanPejabat || '')
-                            ? 'Wakil Ketua'
-                            : /ketua/i.test(suksesModal.item.jabatanPejabat || '')
-                            ? 'Ketua'
-                            : suksesModal.item.jabatanPejabat || 'Pejabat'
-                        }, Admin & Kasubag Kepegawaian)`}
+                      ? `Notifikasi WA Otomatis Terkirim (${suksesModal.fonnteDetails?.length || 1} Penerima)`
+                      : `Daftar Penerima Notifikasi Otomatis (${suksesModal.fonnteDetails?.length || 1} Penerima)`}
                   </span>
                 </div>
 

@@ -279,8 +279,8 @@ export const DEMO_PENERIMA_NOTIFIKASI = [
     jabatan: 'Kasubbag Kepegawaian, Organisasi & Tata Laksana',
     no_hp: '081200000004',
     is_active: true,
-    tipe_notif: 'pengajuan:semua',
-    keterangan: 'Verifikator Pengajuan Cuti (Demo)'
+    tipe_notif: 'pengajuan:semua|ik:keduanya:semua',
+    keterangan: 'Verifikator Pengajuan Cuti & Izin Keluar Kantor (Demo)'
   },
   {
     id: 2,
@@ -289,8 +289,18 @@ export const DEMO_PENERIMA_NOTIFIKASI = [
     jabatan: 'Sekretaris',
     no_hp: '081200000002',
     is_active: true,
-    tipe_notif: 'persetujuan:semua',
-    keterangan: 'Pejabat Penerima Notifikasi Persetujuan (Demo)'
+    tipe_notif: 'persetujuan:semua|ik:persetujuan:asn',
+    keterangan: 'Pejabat Penerima Notifikasi Persetujuan Cuti & Izin Keluar ASN (Demo)'
+  },
+  {
+    id: 3,
+    nip: '198104122007041008',
+    nama: 'Dr. H. Muhammad Yusuf, S.H.I., M.H.',
+    jabatan: 'Wakil Ketua Pengadilan Agama',
+    no_hp: '081200000008',
+    is_active: true,
+    tipe_notif: 'ik:keduanya:hakim',
+    keterangan: 'Penerima Notifikasi Izin Keluar Khusus Hakim (Demo)'
   }
 ]
 

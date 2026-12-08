@@ -180,6 +180,7 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
       await loadData()
 
       const canPrintNow = statusVal === 'Disetujui' && res.item
+      const penerimaTambahan = Array.isArray(res.penerimaPersetujuan) ? res.penerimaPersetujuan : []
       Swal.fire({
         title: `Permohonan ${statusVal}!`,
         html: `<div class="text-xs text-gray-600 space-y-1.5">
@@ -187,8 +188,13 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
           ${
             kirimWaVal
               ? res.fonnteSuccess
-                ? '<p class="text-emerald-700 font-bold">Notifikasi WhatsApp otomatis terkirim via Fonnte.</p>'
-                : `<p class="text-amber-700">Fonnte tidak mengirim otomatis (${res.fonnteReason || 'perangkat belum terhubung'}). Anda dapat mengirim lewat tombol WhatsApp manual.</p>`
+                ? '<p class="text-emerald-700 font-bold">Notifikasi WhatsApp otomatis terkirim ke pemohon via Fonnte.</p>'
+                : `<p class="text-amber-700">Fonnte tidak mengirim otomatis ke pemohon (${res.fonnteReason || 'perangkat belum terhubung'}). Anda dapat mengirim lewat tombol WhatsApp manual.</p>`
+              : ''
+          }
+          ${
+            penerimaTambahan.length > 0
+              ? `<p class="text-teal-700 font-semibold">Pemberitahuan otomatis diproses ke ${penerimaTambahan.length} penerima notifikasi Izin Keluar terdaftar.</p>`
               : ''
           }
         </div>`,

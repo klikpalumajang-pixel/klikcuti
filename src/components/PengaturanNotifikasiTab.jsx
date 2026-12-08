@@ -30,7 +30,8 @@ import {
   KeyRound,
   Eye,
   EyeOff,
-  Lock
+  Lock,
+  DoorOpen
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
@@ -54,8 +55,8 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   const [pegawaiList, setPegawaiList] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState('all') // 'all', 'active', 'inactive', 'semua_tipe', 'pns', 'pppk'
-  const [activeMenu, setActiveMenu] = useState('all') // 'all', 'pengajuan', 'persetujuan'
+  const [filterStatus, setFilterStatus] = useState('all') // 'all', 'active', 'inactive', 'semua_tipe', 'pns', 'pppk', 'hakim', 'asn'
+  const [activeMenu, setActiveMenu] = useState('all') // 'all', 'pengajuan', 'persetujuan', 'izin_keluar'
 
   // State Status Fonnte Gateway
   const [fonnteStatus, setFonnteStatus] = useState({
@@ -77,8 +78,12 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     jabatan: '',
     no_hp: '',
     is_active: true,
+    cuti_enabled: true,
     tahap_notif: 'pengajuan',
-    cakupan_pegawai: 'semua'
+    cakupan_pegawai: 'semua',
+    izin_keluar_enabled: false,
+    izin_keluar_tahap: 'pengajuan',
+    izin_keluar_cakupan: 'semua'
   })
   const [saving, setSaving] = useState(false)
 
@@ -88,6 +93,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   const [testingWa, setTestingWa] = useState(false)
   const [testResult, setTestResult] = useState(null)
   const [previewPersetujuanTarget, setPreviewPersetujuanTarget] = useState('pejabat') // 'pejabat' | 'pemohon'
+  const [previewIzinMode, setPreviewIzinMode] = useState('pengajuan') // 'pengajuan' | 'persetujuan'
   const [previewTime] = useState(() =>
     new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
   )
@@ -250,20 +256,59 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     const total = penerimaList.length
     const active = penerimaList.filter(p => p.is_active !== false).length
     const inactive = total - active
-    const pnsCount = penerimaList.filter(p => (p.cakupan_pegawai || 'semua') === 'pns').length
-    const pppkCount = penerimaList.filter(p => (p.cakupan_pegawai || 'semua') === 'pppk').length
+    const pnsCount = penerimaList.filter(p => p.cuti_enabled !== false && (p.cakupan_pegawai || 'semua') === 'pns').length
+    const pppkCount = penerimaList.filter(p => p.cuti_enabled !== false && (p.cakupan_pegawai || 'semua') === 'pppk').length
     const allCount = penerimaList.filter(p => (p.cakupan_pegawai || 'semua') === 'semua').length
-    const pengajuanCount = penerimaList.filter(p => (p.tahap_notif || 'pengajuan') !== 'persetujuan').length
-    const persetujuanCount = penerimaList.filter(p => ['persetujuan', 'keduanya'].includes(p.tahap_notif)).length
-    return { total, active, inactive, pnsCount, pppkCount, allCount, pengajuanCount, persetujuanCount }
+    const pengajuanCount = penerimaList.filter(
+      p => p.cuti_enabled !== false && (p.tahap_notif || 'pengajuan') !== 'persetujuan'
+    ).length
+    const persetujuanCount = penerimaList.filter(
+      p => p.cuti_enabled !== false && ['persetujuan', 'keduanya'].includes(p.tahap_notif)
+    ).length
+    const izinKeluarCount = penerimaList.filter(p => Boolean(p.izin_keluar_enabled)).length
+    const izinKeluarActiveCount = penerimaList.filter(
+      p => Boolean(p.izin_keluar_enabled) && p.is_active !== false
+    ).length
+    const hakimCount = penerimaList.filter(
+      p => Boolean(p.izin_keluar_enabled) && (p.izin_keluar_cakupan || 'semua') === 'hakim'
+    ).length
+    const asnCount = penerimaList.filter(
+      p => Boolean(p.izin_keluar_enabled) && (p.izin_keluar_cakupan || 'semua') === 'asn'
+    ).length
+    return {
+      total,
+      active,
+      inactive,
+      pnsCount,
+      pppkCount,
+      allCount,
+      pengajuanCount,
+      persetujuanCount,
+      izinKeluarCount,
+      izinKeluarActiveCount,
+      hakimCount,
+      asnCount
+    }
   }, [penerimaList])
+
+  const handleSelectMenu = (menuKey) => {
+    setActiveMenu(menuKey)
+    if (menuKey === 'izin_keluar' && ['pns', 'pppk', 'semua_tipe'].includes(filterStatus)) {
+      setFilterStatus('all')
+    } else if (menuKey !== 'izin_keluar' && menuKey !== 'all' && ['hakim', 'asn'].includes(filterStatus)) {
+      setFilterStatus('all')
+    }
+  }
 
   // Data Terfilter
   const filteredData = useMemo(() => {
     return penerimaList.filter(item => {
+      const cutiOn = item.cuti_enabled !== false
+      const ikOn = Boolean(item.izin_keluar_enabled)
       const tahap = item.tahap_notif || 'pengajuan'
-      if (activeMenu === 'pengajuan' && tahap === 'persetujuan') return false
-      if (activeMenu === 'persetujuan' && !['persetujuan', 'keduanya'].includes(tahap)) return false
+      if (activeMenu === 'pengajuan' && (!cutiOn || tahap === 'persetujuan')) return false
+      if (activeMenu === 'persetujuan' && (!cutiOn || !['persetujuan', 'keduanya'].includes(tahap))) return false
+      if (activeMenu === 'izin_keluar' && !ikOn) return false
 
       const q = search.toLowerCase()
       const matchSearch =
@@ -275,12 +320,15 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
       if (!matchSearch) return false
 
       const cakupan = item.cakupan_pegawai || 'semua'
+      const ikCakupan = item.izin_keluar_cakupan || 'semua'
       if (filterStatus === 'all') return true
       if (filterStatus === 'active') return item.is_active !== false
       if (filterStatus === 'inactive') return item.is_active === false
-      if (filterStatus === 'pns') return cakupan === 'pns'
-      if (filterStatus === 'pppk') return cakupan === 'pppk'
-      if (filterStatus === 'semua_tipe') return cakupan === 'semua'
+      if (filterStatus === 'pns') return cutiOn && cakupan === 'pns'
+      if (filterStatus === 'pppk') return cutiOn && cakupan === 'pppk'
+      if (filterStatus === 'semua_tipe') return cutiOn && cakupan === 'semua'
+      if (filterStatus === 'hakim') return ikOn && ikCakupan === 'hakim'
+      if (filterStatus === 'asn') return ikOn && ikCakupan === 'asn'
 
       return true
     })
@@ -290,6 +338,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
   const handleOpenAdd = (defaultTahap = null) => {
     setEditingId(null)
     setModalMode('pilih')
+    const isIkMode = activeMenu === 'izin_keluar' && !defaultTahap
     const initialTahap = defaultTahap || (activeMenu === 'persetujuan' ? 'persetujuan' : 'pengajuan')
     setFormData({
       nip: '',
@@ -297,8 +346,12 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
       jabatan: '',
       no_hp: '',
       is_active: true,
+      cuti_enabled: !isIkMode,
       tahap_notif: initialTahap,
-      cakupan_pegawai: 'semua'
+      cakupan_pegawai: 'semua',
+      izin_keluar_enabled: isIkMode,
+      izin_keluar_tahap: 'pengajuan',
+      izin_keluar_cakupan: 'semua'
     })
     setIsModalOpen(true)
   }
@@ -313,8 +366,12 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
       jabatan: item.jabatan || '',
       no_hp: item.no_hp || '',
       is_active: item.is_active !== false,
+      cuti_enabled: item.cuti_enabled !== false,
       tahap_notif: item.tahap_notif || 'pengajuan',
-      cakupan_pegawai: item.cakupan_pegawai || 'semua'
+      cakupan_pegawai: item.cakupan_pegawai || 'semua',
+      izin_keluar_enabled: Boolean(item.izin_keluar_enabled),
+      izin_keluar_tahap: item.izin_keluar_tahap || 'pengajuan',
+      izin_keluar_cakupan: item.izin_keluar_cakupan || 'semua'
     })
     setIsModalOpen(true)
   }
@@ -356,6 +413,13 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
     }
     if (!formData.no_hp.trim()) {
       return Swal.fire('Perhatian', 'Nomor WhatsApp aktif wajib diisi!', 'warning')
+    }
+    if (!formData.cuti_enabled && !formData.izin_keluar_enabled) {
+      return Swal.fire(
+        'Perhatian',
+        'Pilih minimal satu layanan notifikasi (Notifikasi Cuti dan/atau Notifikasi Izin Keluar Kantor)!',
+        'warning'
+      )
     }
 
     setSaving(true)
@@ -504,12 +568,12 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
             </div>
 
             <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white">
-              Pengaturan Penerima Notifikasi Cuti
+              Pengaturan Penerima Notifikasi Cuti &amp; Izin Keluar
             </h1>
 
             <p className="text-xs sm:text-sm text-green-100 max-w-2xl leading-relaxed">
-              Atur pejabat dan pengelola kepegawaian yang menerima notifikasi WhatsApp otomatis baik saat{' '}
-              <strong>pengajuan cuti baru</strong> maupun saat <strong>keputusan cuti disetujui</strong>.
+              Atur pejabat, pengelola kepegawaian, atau petugas terkait yang menerima notifikasi WhatsApp otomatis saat{' '}
+              <strong>pengajuan &amp; persetujuan cuti</strong> maupun <strong>Izin Keluar Kantor</strong>.
             </p>
           </div>
 
@@ -521,7 +585,11 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
             >
               <Plus className="w-4 h-4" />
               <span>
-                {activeMenu === 'persetujuan' ? 'Tambah Pejabat Persetujuan' : 'Tambah Penerima'}
+                {activeMenu === 'persetujuan'
+                  ? 'Tambah Pejabat Persetujuan'
+                  : activeMenu === 'izin_keluar'
+                  ? 'Tambah Penerima Izin Keluar'
+                  : 'Tambah Penerima'}
               </span>
             </button>
 
@@ -676,47 +744,111 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
         </div>
       </div>
 
-      {/* MENU KATEGORI PENERIMA NOTIFIKASI (PENGAJUAN VS PERSETUJUAN CUTI) */}
-      <div className="bg-white p-2 sm:p-2.5 rounded-2xl shadow-xs border border-gray-200 flex flex-col sm:flex-row gap-2">
+      {/* MENU KATEGORI PENERIMA NOTIFIKASI (CUTI & IZIN KELUAR KANTOR) */}
+      <div className="bg-white p-2 sm:p-2.5 rounded-2xl shadow-xs border border-gray-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         <button
           type="button"
-          onClick={() => setActiveMenu('all')}
-          className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+          onClick={() => handleSelectMenu('all')}
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
             activeMenu === 'all'
               ? 'bg-[#1A3B2B] text-white shadow-sm'
               : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
           }`}
         >
-          <BellRing className="w-4 h-4" />
+          <BellRing className="w-4 h-4 shrink-0" />
           <span>Semua Penerima ({stats.total})</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveMenu('pengajuan')}
-          className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+          onClick={() => handleSelectMenu('pengajuan')}
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
             activeMenu === 'pengajuan'
               ? 'bg-[#B55A30] text-white shadow-sm'
               : 'bg-orange-50/60 text-orange-900 hover:bg-orange-100 border border-orange-200/70'
           }`}
         >
-          <Send className="w-3.5 h-3.5" />
-          <span>Notifikasi Pengajuan Cuti ({stats.pengajuanCount})</span>
+          <Send className="w-3.5 h-3.5 shrink-0" />
+          <span>Pengajuan Cuti ({stats.pengajuanCount})</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveMenu('persetujuan')}
-          className={`flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+          onClick={() => handleSelectMenu('persetujuan')}
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
             activeMenu === 'persetujuan'
               ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100 border border-emerald-200/70'
           }`}
         >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Pejabat Penerima Persetujuan Cuti ({stats.persetujuanCount})</span>
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span>Persetujuan Cuti ({stats.persetujuanCount})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSelectMenu('izin_keluar')}
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeMenu === 'izin_keluar'
+              ? 'bg-teal-700 text-white shadow-sm'
+              : 'bg-teal-50/70 text-teal-900 hover:bg-teal-100 border border-teal-200/70'
+          }`}
+        >
+          <DoorOpen className="w-4 h-4 shrink-0" />
+          <span>Izin Keluar Kantor ({stats.izinKeluarCount})</span>
         </button>
       </div>
+
+      {/* BANNER KHUSUS INFORMASI PENERIMA NOTIFIKASI IZIN KELUAR KANTOR */}
+      {activeMenu === 'izin_keluar' && (
+        <div
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            stats.izinKeluarCount > 0
+              ? 'bg-teal-50/70 border-teal-200 text-teal-950'
+              : 'bg-amber-50 border-amber-200 text-amber-950'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                stats.izinKeluarCount > 0 ? 'bg-teal-700 text-white' : 'bg-amber-600 text-white'
+              }`}
+            >
+              <DoorOpen className="w-4 h-4" />
+            </div>
+            <div className="text-xs space-y-1">
+              <div className="font-extrabold">
+                Siapa Saja yang Menerima Notifikasi Izin Keluar Kantor?
+              </div>
+              {stats.izinKeluarCount > 0 ? (
+                <p className="text-[11px] leading-relaxed text-teal-900">
+                  Saat <strong>pengajuan baru</strong> masuk, WhatsApp dikirim otomatis ke{' '}
+                  <strong>Pejabat Pemberi Izin yang dipilih pemohon</strong> (Ketua / Wakil Ketua / Atasan Langsung)
+                  ditambah <strong>{stats.izinKeluarActiveCount} penerima aktif</strong> di daftar ini sesuai tahap &amp;
+                  cakupan (<strong>Hakim</strong> / <strong>ASN</strong>). Saat <strong>disetujui</strong>, pemohon dan
+                  penerima tahap <em>Persetujuan</em> ikut menerima pemberitahuan.
+                </p>
+              ) : (
+                <p className="text-[11px] leading-relaxed text-amber-900">
+                  Belum ada daftar penerima khusus <strong>Izin Keluar Kantor</strong> yang diatur. Saat ini sistem
+                  memakai mode otomatis bawaan (Pejabat Pemberi Izin yang dipilih + Penerima Pengajuan Cuti aktif +
+                  Petugas/Kepegawaian). Klik <strong>Tambah Penerima Izin Keluar</strong> atau edit penerima yang ada
+                  untuk menentukan daftar resminya secara spesifik.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleOpenAdd()}
+            className="shrink-0 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shadow-xs self-start sm:self-center"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Tambah Penerima</span>
+          </button>
+        </div>
+      )}
 
       {/* 3. TOOLBAR FILTER & PENCARIAN */}
       <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-gray-200 space-y-4">
@@ -761,29 +893,61 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
               <span>Nonaktif ({stats.inactive})</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setFilterStatus('pns')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                filterStatus === 'pns'
-                  ? 'bg-blue-700 text-white shadow-xs'
-                  : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
-              }`}
-            >
-              <span>Khusus PNS ({stats.pnsCount})</span>
-            </button>
+            {activeMenu !== 'izin_keluar' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('pns')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    filterStatus === 'pns'
+                      ? 'bg-blue-700 text-white shadow-xs'
+                      : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
+                  }`}
+                >
+                  <span>Khusus PNS ({stats.pnsCount})</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setFilterStatus('pppk')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                filterStatus === 'pppk'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
-              }`}
-            >
-              <span>Khusus PPPK ({stats.pppkCount})</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('pppk')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    filterStatus === 'pppk'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                  }`}
+                >
+                  <span>Khusus PPPK ({stats.pppkCount})</span>
+                </button>
+              </>
+            )}
+
+            {(activeMenu === 'izin_keluar' || activeMenu === 'all') && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('hakim')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    filterStatus === 'hakim'
+                      ? 'bg-teal-700 text-white shadow-xs'
+                      : 'bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200'
+                  }`}
+                >
+                  <span>Khusus Hakim ({stats.hakimCount})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('asn')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    filterStatus === 'asn'
+                      ? 'bg-cyan-700 text-white shadow-xs'
+                      : 'bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200'
+                  }`}
+                >
+                  <span>Khusus ASN ({stats.asnCount})</span>
+                </button>
+              </>
+            )}
           </div>
 
           {/* Search Box */}
@@ -810,6 +974,8 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 ? `Daftar Pejabat Penerima Persetujuan Cuti (${filteredData.length} Orang)`
                 : activeMenu === 'pengajuan'
                 ? `Daftar Penerima Notifikasi Pengajuan Cuti (${filteredData.length} Orang)`
+                : activeMenu === 'izin_keluar'
+                ? `Daftar Penerima Notifikasi Izin Keluar Kantor (${filteredData.length} Orang)`
                 : `Daftar Penerima Notifikasi WhatsApp (${filteredData.length} Orang)`}
             </h3>
           </div>
@@ -818,7 +984,9 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
               ? 'Diberitahu otomatis saat permohonan cuti disetujui'
               : activeMenu === 'pengajuan'
               ? 'Diberitahu otomatis saat ada pengajuan cuti baru'
-              : 'Notifikasi otomatis untuk Pengajuan & Keputusan Disetujui'}
+              : activeMenu === 'izin_keluar'
+              ? 'Diberitahu otomatis untuk permohonan & keputusan Izin Keluar Kantor'
+              : 'Notifikasi otomatis untuk Cuti & Izin Keluar Kantor'}
           </span>
         </div>
 
@@ -917,41 +1085,76 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                       </td>
 
                       {/* Jenis & Cakupan Notifikasi */}
-                      <td className="py-3 px-3 text-center space-y-1">
-                        <div>
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
-                              item.tahap_notif === 'persetujuan'
-                                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                                : item.tahap_notif === 'keduanya'
-                                ? 'bg-purple-100 text-purple-900 border-purple-300'
-                                : 'bg-orange-100 text-orange-900 border-orange-300'
-                            }`}
-                          >
-                            {item.tahap_notif === 'persetujuan'
-                              ? 'Persetujuan Cuti'
-                              : item.tahap_notif === 'keduanya'
-                              ? 'Pengajuan & Persetujuan'
-                              : 'Pengajuan Cuti'}
-                          </span>
-                        </div>
-                        <div>
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
-                              (item.cakupan_pegawai || 'semua') === 'pns'
-                                ? 'bg-blue-50 text-blue-800 border-blue-200'
-                                : (item.cakupan_pegawai || 'semua') === 'pppk'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-gray-50 text-gray-700 border-gray-200'
-                            }`}
-                          >
-                            {(item.cakupan_pegawai || 'semua') === 'pns'
-                              ? 'Khusus PNS'
-                              : (item.cakupan_pegawai || 'semua') === 'pppk'
-                              ? 'Khusus PPPK'
-                              : 'Semua (PNS & PPPK)'}
-                          </span>
-                        </div>
+                      <td className="py-3 px-3 text-center space-y-1.5">
+                        {item.cuti_enabled !== false && (
+                          <div className="space-y-1">
+                            <div>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                                  item.tahap_notif === 'persetujuan'
+                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                                    : item.tahap_notif === 'keduanya'
+                                    ? 'bg-purple-100 text-purple-900 border-purple-300'
+                                    : 'bg-orange-100 text-orange-900 border-orange-300'
+                                }`}
+                              >
+                                {item.tahap_notif === 'persetujuan'
+                                  ? 'Persetujuan Cuti'
+                                  : item.tahap_notif === 'keduanya'
+                                  ? 'Cuti: Pengajuan & Persetujuan'
+                                  : 'Pengajuan Cuti'}
+                              </span>
+                            </div>
+                            <div>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
+                                  (item.cakupan_pegawai || 'semua') === 'pns'
+                                    ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                    : (item.cakupan_pegawai || 'semua') === 'pppk'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-gray-50 text-gray-700 border-gray-200'
+                                }`}
+                              >
+                                {(item.cakupan_pegawai || 'semua') === 'pns'
+                                  ? 'Khusus PNS'
+                                  : (item.cakupan_pegawai || 'semua') === 'pppk'
+                                  ? 'Khusus PPPK'
+                                  : 'Semua (PNS & PPPK)'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {item.izin_keluar_enabled && (
+                          <div className="space-y-1 pt-0.5">
+                            <div>
+                              <span className="inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border bg-teal-100 text-teal-900 border-teal-300">
+                                {item.izin_keluar_tahap === 'persetujuan'
+                                  ? 'Izin Keluar: Persetujuan'
+                                  : item.izin_keluar_tahap === 'keduanya'
+                                  ? 'Izin Keluar: Pengajuan & Persetujuan'
+                                  : 'Izin Keluar: Pengajuan'}
+                              </span>
+                            </div>
+                            <div>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
+                                  (item.izin_keluar_cakupan || 'semua') === 'hakim'
+                                    ? 'bg-teal-50 text-teal-800 border-teal-200'
+                                    : (item.izin_keluar_cakupan || 'semua') === 'asn'
+                                    ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
+                                    : 'bg-gray-50 text-gray-700 border-gray-200'
+                                }`}
+                              >
+                                {(item.izin_keluar_cakupan || 'semua') === 'hakim'
+                                  ? 'Khusus Hakim'
+                                  : (item.izin_keluar_cakupan || 'semua') === 'asn'
+                                  ? 'Khusus ASN'
+                                  : 'Hakim & ASN'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </td>
 
                       {/* Switch Status Aktif */}
@@ -1167,6 +1370,104 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
           </div>
         </div>
 
+        {/* Pratinjau WhatsApp Bubble 3: Notifikasi Izin Keluar Kantor */}
+        <div className="bg-[#EFEAE2] rounded-3xl p-5 border border-teal-200/80 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between border-b border-black/10 pb-2.5 gap-2">
+            <div className="flex items-center gap-2">
+              <DoorOpen className="w-4 h-4 text-teal-800" />
+              <span className="text-xs font-black text-gray-800">
+                Pratinjau Notifikasi Izin Keluar Kantor
+              </span>
+            </div>
+            <div className="inline-flex rounded-full bg-white/80 p-0.5 border border-black/10 text-[10px] font-bold">
+              <button
+                type="button"
+                onClick={() => setPreviewIzinMode('pengajuan')}
+                className={`px-2.5 py-0.5 rounded-full transition cursor-pointer ${
+                  previewIzinMode === 'pengajuan'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Pengajuan Masuk
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewIzinMode('persetujuan')}
+                className={`px-2.5 py-0.5 rounded-full transition cursor-pointer ${
+                  previewIzinMode === 'persetujuan'
+                    ? 'bg-emerald-700 text-white shadow-2xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                Keputusan Disetujui
+              </button>
+            </div>
+          </div>
+
+          {previewIzinMode === 'pengajuan' ? (
+            <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-teal-200/60 relative">
+              <div className="font-bold text-teal-950 flex items-center gap-1">
+                <span>🔔</span>
+                <span>*NOTIFIKASI PENGAJUAN IZIN KELUAR HAKIM (KlikCuti)*</span>
+              </div>
+              <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
+
+              <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
+                <p>Assalamu&apos;alaikum Wr. Wb.</p>
+                <p>
+                  Diberitahukan terdapat permohonan <strong>*Izin Keluar Kantor (Hakim)*</strong> baru:
+                </p>
+                <div className="bg-teal-50/50 p-2.5 rounded-xl border border-teal-100 font-mono text-[11px] space-y-0.5 text-gray-800">
+                  <div>👤 <strong>*Pemohon:*</strong> Drs. H. Ridwan Hakim, M.H.</div>
+                  <div>🆔 <strong>*NIP:*</strong> 197906122005021007</div>
+                  <div>📅 <strong>*Tanggal:*</strong> 20-11-2026</div>
+                  <div>⏰ <strong>*Waktu:*</strong> 10:00 s/d 12:00 WIB</div>
+                  <div>📝 <strong>*Untuk Keperluan:*</strong> Keperluan mendadak keluarga</div>
+                  <div>✍️ <strong>*Pejabat Pemberi Izin:*</strong> Ketua Pengadilan Agama</div>
+                </div>
+                <p className="text-[11px] text-gray-600 pt-1">
+                  Mohon berkenan untuk melakukan verifikasi &amp; persetujuan pada Panel Admin aplikasi KlikCuti. Terima kasih.
+                </p>
+              </div>
+
+              <div className="text-right text-[9px] text-gray-400 pt-1">
+                {previewTime} ✓✓
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl p-4 shadow-xs text-xs space-y-2 font-sans border border-emerald-200/60 relative">
+              <div className="font-bold text-emerald-950 flex items-center gap-1">
+                <span>✅</span>
+                <span>*PEMBERITAHUAN IZIN KELUAR DISETUJUI (KlikCuti)*</span>
+              </div>
+              <div className="text-[11px] text-gray-500 italic">_{namaInstansi}_</div>
+
+              <div className="pt-1 text-gray-700 leading-relaxed space-y-1">
+                <p>Assalamu&apos;alaikum Wr. Wb.</p>
+                <p>
+                  Diberitahukan bahwa permohonan <strong>*Izin Keluar Kantor (Hakim)*</strong> berikut telah <strong>*DISETUJUI*</strong>:
+                </p>
+                <div className="bg-emerald-50/50 p-2.5 rounded-xl border border-emerald-100 font-mono text-[11px] space-y-0.5 text-gray-800">
+                  <div>👤 <strong>*Pemohon:*</strong> Drs. H. Ridwan Hakim, M.H.</div>
+                  <div>🆔 <strong>*NIP:*</strong> 197906122005021007</div>
+                  <div>📅 <strong>*Tanggal Izin:*</strong> 20-11-2026</div>
+                  <div>⏰ <strong>*Waktu:*</strong> 10:00 s/d 12:00 WIB</div>
+                  <div>📝 <strong>*Keperluan:*</strong> Keperluan mendadak keluarga</div>
+                  <div>✍️ <strong>*Pejabat Pemberi Izin:*</strong> Ketua Pengadilan Agama</div>
+                </div>
+                <p className="text-[11px] text-gray-600 pt-1">
+                  Pemberitahuan ini dikirim otomatis kepada penerima notifikasi Izin Keluar Kantor. Terima kasih.
+                </p>
+              </div>
+
+              <div className="text-right text-[9px] text-gray-400 pt-1">
+                {previewTime} ✓✓
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Alur Kerja Pengiriman Notifikasi */}
         <div className="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
@@ -1198,7 +1499,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 1
               </div>
               <div>
-                <strong className="text-gray-800">Pengajuan &amp; Keputusan Cuti:</strong> Notifikasi otomatis dipicu saat pegawai mengajukan cuti maupun saat admin menyimpan keputusan <strong>Disetujui</strong>.
+                <strong className="text-gray-800">Pengajuan &amp; Keputusan Cuti / Izin Keluar:</strong> Notifikasi otomatis dipicu saat pegawai mengajukan cuti atau izin keluar kantor maupun saat admin menyimpannya sebagai <strong>Disetujui</strong>.
               </div>
             </div>
 
@@ -1207,7 +1508,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 2
               </div>
               <div>
-                <strong className="text-gray-800">Penyaringan Penerima Aktif:</strong> Sistem memfilter penerima berstatus <strong>Aktif</strong> sesuai tahap (Pengajuan / Persetujuan) dan jenis kepegawaian (PNS / PPPK).
+                <strong className="text-gray-800">Penyaringan Penerima Aktif:</strong> Sistem memfilter penerima berstatus <strong>Aktif</strong> sesuai layanan (Cuti / Izin Keluar Kantor), tahap (Pengajuan / Persetujuan), dan cakupannya (PNS/PPPK atau Hakim/ASN).
               </div>
             </div>
 
@@ -1373,36 +1674,141 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 </span>
               </div>
 
-              {/* Tahap / Jenis Notifikasi */}
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">
-                  Jenis Pemberitahuan yang Diterima *
+              {/* Pengaturan Layanan Notifikasi: Cuti & Izin Keluar Kantor */}
+              <div className="space-y-3 pt-1">
+                <label className="block font-bold text-gray-700">
+                  Layanan &amp; Jenis Pemberitahuan yang Diterima *
                 </label>
-                <select
-                  value={formData.tahap_notif}
-                  onChange={(e) => setFormData({ ...formData, tahap_notif: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
-                >
-                  <option value="pengajuan">📋 Pengajuan Cuti Baru</option>
-                  <option value="persetujuan">✅ Keputusan Cuti Disetujui (Pejabat Persetujuan)</option>
-                  <option value="keduanya">🔔 Keduanya (Pengajuan Baru & Keputusan Disetujui)</option>
-                </select>
-              </div>
 
-              {/* Cakupan Pegawai */}
-              <div>
-                <label className="block font-bold text-gray-700 mb-1">
-                  Cakupan Pegawai *
-                </label>
-                <select
-                  value={formData.cakupan_pegawai}
-                  onChange={(e) => setFormData({ ...formData, cakupan_pegawai: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
+                {/* Kartu 1: Notifikasi Cuti */}
+                <div
+                  className={`p-3 rounded-2xl border transition space-y-2.5 ${
+                    formData.cuti_enabled
+                      ? 'bg-orange-50/40 border-orange-300'
+                      : 'bg-gray-50 border-gray-200 opacity-80'
+                  }`}
                 >
-                  <option value="semua">Semua Pegawai (PNS & PPPK)</option>
-                  <option value="pns">Khusus Pegawai PNS Saja</option>
-                  <option value="pppk">Khusus Pegawai PPPK Saja</option>
-                </select>
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <Send className="w-4 h-4 text-[#B55A30]" />
+                      <div>
+                        <div className="font-extrabold text-gray-800 text-xs">Notifikasi Cuti Pegawai</div>
+                        <div className="text-[10px] text-gray-500">
+                          Pengajuan cuti baru dan/atau pemberitahuan saat cuti disetujui
+                        </div>
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.cuti_enabled)}
+                      onChange={(e) => setFormData({ ...formData, cuti_enabled: e.target.checked })}
+                      className="w-4 h-4 rounded text-[#B55A30] focus:ring-[#B55A30] cursor-pointer"
+                    />
+                  </label>
+
+                  {formData.cuti_enabled && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-orange-200/70">
+                      <div>
+                        <label className="block font-bold text-[10px] text-gray-600 mb-1">
+                          Tahap Notif Cuti
+                        </label>
+                        <select
+                          value={formData.tahap_notif}
+                          onChange={(e) => setFormData({ ...formData, tahap_notif: e.target.value })}
+                          className="w-full p-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
+                        >
+                          <option value="pengajuan">📋 Pengajuan Cuti Baru</option>
+                          <option value="persetujuan">✅ Keputusan Disetujui</option>
+                          <option value="keduanya">🔔 Keduanya</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[10px] text-gray-600 mb-1">
+                          Cakupan Pegawai Cuti
+                        </label>
+                        <select
+                          value={formData.cakupan_pegawai}
+                          onChange={(e) => setFormData({ ...formData, cakupan_pegawai: e.target.value })}
+                          className="w-full p-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#B55A30] bg-white text-xs font-bold"
+                        >
+                          <option value="semua">Semua (PNS &amp; PPPK)</option>
+                          <option value="pns">Khusus PNS</option>
+                          <option value="pppk">Khusus PPPK</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Kartu 2: Notifikasi Izin Keluar Kantor */}
+                <div
+                  className={`p-3 rounded-2xl border transition space-y-2.5 ${
+                    formData.izin_keluar_enabled
+                      ? 'bg-teal-50/50 border-teal-300'
+                      : 'bg-gray-50 border-gray-200 opacity-85'
+                  }`}
+                >
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <DoorOpen className="w-4 h-4 text-teal-700" />
+                      <div>
+                        <div className="font-extrabold text-gray-800 text-xs">
+                          Notifikasi Izin Keluar Kantor
+                        </div>
+                        <div className="text-[10px] text-gray-500">
+                          Pengajuan &amp; persetujuan Izin Keluar Kantor (Hakim / ASN)
+                        </div>
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.izin_keluar_enabled)}
+                      onChange={(e) =>
+                        setFormData({ ...formData, izin_keluar_enabled: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded text-teal-700 focus:ring-teal-700 cursor-pointer"
+                    />
+                  </label>
+
+                  {formData.izin_keluar_enabled && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-teal-200/70">
+                      <div>
+                        <label className="block font-bold text-[10px] text-gray-600 mb-1">
+                          Tahap Notif Izin Keluar
+                        </label>
+                        <select
+                          value={formData.izin_keluar_tahap}
+                          onChange={(e) =>
+                            setFormData({ ...formData, izin_keluar_tahap: e.target.value })
+                          }
+                          className="w-full p-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-teal-700 bg-white text-xs font-bold"
+                        >
+                          <option value="pengajuan">🚪 Pengajuan Izin Keluar Baru</option>
+                          <option value="persetujuan">✅ Saat Izin Disetujui</option>
+                          <option value="keduanya">🔔 Keduanya (Pengajuan &amp; Disetujui)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[10px] text-gray-600 mb-1">
+                          Cakupan Pemohon Izin Keluar
+                        </label>
+                        <select
+                          value={formData.izin_keluar_cakupan}
+                          onChange={(e) =>
+                            setFormData({ ...formData, izin_keluar_cakupan: e.target.value })
+                          }
+                          className="w-full p-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-teal-700 bg-white text-xs font-bold"
+                        >
+                          <option value="semua">Semua (Hakim &amp; ASN)</option>
+                          <option value="hakim">Khusus Hakim Saja</option>
+                          <option value="asn">Khusus ASN Saja</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Checkbox Status Aktif */}
@@ -1410,7 +1816,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                 <div>
                   <div className="font-bold text-gray-800 text-xs">Aktifkan Notifikasi WhatsApp</div>
                   <div className="text-[10px] text-gray-500">
-                    Kirimkan notifikasi pesan WA otomatis saat permohonan cuti baru masuk
+                    Kirimkan pesan WA otomatis sesuai layanan yang dicentang di atas
                   </div>
                 </div>
                 <input
@@ -1574,7 +1980,7 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
                       `_${namaInstansi}_\n\n` +
                       `Halo *${testTarget.nama}*,\n` +
                       `Ini adalah pesan uji coba dari sistem *KlikCuti ${namaInstansi}*.\n` +
-                      `Nomor Anda terdaftar sebagai *Penerima Notifikasi Cuti*.\n\n` +
+                      `Nomor Anda terdaftar sebagai *Penerima Notifikasi Cuti & Izin Keluar Kantor*.\n\n` +
                       `📅 Waktu: ${new Date().toLocaleString('id-ID')}`
                     )}`}
                     target="_blank"
