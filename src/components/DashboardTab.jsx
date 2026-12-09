@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { getNamaSingkatInstansi } from '../lib/utils'
 
-export default function DashboardTab({ user, kuota, onNavigate, appSettings }) {
+export default function DashboardTab({ user, kuota, onNavigate, appSettings, isDemo = false }) {
   const isAdmin = user?.role === 'admin'
   const namaInstansi = appSettings?.namaInstansi || 'Pengadilan Agama'
   const shortInstansi = getNamaSingkatInstansi(namaInstansi)
@@ -66,7 +66,7 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings }) {
             <div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#1A3B2B] text-xs font-black uppercase tracking-wider border border-emerald-200">
                 <Sparkles className="w-3.5 h-3.5 text-[#B55A30]" />
-                Selamat Datang di Portal KlikCuti
+                {isDemo ? 'Selamat Datang di KlikCuti Versi Demo' : 'Selamat Datang di Portal KlikCuti'}
               </span>
               <h2 className="text-lg md:text-xl font-extrabold text-gray-800 mt-2 flex flex-wrap items-center gap-2">
                 <span>Halo, {user?.nama || `Aparatur ${shortInstansi}`} 👋</span>

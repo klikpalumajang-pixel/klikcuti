@@ -26,7 +26,8 @@ import {
   Briefcase,
   ChevronDown,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  RotateCcw
 } from 'lucide-react'
 
 export default function Sidebar({
@@ -37,7 +38,9 @@ export default function Sidebar({
   onClose,
   activeCrudSheet,
   onSelectCrudSheet,
-  onLogout
+  onLogout,
+  isDemo = false,
+  onResetDemo
 }) {
   const isAdmin = user?.role === 'admin'
   const isIzinKeluarActive = activeTab === 'izin-keluar-hakim' || activeTab === 'izin-keluar-asn'
@@ -92,7 +95,9 @@ export default function Sidebar({
                 e.target.src = '/logo-klikcuti.png'
               }}
             />
-            <span className="font-extrabold text-white text-base">KlikCuti</span>
+            <span className="font-extrabold text-white text-base">
+              {isDemo ? 'KlikCuti Demo' : 'KlikCuti'}
+            </span>
           </div>
           <button
             type="button"
@@ -105,6 +110,33 @@ export default function Sidebar({
 
         {/* List Menu */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-6">
+          {isDemo && (
+            <div className="rounded-xl bg-[#0d1e16] border border-amber-300/30 px-3 py-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-200">
+                  <Sparkles className="w-3 h-3 text-amber-300" />
+                  Versi Demo Aktif
+                </span>
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-200 border border-emerald-700/60">
+                  Simulasi
+                </span>
+              </div>
+              <p className="text-[10px] text-emerald-100/80 leading-snug">
+                Semua menu berjalan offline dengan data contoh fiktif.
+              </p>
+              {onResetDemo && (
+                <button
+                  type="button"
+                  onClick={onResetDemo}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#B55A30] hover:bg-[#c56639] text-white text-[10px] font-bold transition cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset Data Demo</span>
+                </button>
+              )}
+            </div>
+          )}
+
           {/* MENU UTAMA */}
           <div>
             <div className="text-[10px] font-extrabold uppercase tracking-widest text-[#8ea58c] px-3 mb-2">

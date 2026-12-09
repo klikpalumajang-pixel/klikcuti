@@ -274,6 +274,8 @@ export default function App() {
           activeCrudSheet={activeCrudSheet}
           onSelectCrudSheet={setActiveCrudSheet}
           onLogout={handleLogout}
+          isDemo={demoActive}
+          onResetDemo={handleResetDemo}
         />
 
         {/* Konten Utama */}
@@ -286,6 +288,7 @@ export default function App() {
                 onNavigate={handleSelectTab}
                 appSettings={appSettings}
                 onUpdateAppSettings={handleUpdateAppSettings}
+                isDemo={demoActive}
               />
             )}
 

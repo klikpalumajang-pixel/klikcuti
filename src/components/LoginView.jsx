@@ -9,7 +9,8 @@ import {
   AlertCircle,
   ArrowRight,
   Sparkles,
-  UserCheck
+  UserCheck,
+  Info
 } from 'lucide-react'
 import { loginUser } from '../services/api'
 import { isDemoMode } from '../lib/supabase'
@@ -90,7 +91,7 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
           </div>
 
           <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider drop-shadow-xs leading-tight">
-            KLIKCUTI
+            {demoActive ? 'KLIKCUTI VERSI DEMO' : 'KLIKCUTI'}
           </h1>
           <p className="text-[10px] sm:text-[11px] font-extrabold text-orange-100 uppercase tracking-wider mt-0.5 leading-snug">
             KANAL LAYANAN INFORMASI KEPEGAWAIAN UNTUK CUTI
@@ -98,7 +99,7 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
           {demoActive && (
             <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A3B2B] text-amber-200 border border-amber-300/40 text-[10px] font-black tracking-wider uppercase shadow-xs">
               <Sparkles className="w-3 h-3 text-amber-300" />
-              <span>Versi Demo Interaktif</span>
+              <span>Simulasi Interaktif • Data Fiktif</span>
             </div>
           )}
         </div>
@@ -106,7 +107,15 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
         {/* ============================================================ */}
         {/* KONTEN FORM DI DALAM CARD PUTIH                             */}
         {/* ============================================================ */}
-        <div className={`p-4 sm:p-5 space-y-3 overflow-y-auto custom-scrollbar ${demoActive ? 'max-h-[68vh]' : 'max-h-[58vh]'}`}>
+        <div className={`p-4 sm:p-5 space-y-2.5 overflow-y-auto custom-scrollbar ${demoActive ? 'max-h-[72vh]' : 'max-h-[58vh]'}`}>
+          {demoActive && (
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/90 text-[11px] text-amber-950 flex items-start gap-2 leading-snug">
+              <Info className="w-4 h-4 text-[#B55A30] shrink-0 mt-0.5" />
+              <span>
+                Anda sedang mengakses <strong>KlikCuti Versi Demo</strong>. Seluruh pegawai, kuota, dan dokumen bersifat <strong>simulasi fiktif</strong> di browser lokal.
+              </span>
+            </div>
+          )}
           {/* Kotak Pesan Peringatan (Jika Ada) */}
           {alertInfo && (
             <div
@@ -182,9 +191,15 @@ export default function LoginView({ onLoginSuccess, appSettings }) {
               {/* Badge Informasi Pengelola */}
               <div className="flex items-center justify-center gap-1.5 bg-[#F3F4F6] text-[#2B2317] text-[10px] sm:text-[11px] font-medium px-3 py-2 rounded-xl sm:rounded-2xl border border-gray-200 mt-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-gray-600 shrink-0" />
-                <span>
-                  Username & PIN dikelola oleh <strong className="font-extrabold text-gray-900">Kepegawaian {shortInstansi}</strong>
-                </span>
+                {demoActive ? (
+                  <span>
+                    Mode Demo Lokal <strong className="font-extrabold text-gray-900">{shortInstansi}</strong> (Reset kapan saja)
+                  </span>
+                ) : (
+                  <span>
+                    Username &amp; PIN dikelola oleh <strong className="font-extrabold text-gray-900">Kepegawaian {shortInstansi}</strong>
+                  </span>
+                )}
               </div>
 
               {/* Akses Cepat Demo (Khusus Versi Demo) */}

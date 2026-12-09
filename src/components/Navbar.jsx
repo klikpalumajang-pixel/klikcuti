@@ -42,7 +42,14 @@ export default function Navbar({
             />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg md:text-xl font-black tracking-wide leading-tight text-white drop-shadow-xs">KlikCuti</h1>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-base sm:text-lg md:text-xl font-black tracking-wide leading-tight text-white drop-shadow-xs">KlikCuti</h1>
+              {isDemo && (
+                <span className="px-2 py-0.5 rounded-full bg-[#1A3B2B] text-amber-200 border border-amber-300/40 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-xs">
+                  Versi Demo
+                </span>
+              )}
+            </div>
             <p className="text-[9px] sm:text-[9.5px] md:text-[10px] text-orange-100/95 font-medium hidden sm:block tracking-wide mt-0.5 leading-tight">
               Kanal Layanan Informasi<br />
               Kepegawaian untuk Cuti
@@ -79,7 +86,7 @@ export default function Navbar({
             title="Kembalikan data demo ke kondisi awal"
           >
             <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
-            <span className="hidden sm:inline">Reset Demo</span>
+            <span className="text-[10px] sm:text-xs">Reset Demo</span>
           </button>
         )}
 
