@@ -830,27 +830,87 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
               </p>
             </div>
 
-            {/* Informasi Notifikasi Fonnte & Fallback WA */}
-            {suksesDialog.fonnteSuccess ? (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center gap-2.5 text-emerald-900 text-xs font-semibold text-left">
-                <span className="text-xl">🚀</span>
-                <div>
-                  <div className="font-extrabold text-emerald-950">Notifikasi WA Otomatis Terkirim!</div>
-                  <div className="text-[11px] text-emerald-700 font-normal">
-                    Pesan berhasil dikirim via Fonnte Gateway ke Analis SDMA & Sekretaris.
+            {/* Informasi Notifikasi Fonnte & Fallback WA (Dinamis sesuai Pengaturan Notifikasi WA) */}
+            {suksesDialog.fonnteSuccess ? (() => {
+              const details =
+                suksesDialog.fonnteDetails && suksesDialog.fonnteDetails.length > 0
+                  ? suksesDialog.fonnteDetails
+                  : (suksesDialog.penerimaWa || []).map((p) => ({
+                      nama: p.nama,
+                      jabatan: p.jabatan,
+                      noHp: p.noHp,
+                      success: true
+                    }))
+              const sentList = details.filter((d) => d.success)
+              const failedList = details.filter((d) => !d.success)
+              const targetSummary = (sentList.length > 0 ? sentList : details)
+                .map((d) => `${d.jabatan || d.nama} (${d.noHp})`)
+                .join(', ')
+
+              return (
+                <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-900 text-xs text-left space-y-2">
+                  <div className="flex items-start gap-2.5 font-semibold">
+                    <span className="text-xl shrink-0">🚀</span>
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-emerald-950">Notifikasi WA Otomatis Terkirim!</div>
+                      <div className="text-[11px] text-emerald-800 font-normal leading-relaxed">
+                        {targetSummary
+                          ? `Pesan berhasil dikirim via Fonnte Gateway ke ${targetSummary}.`
+                          : 'Permohonan tersimpan.'}
+                      </div>
+                    </div>
                   </div>
+
+                  {details.length > 0 && (
+                    <ul className="space-y-1 text-[11px]">
+                      {details.map((d, idx) => (
+                        <li
+                          key={`${d.noHp || idx}-${idx}`}
+                          className="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-xl border border-emerald-200/70"
+                        >
+                          <span className="font-semibold text-gray-800 truncate">
+                            {d.jabatan || d.nama} ({d.noHp})
+                          </span>
+                          {d.success ? (
+                            <span className="font-black text-[10px] text-emerald-700 shrink-0">Terkirim</span>
+                          ) : (
+                            <a
+                              href={`https://api.whatsapp.com/send?phone=${d.noHp}&text=${encodeURIComponent(suksesDialog.pesanWa)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-bold text-[10px] text-amber-800 underline shrink-0"
+                            >
+                              Kirim Manual
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {failedList.length > 0 && (
+                    <p className="text-[10px] text-amber-800 font-medium">
+                      Sebagian penerima gagal otomatis — klik &quot;Kirim Manual&quot; di samping nomor terkait.
+                    </p>
+                  )}
                 </div>
-              </div>
-            ) : (
-              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl text-left text-xs space-y-1.5">
+              )
+            })() : (
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl text-left text-xs space-y-2">
                 <div className="flex items-center gap-2 font-black text-amber-950">
                   <span className="text-base">⚠️</span>
-                  <span>Fonnte Gateway Disconnect (Scan QR Diperlukan)</span>
+                  <span>
+                    {suksesDialog.penerimaWa?.length > 0
+                      ? 'Gateway WA Tidak Terhubung / Manual Diperlukan'
+                      : 'Belum Ada Penerima Notifikasi Aktif'}
+                  </span>
                 </div>
                 <p className="text-[11px] text-amber-800 leading-relaxed">
-                  Perangkat Fonnte (081333377422) sedang terputus di fonnte.com. Notifikasi dialihkan otomatis via <b>WhatsApp Direct</b> agar permohonan tetap langsung sampai ke pejabat SDM.
+                  {suksesDialog.penerimaWa?.length > 0
+                    ? 'Perangkat Fonnte sedang terputus atau belum tersambung. Gunakan tombol WhatsApp Direct di bawah untuk mengirim ke penerima sesuai Pengaturan Notifikasi WA.'
+                    : 'Belum ada penerima notifikasi Pengajuan Cuti aktif yang cocok pada menu Pengaturan Notifikasi WA.'}
                 </p>
-                {suksesDialog.penerimaWa?.length > 1 && (
+                {suksesDialog.penerimaWa?.length > 0 && (
                   <div className="pt-1 flex flex-wrap gap-1.5">
                     {suksesDialog.penerimaWa.map((p, idx) => (
                       <a
@@ -860,7 +920,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-2.5 py-1 bg-green-600 hover:bg-green-700 active:scale-95 text-white rounded-lg text-[10px] font-bold shadow-xs transition"
                       >
-                        📲 Buka WA ({p.jabatan})
+                        📲 Buka WA ({p.jabatan || p.nama} • {p.noHp})
                       </a>
                     ))}
                   </div>

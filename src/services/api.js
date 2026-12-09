@@ -1375,6 +1375,9 @@ export async function getPenerimaNotifikasi() {
         } else {
           const localData = getLocal('penerima_notifikasi', null)
           list = localData !== null ? localData : INITIAL_PENERIMA_NOTIFIKASI
+          if (localData && localData.length > 0 && getSessionUserSync()?.role === 'admin') {
+            syncPenerimaNotifikasiToConfigTable(localData)
+          }
         }
       }
     } catch {
@@ -1992,7 +1995,13 @@ export async function submitPengajuanCuti(payload) {
     for (const p of penerimaWa) {
       if (p.noHp) {
         const resFonnte = await kirimPesanFonnte(p.noHp, pesanWa)
-        fonnteDetails.push({ nama: p.nama, noHp: p.noHp, ...resFonnte })
+        fonnteDetails.push({
+          id: p.id,
+          nama: p.nama,
+          jabatan: p.jabatan,
+          noHp: p.noHp,
+          ...resFonnte
+        })
         if (resFonnte.success) fonnteSuccess = true
       }
     }
