@@ -441,7 +441,27 @@ export const DEMO_PENGAJUAN_CUTI = [
     alasan: 'Istirahat sakit sesuai surat keterangan dokter',
     alamat_cuti: 'Jl. Kenanga No. 8, Kota Percontohan',
     formulir: 'PPPK',
-    lampiran_file: '',
+    lampiran_file: JSON.stringify({
+      name: 'Surat_Keterangan_Dokter_Demo.svg',
+      mime: 'image/svg+xml',
+      dataUrl:
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">' +
+            '<rect width="640" height="420" fill="#fffdf7" stroke="#1A3B2B" stroke-width="6"/>' +
+            '<rect x="20" y="20" width="600" height="72" rx="10" fill="#1A3B2B"/>' +
+            '<text x="320" y="53" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="bold" fill="#ffffff">SURAT KETERANGAN DOKTER (CONTOH LAMPIRAN)</text>' +
+            '<text x="320" y="75" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#d1fae5">Klinik Kesehatan Percontohan - Verifikasi Lampiran KlikCuti</text>' +
+            '<text x="48" y="138" font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="#1f2937">Nama Pasien : Dewi Lestari, A.Md.</text>' +
+            '<text x="48" y="168" font-family="Arial,sans-serif" font-size="14" fill="#374151">NIP : 199509082024212006 (PPPK)</text>' +
+            '<text x="48" y="204" font-family="Arial,sans-serif" font-size="14" fill="#374151">Keterangan : Memerlukan istirahat sakit selama 2 (dua) hari kerja</text>' +
+            '<text x="48" y="232" font-family="Arial,sans-serif" font-size="14" fill="#374151">Periode : 12-10-2026 s/d 13-10-2026</text>' +
+            '<rect x="48" y="275" width="544" height="2" fill="#e5e7eb"/>' +
+            '<text x="440" y="318" font-family="Arial,sans-serif" font-size="13" fill="#4b5563">Dokter Pemeriksa,</text>' +
+            '<text x="440" y="372" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#1A3B2B">dr. Citra Kusuma (Demo)</text>' +
+          '</svg>'
+        )
+    }),
     status_approval: 'Disetujui',
     tgl_approval: '2026-10-10',
     catatan_approval: 'Semoga lekas sembuh',

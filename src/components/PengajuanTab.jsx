@@ -12,7 +12,8 @@ import {
   MessageCircle,
   Building,
   Briefcase,
-  RefreshCw
+  RefreshCw,
+  Eye
 } from 'lucide-react'
 import confetti from 'canvas-confetti'
 import Swal from 'sweetalert2'
@@ -24,7 +25,8 @@ import {
   getInfoCuti,
   getPenerimaNotifikasi
 } from '../services/api'
-import { cleanNip, toInputDate, formatStrDate } from '../lib/utils'
+import { cleanNip, toInputDate, formatStrDate, serializeLampiranFile } from '../lib/utils'
+import LampiranPreviewModal from './LampiranPreviewModal'
 
 export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const isAdmin = user?.role === 'admin'
@@ -61,6 +63,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const [lampiranName, setLampiranName] = useState('')
   const [lampiranBase64, setLampiranBase64] = useState('')
   const [lampiranMime, setLampiranMime] = useState('')
+  const [previewUploadOpen, setPreviewUploadOpen] = useState(false)
 
   // State Dropdown Atasan & Pejabat
   const [listAtasanPNS, setListAtasanPNS] = useState([])
@@ -669,14 +672,26 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
               </div>
               <input
                 type="file"
-                accept=".pdf,image/png,image/jpeg,image/jpg"
+                accept=".pdf,image/png,image/jpeg,image/jpg,image/webp"
                 onChange={handleFileChange}
                 className="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer"
               />
               {lampiranName && (
-                <p className="text-[10px] text-green-700 font-bold mt-1.5 truncate">
-                  ✓ File dipilih: {lampiranName}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 mt-2 bg-white/80 border border-blue-200/80 rounded-xl px-3 py-1.5">
+                  <p className="text-[11px] text-green-700 font-bold truncate">
+                    ✓ File dipilih: {lampiranName}
+                  </p>
+                  {lampiranBase64 && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewUploadOpen(true)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold transition cursor-pointer shrink-0"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>Preview Berkas</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -867,6 +882,20 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
         </div>,
         document.body
       )}
+
+      {/* Modal Preview Berkas yang Akan Diunggah */}
+      <LampiranPreviewModal
+        isOpen={previewUploadOpen}
+        onClose={() => setPreviewUploadOpen(false)}
+        lampiranRaw={serializeLampiranFile({
+          fileName: lampiranName,
+          fileBase64: lampiranBase64,
+          fileMime: lampiranMime
+        })}
+        title="Preview Berkas Lampiran"
+        subtitle={lampiranName || 'Berkas siap diajukan'}
+        canEdit={false}
+      />
     </div>
   )
 }

@@ -22,8 +22,12 @@ import {
   parseDate,
   toInputDate,
   hitungMasaKerja,
-  getNamaSingkatInstansi
+  getNamaSingkatInstansi,
+  serializeLampiranFile,
+  parseLampiranFile
 } from '../lib/utils.js'
+
+export { parseLampiranFile }
 
 // ============================================================================
 // INITIAL SEED DATA BERSIH UNTUK LOCAL STORAGE FALLBACK (ATAU DATASET DEMO FIKTIF)
@@ -1874,7 +1878,12 @@ export async function submitPengajuanCuti(payload) {
     alasan: payload.alasan,
     alamat_cuti: payload.alamat,
     formulir: payload.form || 'PNS',
-    lampiran_file: payload.fileBase64 ? `Lampiran-${idCuti}` : '',
+    lampiran_file: serializeLampiranFile({
+      fileName: payload.fileName,
+      fileBase64: payload.fileBase64,
+      fileMime: payload.fileMime,
+      externalUrl: payload.externalUrl
+    }),
     status_approval: 'Menunggu',
     no_hp: payload.hp || '',
     nama_atasan: payload.namaAtasan || '',
@@ -1961,6 +1970,7 @@ export async function getRiwayatCutiUser(nip) {
         mulai: r.mulai,
         sampai: r.sampai,
         lama: r.lama_cuti,
+        lampiran: r.lampiran_file || '',
         statusApproval: r.status_approval || 'Menunggu',
         tglApproval: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
         catatanApproval: r.catatan_approval || ''
@@ -1980,6 +1990,7 @@ export async function getRiwayatCutiUser(nip) {
       mulai: r.mulai,
       sampai: r.sampai,
       lama: r.lama_cuti,
+      lampiran: r.lampiran_file || '',
       statusApproval: r.status_approval || 'Menunggu',
       tglApproval: r.tgl_approval ? formatStrDate(r.tgl_approval) : '',
       catatanApproval: r.catatan_approval || ''
@@ -2536,6 +2547,52 @@ export async function editPengajuanCuti(idCuti, mulaiBaru, sampaiBaru, lamaBaru,
   setLocal('pengajuan_cuti', list)
 
   return { success: true, message: 'Data pengajuan cuti berhasil diperbarui & kuota disesuaikan!' }
+}
+
+export async function updateLampiranPengajuanCuti(idCuti, payload = {}) {
+  const adminCheck = assertAdminAccess()
+  if (!adminCheck.ok) return { success: false, message: adminCheck.message }
+
+  if (!idCuti) return { success: false, message: 'ID pengajuan cuti tidak valid.' }
+  const nextLampiran = payload.remove
+    ? ''
+    : serializeLampiranFile({
+        fileName: payload.fileName,
+        fileBase64: payload.fileBase64,
+        fileMime: payload.fileMime,
+        externalUrl: payload.externalUrl
+      })
+
+  if (!payload.remove && !nextLampiran) {
+    return { success: false, message: 'Pilih berkas PDF/Gambar atau masukkan tautan berkas yang valid.' }
+  }
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase
+        .from('pengajuan_cuti')
+        .update({ lampiran_file: nextLampiran, updated_at: new Date().toISOString() })
+        .eq('id_cuti', idCuti)
+      if (error) return { success: false, message: `Gagal memperbarui lampiran: ${error.message}` }
+    } catch (err) {
+      return { success: false, message: `Gagal memperbarui lampiran: ${err.message}` }
+    }
+  }
+
+  const list = getLocal('pengajuan_cuti', INITIAL_PENGAJUAN)
+  const idx = list.findIndex((r) => r.id_cuti === idCuti)
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], lampiran_file: nextLampiran }
+    setLocal('pengajuan_cuti', list)
+  }
+
+  return {
+    success: true,
+    lampiran: nextLampiran,
+    message: payload.remove
+      ? 'Berkas lampiran berhasil dihapus.'
+      : 'Berkas lampiran berhasil disimpan dan siap dipreview!'
+  }
 }
 
 export async function hapusPengajuanCuti(idCuti) {

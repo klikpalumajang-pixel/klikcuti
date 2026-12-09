@@ -7,14 +7,18 @@ import {
   XCircle,
   AlertTriangle,
   RefreshCw,
-  FileText
+  FileText,
+  Paperclip,
+  Eye
 } from 'lucide-react'
 import { getRiwayatCutiUser, isJenisCutiHariKalender } from '../services/api'
 import { formatStrDate } from '../lib/utils'
+import LampiranPreviewModal from './LampiranPreviewModal'
 
 export default function RiwayatTab({ user, onNavigate }) {
   const [riwayat, setRiwayat] = useState([])
   const [loading, setLoading] = useState(true)
+  const [previewRow, setPreviewRow] = useState(null)
 
   const loadData = async () => {
     setLoading(true)
@@ -136,6 +140,20 @@ export default function RiwayatTab({ user, onNavigate }) {
                 </span>
               </div>
 
+              {row.lampiran && (
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewRow(row)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                  >
+                    <Paperclip className="w-3.5 h-3.5" />
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview Berkas Lampiran</span>
+                  </button>
+                </div>
+              )}
+
               {row.catatanApproval && (
                 <div className="text-[11px] text-gray-600 bg-amber-50/60 border border-amber-200/60 p-2.5 rounded-xl italic">
                   💬 <strong>Catatan Pimpinan:</strong> {row.catatanApproval}
@@ -145,6 +163,15 @@ export default function RiwayatTab({ user, onNavigate }) {
           ))}
         </div>
       )}
+
+      <LampiranPreviewModal
+        isOpen={Boolean(previewRow)}
+        onClose={() => setPreviewRow(null)}
+        lampiranRaw={previewRow?.lampiran || ''}
+        title={previewRow ? `Lampiran Cuti ${previewRow.jenis}` : 'Preview Berkas Lampiran'}
+        subtitle={previewRow ? `Diajukan ${previewRow.tgl || '-'}` : ''}
+        canEdit={false}
+      />
     </div>
   )
 }

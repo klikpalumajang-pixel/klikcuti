@@ -17,7 +17,8 @@ import {
   Send,
   ExternalLink,
   BellRing,
-  DoorOpen
+  DoorOpen,
+  Eye
 } from 'lucide-react'
 import Swal from 'sweetalert2'
 import {
@@ -25,13 +26,15 @@ import {
   getIzinKeluarList,
   ubahStatusCutiPro,
   editPengajuanCuti,
+  updateLampiranPengajuanCuti,
   hapusPengajuanCuti,
   hitungLamaCuti,
   isJenisCutiHariKalender,
   getKontakPejabatPersetujuan
 } from '../services/api'
-import { formatStrDate, toInputDate, getNamaSingkatInstansi } from '../lib/utils'
+import { formatStrDate, toInputDate, getNamaSingkatInstansi, parseLampiranFile } from '../lib/utils'
 import AdminPersetujuanIzinKeluar from './AdminPersetujuanIzinKeluar'
+import LampiranPreviewModal from './LampiranPreviewModal'
 
 export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings, initialMode = 'cuti' }) {
   const kodeSatker = appSettings?.kodeSatker || 'WXX-AX'
@@ -65,6 +68,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
   const [editSampai, setEditSampai] = useState('')
   const [editLama, setEditLama] = useState(0)
   const [editAlasan, setEditAlasan] = useState('')
+  const [previewLampiranRow, setPreviewLampiranRow] = useState(null)
 
   const loadData = async () => {
     setLoading(true)
@@ -445,13 +449,31 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
                     <strong>Catatan:</strong> {row.catatanApproval}
                   </p>
                 )}
-                {row.lampiran && (
-                  <div className="pt-1">
-                    <span className="inline-flex items-center gap-1 text-blue-600 font-bold text-[11px]">
-                      <Paperclip className="w-3.5 h-3.5" /> Ada Berkas Lampiran
-                    </span>
-                  </div>
-                )}
+                {row.lampiran && (() => {
+                  const lampInfo = parseLampiranFile(row.lampiran)
+                  const isLegacy = lampInfo.kind === 'legacy_placeholder'
+                  return (
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewLampiranRow(row)}
+                        className={`inline-flex items-center gap-1.5 font-bold text-[11px] px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                          isLegacy
+                            ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
+                            : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 shadow-2xs'
+                        }`}
+                      >
+                        <Paperclip className="w-3.5 h-3.5" />
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>
+                          {isLegacy
+                            ? 'Berkas Lampiran (Klik untuk Preview / Lengkapi)'
+                            : `Preview Berkas Lampiran${lampInfo.name ? ` (${lampInfo.name})` : ''}`}
+                        </span>
+                      </button>
+                    </div>
+                  )
+                })()}
               </div>
 
               {/* Tombol Aksi Admin */}
@@ -981,6 +1003,29 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
       )}
         </>
       )}
+
+      {/* MODAL PREVIEW & KELOLA BERKAS LAMPIRAN */}
+      <LampiranPreviewModal
+        isOpen={Boolean(previewLampiranRow)}
+        onClose={() => setPreviewLampiranRow(null)}
+        lampiranRaw={previewLampiranRow?.lampiran || ''}
+        title={previewLampiranRow ? `Lampiran — ${previewLampiranRow.nama}` : 'Preview Berkas Lampiran'}
+        subtitle={
+          previewLampiranRow
+            ? `Cuti ${previewLampiranRow.jenis} • ${formatStrDate(previewLampiranRow.mulai)} s/d ${formatStrDate(previewLampiranRow.sampai)}`
+            : ''
+        }
+        canEdit={true}
+        onSaveLampiran={async (lampPayload) => {
+          if (!previewLampiranRow) return { success: false, message: 'Data tidak valid.' }
+          const res = await updateLampiranPengajuanCuti(previewLampiranRow.id, lampPayload)
+          if (res.success) {
+            setPreviewLampiranRow((prev) => (prev ? { ...prev, lampiran: res.lampiran } : null))
+            await loadData()
+          }
+          return res
+        }}
+      />
     </div>
   )
 }

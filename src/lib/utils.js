@@ -206,3 +206,132 @@ export function compressLogoFile(file, maxDim = 220) {
     reader.readAsDataURL(file)
   })
 }
+
+export function extractGoogleDriveFileId(url = '') {
+  const s = String(url || '').trim()
+  if (!s) return ''
+  const pathMatch = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i)
+  if (pathMatch) return pathMatch[1]
+  const docsMatch = s.match(/docs\.google\.com\/[a-z]+\/d\/([a-zA-Z0-9_-]+)/i)
+  if (docsMatch) return docsMatch[1]
+  const queryMatch = s.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i)
+  if (queryMatch) return queryMatch[1]
+  return ''
+}
+
+export function serializeLampiranFile({ fileName = '', fileBase64 = '', fileMime = '', externalUrl = '' } = {}) {
+  const cleanUrl = String(externalUrl || '').trim()
+  if (cleanUrl) return cleanUrl
+
+  const rawData = String(fileBase64 || '').trim()
+  if (!rawData) return ''
+  if (/^https?:\/\//i.test(rawData)) return rawData
+  if (rawData.startsWith('data:')) {
+    const cleanName = String(fileName || 'lampiran').trim() || 'lampiran'
+    const cleanMime = String(fileMime || '').trim()
+    return JSON.stringify({
+      name: cleanName,
+      mime: cleanMime,
+      dataUrl: rawData
+    })
+  }
+  return rawData
+}
+
+export function parseLampiranFile(rawVal) {
+  const raw = String(rawVal || '').trim()
+  if (!raw) {
+    return {
+      hasAttachment: false,
+      kind: 'none',
+      name: '',
+      mime: '',
+      previewUrl: '',
+      externalUrl: '',
+      downloadUrl: '',
+      isImage: false,
+      isPdf: false,
+      isGoogleDrive: false,
+      label: ''
+    }
+  }
+
+  if (raw.startsWith('{')) {
+    try {
+      const obj = JSON.parse(raw)
+      if (obj && typeof obj.dataUrl === 'string' && obj.dataUrl.trim()) {
+        const dataUrl = obj.dataUrl.trim()
+        const mime = String(obj.mime || '').toLowerCase()
+        const isImage = mime.startsWith('image/') || /^data:image\//i.test(dataUrl)
+        const isPdf = mime === 'application/pdf' || /^data:application\/pdf/i.test(dataUrl)
+        return {
+          hasAttachment: true,
+          kind: 'data_url',
+          name: obj.name || (isPdf ? 'lampiran.pdf' : 'lampiran'),
+          mime: obj.mime || '',
+          previewUrl: dataUrl,
+          externalUrl: '',
+          downloadUrl: dataUrl,
+          isImage,
+          isPdf,
+          isGoogleDrive: false,
+          label: obj.name || 'Berkas Lampiran'
+        }
+      }
+    } catch {
+      // Fallback ke parser berikutnya bila bukan JSON valid
+    }
+  }
+
+  if (/^data:/i.test(raw)) {
+    const isImage = /^data:image\//i.test(raw)
+    const isPdf = /^data:application\/pdf/i.test(raw)
+    return {
+      hasAttachment: true,
+      kind: 'data_url',
+      name: isPdf ? 'lampiran.pdf' : isImage ? 'lampiran-gambar' : 'lampiran',
+      mime: isPdf ? 'application/pdf' : isImage ? 'image/*' : '',
+      previewUrl: raw,
+      externalUrl: '',
+      downloadUrl: raw,
+      isImage,
+      isPdf,
+      isGoogleDrive: false,
+      label: isPdf ? 'Dokumen PDF' : isImage ? 'Gambar Lampiran' : 'Berkas Lampiran'
+    }
+  }
+
+  if (/^https?:\/\//i.test(raw)) {
+    const driveId = extractGoogleDriveFileId(raw)
+    const isImage = /\.(png|jpe?g|webp|gif|bmp|svg)(\?.*)?$/i.test(raw)
+    const isPdf = /\.pdf(\?.*)?$/i.test(raw)
+    const embedUrl = driveId ? `https://drive.google.com/file/d/${driveId}/preview` : raw
+    return {
+      hasAttachment: true,
+      kind: 'url',
+      name: driveId ? 'Dokumen Google Drive' : 'Tautan Berkas Lampiran',
+      mime: isPdf ? 'application/pdf' : isImage ? 'image/*' : '',
+      previewUrl: embedUrl,
+      externalUrl: raw,
+      downloadUrl: driveId ? `https://drive.google.com/uc?export=download&id=${driveId}` : raw,
+      isImage: !driveId && isImage,
+      isPdf: !driveId && isPdf,
+      isGoogleDrive: Boolean(driveId),
+      label: driveId ? 'Berkas Google Drive' : 'Tautan Lampiran'
+    }
+  }
+
+  return {
+    hasAttachment: true,
+    kind: 'legacy_placeholder',
+    name: raw,
+    mime: '',
+    previewUrl: '',
+    externalUrl: '',
+    downloadUrl: '',
+    isImage: false,
+    isPdf: false,
+    isGoogleDrive: false,
+    label: raw
+  }
+}
