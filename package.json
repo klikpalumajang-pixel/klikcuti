@@ -9,7 +9,8 @@
     "build": "vite build",
     "build:demo": "vite build --mode demo",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync:demo": "node scripts/sync-demo-folder.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

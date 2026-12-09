@@ -1,0 +1,9 @@
+node_modules
+dist
+.vercel
+klikcuti-demo
+klikcuti-siap
+scratch
+*.local
+TEMPLATE_DATABASE_KLIKCUTI.xls
+web klikcuti-demo.txt
