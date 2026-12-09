@@ -21,6 +21,7 @@ import Swal from 'sweetalert2'
 import {
   getIzinKeluarList,
   getPejabatKetuaWakil,
+  getKontakPenerimaIzinKeluar,
   ubahStatusIzinKeluar,
   editIzinKeluar,
   deleteIzinKeluar
@@ -59,6 +60,7 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
   const [catatanVal, setCatatanVal] = useState('')
   const [noHpVal, setNoHpVal] = useState('')
   const [kirimWaVal, setKirimWaVal] = useState(true)
+  const [penerimaPersetujuanPreview, setPenerimaPersetujuanPreview] = useState([])
   const [saving, setSaving] = useState(false)
 
   // Modal Edit Data
@@ -101,6 +103,10 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
     setCatatanVal(row.catatanApproval || '')
     setNoHpVal(row.noHp || '')
     setKirimWaVal(true)
+    setPenerimaPersetujuanPreview([])
+    getKontakPenerimaIzinKeluar(row.kategori || 'Hakim', 'persetujuan')
+      .then((res) => setPenerimaPersetujuanPreview(res?.contacts || []))
+      .catch(() => setPenerimaPersetujuanPreview([]))
     setModalOpen(true)
   }
 
@@ -614,14 +620,28 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
                 </div>
 
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2">
-                  <label className="flex items-center gap-2 font-bold text-emerald-950 cursor-pointer">
+                  <label className="flex items-start gap-2 font-bold text-emerald-950 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={kirimWaVal}
                       onChange={(e) => setKirimWaVal(e.target.checked)}
-                      className="rounded border-emerald-400 text-emerald-600"
+                      className="mt-0.5 rounded border-emerald-400 text-emerald-600"
                     />
-                    <span>Kirim Notifikasi WhatsApp ke Pemohon (Fonnte)</span>
+                    <span className="flex-1 text-xs">
+                      <span className="block">Kirim Notifikasi WhatsApp Otomatis (Fonnte)</span>
+                      <span className="block text-[11px] font-normal text-emerald-800 mt-0.5">
+                        Pemohon (<strong>{selectedRow.nama}</strong>) akan menerima pesan keputusan ({statusVal}).
+                      </span>
+                      {statusVal === 'Disetujui' && (
+                        <span className="block text-[11px] font-semibold text-teal-800 mt-0.5 leading-tight">
+                          {penerimaPersetujuanPreview.length > 0
+                            ? `Penerima Notifikasi Persetujuan Izin Keluar: ${penerimaPersetujuanPreview
+                                .map((p) => `${p.jabatan || p.nama} (${p.noHp})`)
+                                .join(' & ')}`
+                            : 'Penerima Notifikasi Persetujuan Izin Keluar: Belum diatur untuk kategori ini di Pengaturan WA.'}
+                        </span>
+                      )}
+                    </span>
                   </label>
                   {kirimWaVal && (
                     <input
@@ -634,21 +654,39 @@ export default function AdminPersetujuanIzinKeluar({ user, appSettings }) {
                   )}
                 </div>
 
-                <div className="flex gap-2 pt-2">
+                <div className="flex gap-2 pt-2 items-stretch">
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 py-2.5 rounded-xl bg-[#1A3B2B] hover:bg-[#2D5A46] text-white font-black shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-[#1A3B2B] hover:bg-[#2D5A46] text-white font-bold shadow-md flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{saving ? 'Menyimpan...' : 'Simpan Keputusan'}</span>
+                    {saving ? (
+                      <span className="flex items-center gap-1.5">
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-300" />
+                        <span>Menyimpan &amp; Mengirim WA...</span>
+                      </span>
+                    ) : kirimWaVal ? (
+                      <>
+                        <span className="flex items-center gap-1.5">
+                          <Send className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                          <span>Simpan Keputusan &amp; Kirim Notifikasi WA</span>
+                        </span>
+                        <span className="text-[10px] font-normal text-green-200 leading-tight">
+                          {statusVal === 'Disetujui' && penerimaPersetujuanPreview.length > 0
+                            ? `Otomatis ke Pemohon & ${penerimaPersetujuanPreview.map((p) => `${p.jabatan || p.nama} (${p.noHp})`).join(' & ')}`
+                            : `Otomatis ke Pemohon (${selectedRow.nama})`}
+                        </span>
+                      </>
+                    ) : (
+                      <span>Simpan Keputusan (Tanpa Notifikasi WA)</span>
+                    )}
                   </button>
                 </div>
               </form>

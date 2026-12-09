@@ -822,11 +822,10 @@ export default function PengaturanNotifikasiTab({ user, onNavigate, appSettings 
               </div>
               {stats.izinKeluarCount > 0 ? (
                 <p className="text-[11px] leading-relaxed text-teal-900">
-                  Saat <strong>pengajuan baru</strong> masuk, WhatsApp dikirim otomatis ke{' '}
-                  <strong>Pejabat Pemberi Izin yang dipilih pemohon</strong> (Ketua / Wakil Ketua / Atasan Langsung)
-                  ditambah <strong>{stats.izinKeluarActiveCount} penerima aktif</strong> di daftar ini sesuai tahap &amp;
+                  Saat <strong>pengajuan baru</strong> masuk, WhatsApp otomatis hanya dikirim ke{' '}
+                  <strong>{stats.izinKeluarActiveCount} penerima aktif</strong> di daftar ini sesuai tahap &amp;
                   cakupan (<strong>Hakim</strong> / <strong>ASN</strong>). Saat <strong>disetujui</strong>, pemohon dan
-                  penerima tahap <em>Persetujuan</em> ikut menerima pemberitahuan.
+                  penerima tahap <em>Persetujuan</em> di daftar ini juga otomatis menerima pemberitahuan.
                 </p>
               ) : (
                 <p className="text-[11px] leading-relaxed text-amber-900">

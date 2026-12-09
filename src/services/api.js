@@ -1303,9 +1303,56 @@ export function encodeTipeNotif(tahapOrOpts = 'pengajuan', cakupan = 'semua') {
 // PENGATURAN PENERIMA NOTIFIKASI CUTI (WHATSAPP GATEWAY)
 // ============================================================================
 
+const PENERIMA_NOTIF_CFG_KEY = '__cfg_penerima_notifikasi'
+
+function dedupeKontakByNoHp(contacts = []) {
+  const map = new Map()
+  for (const c of contacts) {
+    const noHp = normalizeWaPhone(c?.noHp || c?.no_hp || '')
+    if (!noHp || noHp.length < 9) continue
+    if (!map.has(noHp)) {
+      map.set(noHp, { ...c, noHp })
+    }
+  }
+  return Array.from(map.values())
+}
+
+async function readPenerimaNotifikasiFromConfigTable() {
+  if (!isSupabaseConfigured()) return null
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('password')
+      .eq('username', PENERIMA_NOTIF_CFG_KEY)
+      .maybeSingle()
+    if (!error && data?.password) {
+      const parsed = JSON.parse(data.password)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {}
+  return null
+}
+
+async function syncPenerimaNotifikasiToConfigTable(list) {
+  if (!isSupabaseConfigured()) return
+  try {
+    await supabase.from('users').upsert(
+      {
+        username: PENERIMA_NOTIF_CFG_KEY,
+        password: JSON.stringify(Array.isArray(list) ? list : []),
+        role: 'config'
+      },
+      { onConflict: 'username' }
+    )
+  } catch (e) {
+    console.warn('Supabase config penerima_notifikasi sync exception:', e)
+  }
+}
+
 /**
  * Mengambil seluruh daftar penerima notifikasi pengajuan & persetujuan cuti.
  * Mengutamakan data dari Supabase table 'penerima_notifikasi' jika ada,
+ * lalu mirror config di tabel 'users' (__cfg_penerima_notifikasi),
  * dengan fallback otomatis ke localStorage (INITIAL_PENERIMA_NOTIFIKASI).
  */
 export async function getPenerimaNotifikasi() {
@@ -1317,18 +1364,22 @@ export async function getPenerimaNotifikasi() {
         .select('*')
         .order('id', { ascending: true })
 
-      if (!error && Array.isArray(data)) {
-        if (data.length > 0) {
-          list = data
+      if (!error && Array.isArray(data) && data.length > 0) {
+        list = data
+        setLocal('penerima_notifikasi', data)
+      } else {
+        const cfgList = await readPenerimaNotifikasiFromConfigTable()
+        if (cfgList && cfgList.length > 0) {
+          list = cfgList
+          setLocal('penerima_notifikasi', cfgList)
         } else {
           const localData = getLocal('penerima_notifikasi', null)
           list = localData !== null ? localData : INITIAL_PENERIMA_NOTIFIKASI
         }
-      } else {
-        list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
       }
     } catch {
-      list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
+      const localData = getLocal('penerima_notifikasi', null)
+      list = localData !== null ? localData : INITIAL_PENERIMA_NOTIFIKASI
     }
   } else {
     list = getLocal('penerima_notifikasi', INITIAL_PENERIMA_NOTIFIKASI)
@@ -1401,12 +1452,16 @@ export async function savePenerimaNotifikasi(data) {
   }
   setLocal('penerima_notifikasi', newList)
 
-  // Simpan ke Supabase jika tabel tersedia
+  // Simpan ke Supabase jika tabel tersedia + sinkronkan ke config users
   if (isSupabaseConfigured()) {
     try {
-      await supabase.from('penerima_notifikasi').upsert(item, { onConflict: 'id' })
+      const { error } = await supabase.from('penerima_notifikasi').upsert(item, { onConflict: 'id' })
+      if (error) {
+        await syncPenerimaNotifikasiToConfigTable(newList)
+      }
     } catch (e) {
       console.warn('Supabase penerima_notifikasi upsert exception:', e)
+      await syncPenerimaNotifikasiToConfigTable(newList)
     }
   }
 
@@ -1428,9 +1483,13 @@ export async function toggleStatusPenerimaNotifikasi(id, isActive) {
 
     if (isSupabaseConfigured()) {
       try {
-        await supabase.from('penerima_notifikasi').update({ is_active: isActive }).eq('id', id)
+        const { error } = await supabase.from('penerima_notifikasi').update({ is_active: isActive }).eq('id', id)
+        if (error) {
+          await syncPenerimaNotifikasiToConfigTable(currentList)
+        }
       } catch (e) {
         console.warn('Supabase toggle error:', e)
+        await syncPenerimaNotifikasiToConfigTable(currentList)
       }
     }
     return { success: true, message: `Penerima notifikasi berhasil ${isActive ? 'diaktifkan' : 'dinonaktifkan'}.` }
@@ -1451,9 +1510,13 @@ export async function deletePenerimaNotifikasi(id) {
 
   if (isSupabaseConfigured()) {
     try {
-      await supabase.from('penerima_notifikasi').delete().eq('id', id)
+      const { error } = await supabase.from('penerima_notifikasi').delete().eq('id', id)
+      if (error) {
+        await syncPenerimaNotifikasiToConfigTable(newList)
+      }
     } catch (e) {
       console.warn('Supabase delete error:', e)
+      await syncPenerimaNotifikasiToConfigTable(newList)
     }
   }
 
@@ -1513,21 +1576,23 @@ function filterPenerimaByFormulirDanTahap(allPenerima, formulir = 'PNS', targetT
     return false
   })
 
-  return activeList.map(p => {
-    const rawWa = (p.no_hp || p.noHp || '').toString().trim()
-    const cleanWa = rawWa.replace(/\D/g, '')
-    const formatWa = cleanWa.startsWith('0')
-      ? '62' + cleanWa.slice(1)
-      : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
+  return dedupeKontakByNoHp(
+    activeList.map(p => {
+      const rawWa = (p.no_hp || p.noHp || '').toString().trim()
+      const cleanWa = rawWa.replace(/\D/g, '')
+      const formatWa = cleanWa.startsWith('0')
+        ? '62' + cleanWa.slice(1)
+        : (cleanWa.startsWith('8') ? '62' + cleanWa : cleanWa)
 
-    return {
-      id: p.id,
-      jabatan: p.jabatan || 'Pejabat Verifikator',
-      nama: p.nama || p.nama_pegawai || 'Pejabat',
-      noHp: formatWa,
-      nip: p.nip || ''
-    }
-  }).filter(p => p.noHp && p.noHp.length >= 9)
+      return {
+        id: p.id,
+        jabatan: p.jabatan || 'Pejabat Verifikator',
+        nama: p.nama || p.nama_pegawai || 'Pejabat',
+        noHp: formatWa,
+        nip: p.nip || ''
+      }
+    })
+  )
 }
 
 /**
@@ -1571,8 +1636,8 @@ function filterPenerimaIzinKeluar(allPenerima, kategori = 'Hakim', targetTahap =
     return false
   })
 
-  return activeList
-    .map((p) => ({
+  return dedupeKontakByNoHp(
+    activeList.map((p) => ({
       id: p.id,
       jabatan: p.jabatan || 'Penerima Notifikasi Izin Keluar',
       nama: p.nama || p.nama_pegawai || 'Pejabat',
@@ -1580,7 +1645,7 @@ function filterPenerimaIzinKeluar(allPenerima, kategori = 'Hakim', targetTahap =
       nip: p.nip || '',
       roleType: 'izin_keluar_notif'
     }))
-    .filter((p) => p.noHp && p.noHp.length >= 9)
+  )
 }
 
 /**
@@ -4111,6 +4176,190 @@ export async function getIzinKeluarList(kategori = '', nipFilter = '') {
   }
 }
 
+/**
+ * Menyelesaikan daftar penerima notifikasi pengajuan Izin Keluar sesuai Pengaturan Notifikasi WA
+ * (dengan fallback ke Pejabat Pemberi Izin + Admin/Kepegawaian jika pengaturan khusus Izin Keluar belum diisi).
+ */
+export async function resolveIzinKeluarPengajuanRecipients({
+  kategori = 'Hakim',
+  namaPejabat = '',
+  nipPejabat = '',
+  jabatanPejabat = '',
+  jenisKepegawaian = 'PNS'
+} = {}) {
+  const cleanKat = kategori === 'Hakim' ? 'Hakim' : 'ASN'
+  const cleanNipPej = cleanNip(nipPejabat || '')
+  const cleanNamaPej = String(namaPejabat || '').trim()
+  const cleanJabPej = String(
+    jabatanPejabat || (cleanKat === 'Hakim' ? 'Ketua Pengadilan Agama' : 'Atasan Langsung')
+  ).trim()
+
+  const ikConfigured = await getKontakPenerimaIzinKeluar(cleanKat, 'pengajuan')
+
+  if (ikConfigured.configured) {
+    return {
+      configured: true,
+      penerimaWa: dedupeKontakByNoHp(ikConfigured.contacts),
+      waPejabat: null,
+      waAdmins: ikConfigured.contacts
+    }
+  }
+
+  let noWaPejabat = ''
+  if (cleanNipPej || cleanNamaPej) {
+    if (isSupabaseConfigured()) {
+      try {
+        let pegPejabat = null
+        if (cleanNipPej) {
+          const { data } = await supabase
+            .from('pegawai')
+            .select('no_wa')
+            .eq('nip', cleanNipPej)
+            .maybeSingle()
+          pegPejabat = data
+        } else if (cleanNamaPej) {
+          const { data } = await supabase
+            .from('pegawai')
+            .select('no_wa')
+            .ilike('nama_pegawai', cleanNamaPej)
+            .maybeSingle()
+          pegPejabat = data
+        }
+        if (pegPejabat?.no_wa) {
+          noWaPejabat = normalizeWaPhone(pegPejabat.no_wa)
+        }
+      } catch (e) {
+        console.warn('Lookup no_wa pejabat izin keluar gagal:', e)
+      }
+    } else {
+      const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
+      const foundPeg = localPegs.find(
+        p =>
+          (cleanNipPej && cleanNip(p.nip) === cleanNipPej) ||
+          String(p.nama_pegawai || '').toLowerCase() === cleanNamaPej.toLowerCase()
+      )
+      if (foundPeg?.no_wa) {
+        noWaPejabat = normalizeWaPhone(foundPeg.no_wa)
+      }
+    }
+  }
+
+  const waPejabat = {
+    nama: cleanNamaPej,
+    jabatan: cleanJabPej,
+    noHp: noWaPejabat,
+    roleType: 'pejabat'
+  }
+
+  const formType = String(jenisKepegawaian || 'PNS').toUpperCase() === 'PPPK' ? 'PPPK' : 'PNS'
+  const adminContacts = await getKontakPejabatSDM(formType)
+  const extraPegawaiContacts = []
+
+  if (isSupabaseConfigured()) {
+    try {
+      const [{ data: petugasRows }, { data: kepegPegRows }] = await Promise.all([
+        supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan'),
+        supabase
+          .from('pegawai')
+          .select('nip, nama_pegawai, jabatan, no_wa, status')
+          .ilike('jabatan', '%kepegawaian%')
+      ])
+
+      const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
+      let petugasPegMap = new Map()
+      if (petugasNips.length > 0) {
+        const { data: pegAdminRows } = await supabase
+          .from('pegawai')
+          .select('nip, nama_pegawai, jabatan, no_wa, status')
+          .in('nip', petugasNips)
+        petugasPegMap = new Map((pegAdminRows || []).map(pa => [cleanNip(pa.nip), pa]))
+      }
+
+      for (const pt of petugasRows || []) {
+        const cleanPtNip = cleanNip(pt.nip)
+        const peg = petugasPegMap.get(cleanPtNip)
+        if (peg && ['non aktif', 'mutasi'].includes(String(peg.status || '').toLowerCase())) continue
+        const hpNorm = normalizeWaPhone(peg?.no_wa)
+        if (hpNorm.length >= 9) {
+          const jText = peg?.jabatan || pt.jabatan || 'Admin'
+          const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
+          extraPegawaiContacts.push({
+            nama: peg?.nama_pegawai || pt.nama_pegawai,
+            jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
+            noHp: hpNorm,
+            nip: cleanPtNip,
+            roleType: isKasubag ? 'kasubag' : 'admin'
+          })
+        }
+      }
+
+      for (const kp of kepegPegRows || []) {
+        if (['non aktif', 'mutasi'].includes(String(kp.status || '').toLowerCase())) continue
+        const hpNorm = normalizeWaPhone(kp.no_wa)
+        if (hpNorm.length >= 9) {
+          const isKasubag = /kasub|kepala\s*sub/i.test(kp.jabatan || '')
+          extraPegawaiContacts.push({
+            nama: kp.nama_pegawai,
+            jabatan: isKasubag ? 'Kasubag Kepegawaian' : (kp.jabatan || 'Kepegawaian'),
+            noHp: hpNorm,
+            nip: cleanNip(kp.nip),
+            roleType: isKasubag ? 'kasubag' : 'admin'
+          })
+        }
+      }
+    } catch (e) {
+      console.warn('Lookup kontak admin & kasubag kepegawaian gagal:', e)
+    }
+  } else {
+    const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
+    const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
+    for (const pt of localPetugas) {
+      const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
+      const hpNorm = normalizeWaPhone(peg?.no_wa)
+      if (hpNorm.length >= 9) {
+        const jText = peg?.jabatan || pt.jabatan || 'Admin'
+        const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
+        extraPegawaiContacts.push({
+          nama: pt.nama_pegawai || peg?.nama_pegawai,
+          jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
+          noHp: hpNorm,
+          nip: cleanNip(pt.nip),
+          roleType: isKasubag ? 'kasubag' : 'admin'
+        })
+      }
+    }
+    for (const lp of localPegs) {
+      if (!/kepegawaian/i.test(lp.jabatan || '')) continue
+      const hpNorm = normalizeWaPhone(lp.no_wa)
+      if (hpNorm.length >= 9) {
+        const isKasubag = /kasub|kepala\s*sub/i.test(lp.jabatan || '')
+        extraPegawaiContacts.push({
+          nama: lp.nama_pegawai,
+          jabatan: isKasubag ? 'Kasubag Kepegawaian' : lp.jabatan,
+          noHp: hpNorm,
+          nip: cleanNip(lp.nip),
+          roleType: isKasubag ? 'kasubag' : 'admin'
+        })
+      }
+    }
+  }
+
+  const waAdmins = [
+    ...(adminContacts || []).map(a => ({ ...a, roleType: a.roleType || 'admin' })),
+    ...extraPegawaiContacts
+  ]
+
+  return {
+    configured: false,
+    penerimaWa: dedupeKontakByNoHp([
+      ...(waPejabat.noHp && waPejabat.noHp.length >= 9 ? [waPejabat] : []),
+      ...waAdmins
+    ]),
+    waPejabat,
+    waAdmins
+  }
+}
+
 export async function submitIzinKeluar(payload) {
   const sess = getSessionUserSync()
   const isAdmin = sess?.role === 'admin'
@@ -4210,168 +4459,14 @@ export async function submitIzinKeluar(payload) {
     `✍️ *Pejabat Pemberi Izin:* ${dataInsert.nama_pejabat} (${dataInsert.jabatan_pejabat})\n\n` +
     `Mohon berkenan untuk melakukan verifikasi & persetujuan pada Panel Admin aplikasi KlikCuti. Terima kasih.`
 
-  // 1. Cari nomor WA Pejabat Pemberi Izin yang dipilih (Ketua / Wakil Ketua)
-  let noWaPejabat = ''
-  if (isSupabaseConfigured()) {
-    try {
-      let pegPejabat = null
-      if (dataInsert.nip_pejabat) {
-        const { data } = await supabase
-          .from('pegawai')
-          .select('no_wa')
-          .eq('nip', dataInsert.nip_pejabat)
-          .maybeSingle()
-        pegPejabat = data
-      } else if (dataInsert.nama_pejabat) {
-        const { data } = await supabase
-          .from('pegawai')
-          .select('no_wa')
-          .ilike('nama_pegawai', dataInsert.nama_pejabat)
-          .maybeSingle()
-        pegPejabat = data
-      }
-      if (pegPejabat?.no_wa) {
-        noWaPejabat = normalizeWaPhone(pegPejabat.no_wa)
-      }
-    } catch (e) {
-      console.warn('Lookup no_wa pejabat izin keluar gagal:', e)
-    }
-  } else {
-    const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
-    const foundPeg = localPegs.find(
-      p =>
-        (dataInsert.nip_pejabat && cleanNip(p.nip) === dataInsert.nip_pejabat) ||
-        String(p.nama_pegawai || '').toLowerCase() === dataInsert.nama_pejabat.toLowerCase()
-    )
-    if (foundPeg?.no_wa) {
-      noWaPejabat = normalizeWaPhone(foundPeg.no_wa)
-    }
-  }
-
-  const waPejabat = {
-    nama: dataInsert.nama_pejabat,
-    jabatan: dataInsert.jabatan_pejabat,
-    noHp: noWaPejabat,
-    roleType: 'pejabat'
-  }
-
-  // 2. Cari nomor WA Penerima Notifikasi Izin Keluar dari Pengaturan Notifikasi
-  //    (Jika belum ada pengaturan khusus Izin Keluar, fallback ke penerima pengajuan cuti + petugas_cuti + kepegawaian)
-  const ikConfigured = await getKontakPenerimaIzinKeluar(kategori, 'pengajuan')
-  let adminContacts = []
-  const extraPegawaiContacts = []
-
-  if (ikConfigured.configured) {
-    adminContacts = ikConfigured.contacts
-  } else {
-    adminContacts = await getKontakPejabatSDM(formType)
-
-    if (isSupabaseConfigured()) {
-      try {
-        const [{ data: petugasRows }, { data: kepegPegRows }] = await Promise.all([
-          supabase.from('petugas_cuti').select('nip, nama_pegawai, jabatan'),
-          supabase
-            .from('pegawai')
-            .select('nip, nama_pegawai, jabatan, no_wa, status')
-            .ilike('jabatan', '%kepegawaian%')
-        ])
-
-        const petugasNips = (petugasRows || []).map(pt => cleanNip(pt.nip)).filter(Boolean)
-        let petugasPegMap = new Map()
-        if (petugasNips.length > 0) {
-          const { data: pegAdminRows } = await supabase
-            .from('pegawai')
-            .select('nip, nama_pegawai, jabatan, no_wa, status')
-            .in('nip', petugasNips)
-          petugasPegMap = new Map((pegAdminRows || []).map(pa => [cleanNip(pa.nip), pa]))
-        }
-
-        for (const pt of petugasRows || []) {
-          const cleanPtNip = cleanNip(pt.nip)
-          const peg = petugasPegMap.get(cleanPtNip)
-          if (peg && ['non aktif', 'mutasi'].includes(String(peg.status || '').toLowerCase())) continue
-          const hpNorm = normalizeWaPhone(peg?.no_wa)
-          if (hpNorm.length >= 9) {
-            const jText = peg?.jabatan || pt.jabatan || 'Admin'
-            const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
-            extraPegawaiContacts.push({
-              nama: peg?.nama_pegawai || pt.nama_pegawai,
-              jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
-              noHp: hpNorm,
-              nip: cleanPtNip,
-              roleType: isKasubag ? 'kasubag' : 'admin'
-            })
-          }
-        }
-
-        for (const kp of kepegPegRows || []) {
-          if (['non aktif', 'mutasi'].includes(String(kp.status || '').toLowerCase())) continue
-          const hpNorm = normalizeWaPhone(kp.no_wa)
-          if (hpNorm.length >= 9) {
-            const isKasubag = /kasub|kepala\s*sub/i.test(kp.jabatan || '')
-            extraPegawaiContacts.push({
-              nama: kp.nama_pegawai,
-              jabatan: isKasubag ? 'Kasubag Kepegawaian' : (kp.jabatan || 'Kepegawaian'),
-              noHp: hpNorm,
-              nip: cleanNip(kp.nip),
-              roleType: isKasubag ? 'kasubag' : 'admin'
-            })
-          }
-        }
-      } catch (e) {
-        console.warn('Lookup kontak admin & kasubag kepegawaian gagal:', e)
-      }
-    } else {
-      const localPetugas = getLocal('petugas_cuti', INITIAL_PETUGAS_CUTI)
-      const localPegs = getLocal('pegawai', INITIAL_PEGAWAI)
-      for (const pt of localPetugas) {
-        const peg = localPegs.find(p => cleanNip(p.nip) === cleanNip(pt.nip))
-        const hpNorm = normalizeWaPhone(peg?.no_wa)
-        if (hpNorm.length >= 9) {
-          const jText = peg?.jabatan || pt.jabatan || 'Admin'
-          const isKasubag = /kepegawaian/i.test(jText) && /kasub|kepala\s*sub/i.test(jText)
-          extraPegawaiContacts.push({
-            nama: pt.nama_pegawai || peg?.nama_pegawai,
-            jabatan: isKasubag ? 'Kasubag Kepegawaian' : jText,
-            noHp: hpNorm,
-            nip: cleanNip(pt.nip),
-            roleType: isKasubag ? 'kasubag' : 'admin'
-          })
-        }
-      }
-      for (const lp of localPegs) {
-        if (!/kepegawaian/i.test(lp.jabatan || '')) continue
-        const hpNorm = normalizeWaPhone(lp.no_wa)
-        if (hpNorm.length >= 9) {
-          const isKasubag = /kasub|kepala\s*sub/i.test(lp.jabatan || '')
-          extraPegawaiContacts.push({
-            nama: lp.nama_pegawai,
-            jabatan: isKasubag ? 'Kasubag Kepegawaian' : lp.jabatan,
-            noHp: hpNorm,
-            nip: cleanNip(lp.nip),
-            roleType: isKasubag ? 'kasubag' : 'admin'
-          })
-        }
-      }
-    }
-  }
-
-  const waAdmins = [
-    ...(adminContacts || []).map(a => ({ ...a, roleType: a.roleType || 'admin' })),
-    ...extraPegawaiContacts
-  ]
-
-  // Gabungkan & deduplikasi target Fonnte: Pejabat (Ketua/Wakil Ketua), Admin, & Kasubag Kepegawaian
-  const penerimaWaMap = new Map()
-  if (waPejabat.noHp && waPejabat.noHp.length >= 9) {
-    penerimaWaMap.set(waPejabat.noHp, waPejabat)
-  }
-  for (const adm of waAdmins) {
-    if (adm.noHp && adm.noHp.length >= 9 && !penerimaWaMap.has(adm.noHp)) {
-      penerimaWaMap.set(adm.noHp, adm)
-    }
-  }
-  const penerimaWa = Array.from(penerimaWaMap.values())
+  const resolvedRecipients = await resolveIzinKeluarPengajuanRecipients({
+    kategori,
+    namaPejabat: dataInsert.nama_pejabat,
+    nipPejabat: dataInsert.nip_pejabat,
+    jabatanPejabat: dataInsert.jabatan_pejabat,
+    jenisKepegawaian: dataInsert.jenis_kepegawaian
+  })
+  const { penerimaWa, waPejabat, waAdmins } = resolvedRecipients
 
   let fonnteSuccess = false
   const fonnteDetails = []

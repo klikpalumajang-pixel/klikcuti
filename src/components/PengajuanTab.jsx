@@ -23,7 +23,7 @@ import {
   getOptionsPersetujuan,
   submitPengajuanCuti,
   getInfoCuti,
-  getPenerimaNotifikasi
+  getKontakPejabatSDM
 } from '../services/api'
 import { cleanNip, toInputDate, formatStrDate, serializeLampiranFile } from '../lib/utils'
 import LampiranPreviewModal from './LampiranPreviewModal'
@@ -80,26 +80,33 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const [isLoadingPegawai, setIsLoadingPegawai] = useState(false)
   const [suksesDialog, setSuksesDialog] = useState(null)
 
-  // 1. Muat opsi Atasan, Pejabat & Penerima Notifikasi saat mount
+  // 1. Muat opsi Atasan & Pejabat saat mount
   useEffect(() => {
     let isMounted = true
     const loadOptions = async () => {
-      const [opts, notifs] = await Promise.all([
-        getOptionsPersetujuan(),
-        getPenerimaNotifikasi()
-      ])
+      const opts = await getOptionsPersetujuan()
       if (isMounted) {
         setListAtasanPNS(opts.atasanPNS || [])
         setListAtasanPPPK(opts.atasanPPPK || [])
         setListPejabat(opts.pejabat || [])
-        setDaftarPenerimaNotif(
-          (notifs || []).filter(p => p.is_active !== false && p.tahap_notif !== 'persetujuan')
-        )
       }
     }
     loadOptions()
     return () => { isMounted = false }
   }, [])
+
+  // 1b. Sinkronkan daftar penerima notifikasi pengajuan cuti sesuai Pengaturan Notifikasi WA & formulir (PNS/PPPK)
+  useEffect(() => {
+    let isMounted = true
+    getKontakPejabatSDM(formulir)
+      .then((list) => {
+        if (isMounted) setDaftarPenerimaNotif(list || [])
+      })
+      .catch(() => {
+        if (isMounted) setDaftarPenerimaNotif([])
+      })
+    return () => { isMounted = false }
+  }, [formulir])
 
   // 2. Fetch Data Pegawai saat NIP atau Tanggal Pengajuan berubah
   const fetchPegawai = async (targetNip, targetDate) => {
@@ -785,11 +792,13 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
                   <span>
                     Notifikasi otomatis ke:{' '}
                     {daftarPenerimaNotif
-                      .map(p => `${p.jabatan} (${p.no_hp || p.noHp})`)
+                      .map(p => `${p.jabatan} (${p.noHp || p.no_hp})`)
                       .join(' & ')}
                   </span>
                 ) : (
-                  <span>Notifikasi otomatis ke Pejabat Verifikator SDM</span>
+                  <span>
+                    Belum ada penerima notifikasi Pengajuan Cuti ({formulir}) aktif di Pengaturan WA
+                  </span>
                 )}
               </span>
             </>

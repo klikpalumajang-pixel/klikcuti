@@ -29,6 +29,7 @@ import {
   getDaftarPegawai,
   getPejabatKetuaWakil,
   getIzinKeluarList,
+  resolveIzinKeluarPengajuanRecipients,
   submitIzinKeluar,
   deleteIzinKeluar,
   IZIN_KELUAR_SCHEMA_SQL
@@ -119,6 +120,28 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
   const [isLoadingPegawai, setIsLoadingPegawai] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [suksesModal, setSuksesModal] = useState(null)
+  const [daftarPenerimaIzin, setDaftarPenerimaIzin] = useState({ configured: false, penerimaWa: [] })
+
+  // Sinkronkan pratinjau penerima notifikasi Izin Keluar sesuai Pengaturan WA
+  useEffect(() => {
+    let mounted = true
+    resolveIzinKeluarPengajuanRecipients({
+      kategori: activeKategori,
+      namaPejabat,
+      nipPejabat,
+      jabatanPejabat,
+      jenisKepegawaian
+    })
+      .then((res) => {
+        if (mounted && res) setDaftarPenerimaIzin(res)
+      })
+      .catch(() => {
+        if (mounted) setDaftarPenerimaIzin({ configured: false, penerimaWa: [] })
+      })
+    return () => {
+      mounted = false
+    }
+  }, [activeKategori, namaPejabat, nipPejabat, jabatanPejabat, jenisKepegawaian])
 
   // Load Daftar Ketua & Wakil Ketua + Daftar Pegawai (jika Admin)
   useEffect(() => {
@@ -806,27 +829,27 @@ export default function IzinKeluarTab({ kategori = 'Hakim', user, onNavigate, ap
           <button
             type="submit"
             disabled={isSubmitting || isDurasiInvalid}
-            className="w-full bg-[#B55A30] hover:bg-[#9E4C27] disabled:bg-gray-400 text-white py-3.5 px-5 rounded-2xl font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+            className="w-full bg-[#B55A30] hover:bg-[#9E4C27] disabled:bg-gray-400 text-white py-3.5 px-5 rounded-2xl font-bold text-xs sm:text-sm shadow-lg flex flex-col items-center justify-center gap-0.5 transition active:scale-[0.99] cursor-pointer text-center"
           >
             {isSubmitting ? (
-              <>
+              <div className="flex items-center justify-center gap-2">
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Mengirim Permohonan & Notifikasi Otomatis...</span>
-              </>
+                <span>Mengirim Permohonan &amp; Notifikasi Otomatis...</span>
+              </div>
             ) : (
               <>
-                <Send className="w-4 h-4 shrink-0" />
-                <span>
-                  {(() => {
-                    const pejabatBtnLabel = jabatanPejabat
-                      ? /wakil\s*ketua/i.test(jabatanPejabat)
-                        ? 'Wakil Ketua'
-                        : /ketua/i.test(jabatanPejabat)
-                        ? 'Ketua'
-                        : jabatanPejabat
-                      : 'Ketua/Wakil Ketua'
-                    return `Ajukan Izin Keluar ${activeKategori} (Notifikasi Otomatis ke ${pejabatBtnLabel} & Penerima Izin Keluar)`
-                  })()}
+                <div className="flex items-center justify-center gap-2 font-black">
+                  <Send className="w-4 h-4 shrink-0" />
+                  <span>Ajukan Izin Keluar {activeKategori} &amp; Notifikasi WA</span>
+                </div>
+                <span className="text-[11px] font-normal text-orange-100 leading-tight">
+                  {daftarPenerimaIzin.penerimaWa.length > 0
+                    ? `Notifikasi otomatis ke: ${daftarPenerimaIzin.penerimaWa
+                        .map((p) => `${p.jabatan || p.nama} (${p.noHp})`)
+                        .join(' & ')}`
+                    : daftarPenerimaIzin.configured
+                    ? `Belum ada penerima notifikasi Izin Keluar (${activeKategori}) aktif di Pengaturan WA`
+                    : 'Notifikasi otomatis ke Pejabat Pemberi Izin & Pengaturan WA'}
                 </span>
               </>
             )}

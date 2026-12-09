@@ -137,7 +137,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
     setNoSuratVal(defaultNo)
 
     setPejabatPersetujuanPreview([])
-    getKontakPejabatPersetujuan(row.formulir || 'PNS')
+    getKontakPejabatPersetujuan(row.form || row.formulir || 'PNS')
       .then((list) => setPejabatPersetujuanPreview(list || []))
       .catch(() => setPejabatPersetujuanPreview([]))
 
@@ -691,30 +691,39 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
                     <span className="text-[11px] text-emerald-800 font-semibold block leading-tight mt-1">
                       {pejabatPersetujuanPreview.length > 0
                         ? `Pejabat Penerima Persetujuan Cuti: ${pejabatPersetujuanPreview
-                            .map((p) => `${p.nama} (${p.jabatan})`)
-                            .join(', ')}`
-                        : 'Pejabat Penerima Persetujuan Cuti: Belum diatur di menu Pengaturan Notifikasi.'}
+                            .map((p) => `${p.jabatan} (${p.noHp})`)
+                            .join(' & ')}`
+                        : 'Pejabat Penerima Persetujuan Cuti: Belum diatur untuk kategori ini di Pengaturan WA.'}
                     </span>
                   )}
                 </label>
               </div>
 
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-2 items-stretch">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 bg-[#1A3B2B] hover:bg-[#2D5A46] text-white py-2.5 px-3 rounded-xl font-bold text-xs shadow-md transition active:scale-95 cursor-pointer flex flex-col items-center justify-center gap-0.5 text-center"
                 >
                   {loading ? (
-                    <>
+                    <span className="flex items-center gap-1.5">
                       <RefreshCw className="w-4 h-4 animate-spin text-emerald-300" />
-                      <span>Menyimpan & Mengirim Notifikasi...</span>
+                      <span>Menyimpan &amp; Mengirim Notifikasi...</span>
+                    </span>
+                  ) : kirimWaOtomatis ? (
+                    <>
+                      <span className="flex items-center gap-1.5">
+                        <Send className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                        <span>Simpan Keputusan &amp; Kirim Notifikasi WA</span>
+                      </span>
+                      <span className="text-[10px] font-normal text-green-200 leading-tight">
+                        {statusVal === 'Disetujui' && pejabatPersetujuanPreview.length > 0
+                          ? `Otomatis ke Pemohon & ${pejabatPersetujuanPreview.map((p) => `${p.jabatan} (${p.noHp})`).join(' & ')}`
+                          : `Otomatis ke Pemohon (${selectedRow.nama})`}
+                      </span>
                     </>
                   ) : (
-                    <>
-                      <Send className="w-4 h-4 text-emerald-300" />
-                      <span>Simpan Keputusan & Kirim Notifikasi</span>
-                    </>
+                    <span>Simpan Keputusan (Tanpa Notifikasi WA)</span>
                   )}
                 </button>
                 <button
