@@ -145,6 +145,17 @@ export const DEMO_PEGAWAI = [
     link_barcode_ttd: 'https://klikcuti-demo.vercel.app/tte/199509082024212006',
     jenis_kepegawaian: 'PPPK',
     status: 'Aktif'
+  },
+  {
+    nip: '199305122024211009',
+    nama_pegawai: 'Rahmat Hidayat, S.Kom.',
+    no_wa: '081200000009',
+    jabatan: 'Pranata Komputer Ahli Pertama (PPPK)',
+    golongan: 'Golongan IX',
+    unit_kerja: 'Kesekretariatan',
+    link_barcode_ttd: 'https://klikcuti-demo.vercel.app/tte/199305122024211009',
+    jenis_kepegawaian: 'PPPK',
+    status: 'Aktif'
   }
 ]
 
@@ -165,7 +176,8 @@ export const DEMO_MASA_KERJA = [
   { nip: '198911102015032004', nama_pegawai: 'Rina Kusuma, S.Kom.', masa_kerja_tahun: 11, masa_kerja_bulan: 7, tmt: '2015-03-01' },
   { nip: '197906122005021007', nama_pegawai: 'Drs. H. Ridwan Hakim, M.H.', masa_kerja_tahun: 21, masa_kerja_bulan: 8, tmt: '2005-02-01' },
   { nip: '199204152019031005', nama_pegawai: 'Budi Santoso, S.H.', masa_kerja_tahun: 7, masa_kerja_bulan: 7, tmt: '2019-03-01' },
-  { nip: '199509082024212006', nama_pegawai: 'Dewi Lestari, A.Md.', masa_kerja_tahun: 2, masa_kerja_bulan: 4, tmt: '2024-06-01' }
+  { nip: '199509082024212006', nama_pegawai: 'Dewi Lestari, A.Md.', masa_kerja_tahun: 2, masa_kerja_bulan: 4, tmt: '2024-06-01' },
+  { nip: '199305122024211009', nama_pegawai: 'Rahmat Hidayat, S.Kom.', masa_kerja_tahun: 2, masa_kerja_bulan: 4, tmt: '2024-06-01' }
 ]
 
 export const DEMO_MASTER_CUTI = [
@@ -230,8 +242,16 @@ export const DEMO_MASTER_CUTI = [
     nama_pegawai: 'Dewi Lestari, A.Md.',
     n: 12, n_1: 0, n_2: 0,
     kuota_besar: 0, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 0, kuota_cltn: 0,
-    diambil_n: 0, diambil_n_1: 0, diambil_n_2: 0,
+    diambil_n: 4, diambil_n_1: 0, diambil_n_2: 0,
     diambil_besar: 0, diambil_sakit: 2, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0
+  },
+  {
+    nip: '199305122024211009',
+    nama_pegawai: 'Rahmat Hidayat, S.Kom.',
+    n: 12, n_1: 0, n_2: 0,
+    kuota_besar: 0, kuota_sakit: 14, kuota_melahirkan: 90, kuota_penting: 0, kuota_cltn: 0,
+    diambil_n: 8, diambil_n_1: 0, diambil_n_2: 0,
+    diambil_besar: 0, diambil_sakit: 0, diambil_melahirkan: 0, diambil_penting: 0, diambil_cltn: 0
   }
 ]
 

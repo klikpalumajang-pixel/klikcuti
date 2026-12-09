@@ -443,7 +443,7 @@ export default function AdminRekapitulasi({ appSettings }) {
       '\uFEFF' +
       [
         `REKAPITULASI SISA CUTI AKHIR DESEMBER TAHUN ${tahun}`,
-        `${namaInstansi} — Ketentuan Peraturan BKN No. 24/2017`,
+        `${namaInstansi} — Ketentuan Peraturan BKN No. 24/2017 & PP No. 7 Tahun 2022 Pasal 7 Ayat (2)`,
         ''
       ]
         .concat([headers.join(',')])
@@ -1052,24 +1052,33 @@ export default function AdminRekapitulasi({ appSettings }) {
         <div className="space-y-6">
           {/* Banner Regulasi BKN No. 24/2017 (No-Print) */}
           <div className="bg-gradient-to-r from-emerald-900 via-[#1A3B2B] to-[#2D5A46] rounded-3xl p-5 sm:p-6 text-white shadow-md no-print space-y-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white border border-white/20">
-                Regulasi Resmi Kepegawaian BKN
+                Regulasi Resmi Kepegawaian
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#B55A30] text-white">
-                Perka BKN No. 24 Tahun 2017
+                Perka BKN No. 24 Tahun 2017 (PNS)
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500 text-stone-950">
+                PP No. 7 Tahun 2022 Pasal 7 Ayat (2) (PPPK)
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-black tracking-tight">
               Rekapitulasi Posisi Sisa Cuti Akhir Desember Tahun {tahun}
             </h2>
             <p className="text-xs text-gray-200 leading-relaxed max-w-4xl">
-              Berdasarkan <strong>Peraturan BKN No. 24/2017</strong> dan Surat Edaran Mahkamah Agung
-              RI: Hak cuti tahun berjalan (<strong>N</strong> = 12 hari). Pemotongan cuti memotong
-              dari kuota tertua (<strong>N-2 &rarr; N-1 &rarr; N</strong>). Pada akhir Desember tahun
-              berjalan: Sisa hak <strong>N-2 akan HANGUS/KADALUARSA</strong> per 31 Desember pukul 23:59.
-              Sisa hak <strong>N-1</strong> dialihkan ke tahun berikutnya sebagai kuota <strong>N-2</strong> (maksimal 6 hari).
-              Sisa hak <strong>N</strong> (tahun berjalan) yang diakui sebagai sisa tahun lalu (<strong>N-1</strong>) di tahun berikutnya juga <strong>maksimal 6 hari</strong> — jika sisa tahun berjalan lebih dari 6 hari (misal 11 hari), maka yang diakui sebagai sisa tahun lalu adalah <strong>6 hari saja</strong>.
+              <strong>Ketentuan PNS (Peraturan BKN No. 24/2017 &amp; SE MA RI):</strong> Hak cuti tahun berjalan (
+              <strong>N</strong> = 12 hari), pemotongan berurutan dari <strong>N-2 &rarr; N-1 &rarr; N</strong>. Pada
+              akhir Desember: sisa <strong>N-2 HANGUS</strong>, sisa <strong>N-1</strong> ke <strong>N-2</strong>{' '}
+              (maks 6 hari), dan sisa <strong>N</strong> diakui sebagai <strong>N-1</strong> tahun berikutnya{' '}
+              <strong>maksimal 6 hari</strong>.
+              <br className="hidden sm:block" />{' '}
+              <strong>Ketentuan PPPK (PP No. 7 Tahun 2022 Pasal 7 Ayat 2):</strong> Sisa cuti tahunan tahun berjalan (
+              <strong>N</strong>) dapat diakumulasi menjadi sisa cuti tahunan tahun berikutnya (<strong>N-1</strong>){' '}
+              <strong>paling banyak 6 hari</strong> (contoh: sisa tahun {tahun} sebanyak 8 hari &rarr;{' '}
+              <strong>N-1 tahun {Number(tahun) + 1} adalah 6 hari</strong>; jika sisa tinggal 4 hari &rarr;{' '}
+              <strong>N-1 tahun {Number(tahun) + 1} adalah 4 hari</strong>), sedangkan <strong>N-2</strong> tidak
+              berlaku bagi PPPK.
             </p>
           </div>
 
@@ -1340,7 +1349,14 @@ export default function AdminRekapitulasi({ appSettings }) {
                         <td className="py-2 px-1 text-center font-semibold text-gray-600">
                           {d.proyeksiTahunDepan.carryN1}
                         </td>
-                        <td className="py-2 px-1 text-center font-semibold text-gray-600">
+                        <td
+                          className="py-2 px-1 text-center font-semibold text-gray-600"
+                          title={
+                            (d.jenisKepegawaian || '').toUpperCase() === 'PPPK'
+                              ? 'PPPK hanya mengakumulasi N-1 paling banyak 6 hari (N-2 tidak berlaku)'
+                              : 'Maksimal 6 hari dari sisa N-1'
+                          }
+                        >
                           {d.proyeksiTahunDepan.carryN2}
                         </td>
                         <td className="py-2 px-1 text-center font-black bg-orange-50 text-[#B55A30] text-sm">
@@ -1500,7 +1516,7 @@ export default function AdminRekapitulasi({ appSettings }) {
           <p className="text-[10px] italic mt-0.5">
             {activeSubTab === 'bulanan'
               ? `Periode Tahun Anggaran ${tahun} — Kanal Layanan Informasi Kepegawaian untuk Cuti (KlikCuti)`
-              : `Posisi Hak Cuti, Sisa Akhir Tahun & Proyeksi Tahun ${Number(tahun) + 1} Berdasarkan Peraturan BKN No. 24 Tahun 2017`}
+              : `Posisi Hak Cuti, Sisa Akhir Tahun & Proyeksi Tahun ${Number(tahun) + 1} Berdasarkan Peraturan BKN No. 24/2017 & PP No. 7 Tahun 2022 Pasal 7 Ayat (2)`}
           </p>
         </div>
 

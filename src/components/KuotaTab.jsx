@@ -235,7 +235,7 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
           <Info className="w-4 h-4 text-orange-300 shrink-0" />
           <span>
             {isPPPK
-              ? 'RUMUS PPPK: Hak Cuti Tahunan (n) = Maks 12 Hari (PP No. 49/2018)'
+              ? 'RUMUS PPPK: (n-1 maks 6 hr) + (n) = Hak Cuti Tahunan (PP No. 7/2022)'
               : 'RUMUS: (n-2) + (n-1) + (n) = Total Hak Cuti Tahunan'}
           </span>
         </div>
@@ -265,15 +265,14 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
               {k.tahunBerjalan} <span className="text-[10px] font-normal text-gray-500">Hari</span>
             </span>
           </div>
-          <div className={`p-3 rounded-2xl border ${isPPPK ? 'bg-gray-100/60 border-dashed border-gray-200 text-gray-400' : 'bg-gray-50/80 border-gray-100'}`}>
+          <div className="bg-gray-50/80 p-3 rounded-2xl border border-gray-100">
             <span className="text-[10px] text-gray-500 block font-semibold">Sisa {Number(tahunKuota) - 1} (n-1)</span>
             <span className="text-base font-black text-gray-800 mt-1 block">
-              {isPPPK ? (
-                <span className="text-[11px] text-gray-400 font-bold block">Tidak Berlaku</span>
-              ) : (
-                <>{k.sisaTahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span></>
-              )}
+              {k.sisaTahunLalu} <span className="text-[10px] font-normal text-gray-500">Hari</span>
             </span>
+            {isPPPK && (
+              <span className="text-[9px] text-emerald-700 font-semibold block mt-0.5">Maks 6 Hari</span>
+            )}
           </div>
           <div className={`p-3 rounded-2xl border ${isPPPK ? 'bg-gray-100/60 border-dashed border-gray-200 text-gray-400' : 'bg-gray-50/80 border-gray-100'}`}>
             <span className="text-[10px] text-gray-500 block font-semibold">Sisa {Number(tahunKuota) - 2} (n-2)</span>
@@ -340,7 +339,7 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
 
         {isPPPK && (
           <div className="mt-3 p-3 bg-amber-50/70 border border-amber-200/80 rounded-xl text-[11px] text-amber-900 leading-relaxed">
-            <strong className="font-bold">Ketentuan Regulasi Cuti PPPK:</strong> Sesuai PP No. 49 Tahun 2018 (Pasal 77-85), Pegawai Pemerintah dengan Perjanjian Kerja hanya berhak atas <strong>3 jenis cuti</strong> dalam 1 tahun: <em>Cuti Tahunan</em>, <em>Cuti Sakit</em>, dan <em>Cuti Melahirkan</em>. PPPK tidak memperoleh hak Cuti Alasan Penting, Cuti Besar, maupun Cuti di Luar Tanggungan Negara (CLTN).
+            <strong className="font-bold">Ketentuan Regulasi Cuti PPPK:</strong> Sesuai PP No. 49 Tahun 2018 (Pasal 77-85), PPPK berhak atas <strong>3 jenis cuti</strong>: <em>Cuti Tahunan</em>, <em>Cuti Sakit</em>, dan <em>Cuti Melahirkan</em> (tanpa Cuti Alasan Penting, Cuti Besar, maupun CLTN). Berdasarkan <strong>PP No. 7 Tahun 2022 Pasal 7 Ayat (2)</strong>, sisa cuti tahunan tahun berjalan dapat diakumulasi menjadi sisa tahun berikutnya (<strong>n-1</strong>) paling banyak <strong>6 hari</strong> (komponen n-2 tidak berlaku).
           </div>
         )}
       </div>

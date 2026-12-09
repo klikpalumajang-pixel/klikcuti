@@ -871,14 +871,17 @@ export async function getInfoCuti(nip) {
   const isPPPK = jenisKepegawaian === 'PPPK'
 
   // Nilai default jika belum ada di tabel
-  // PPPK: Hanya berhak atas 3 jenis cuti (Tahunan, Sakit, Melahirkan) sesuai PP No. 49 Tahun 2018
-  // Cuti tahunan PPPK tidak dapat diakumulasikan ke tahun berikutnya (n-1 dan n-2 = 0)
+  // PPPK: Berhak atas Cuti Tahunan, Sakit, Melahirkan (PP No. 49/2018)
+  // Sesuai PP Nomor 7 Tahun 2022 Pasal 7 ayat (2), sisa cuti tahunan tahun berjalan PPPK
+  // dapat diakumulasi menjadi sisa cuti tahun berikutnya (n-1) paling banyak 6 hari (n-2 tidak berlaku = 0).
   const n_murni = rowCuti ? Number(rowCuti.n ?? 12) : 12
-  const n1_murni = isPPPK ? 0 : (rowCuti ? Number(rowCuti.n_1 ?? 0) : 0)
+  const n1_murni = isPPPK
+    ? Math.min(6, Math.max(0, Number(rowCuti?.n_1 ?? 0)))
+    : (rowCuti ? Number(rowCuti.n_1 ?? 0) : 0)
   const n2_murni = isPPPK ? 0 : (rowCuti ? Number(rowCuti.n_2 ?? 0) : 0)
 
   const dN = rowCuti ? Number(rowCuti.diambil_n ?? 0) : 0
-  const dN1 = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_n_1 ?? 0) : 0)
+  const dN1 = rowCuti ? Number(rowCuti.diambil_n_1 ?? 0) : 0
   const dN2 = isPPPK ? 0 : (rowCuti ? Number(rowCuti.diambil_n_2 ?? 0) : 0)
 
   // Kuota Cuti Non-Tahunan (PPPK tidak berhak Cuti Besar, Cuti Alasan Penting, dan CLTN)
@@ -3176,31 +3179,31 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
 
     // Hak Awal
     const hakN = Number(mc.n ?? 12)
-    const hakN1 = isPPPK ? 0 : Number(mc.n_1 ?? 0)
+    const hakN1 = isPPPK ? Math.min(6, Math.max(0, Number(mc.n_1 ?? 0))) : Number(mc.n_1 ?? 0)
     const hakN2 = isPPPK ? 0 : Number(mc.n_2 ?? 0)
     const totalHakAwal = hakN2 + hakN1 + hakN
 
     // Diambil
     const diambilN = Number(mc.diambil_n ?? 0)
-    const diambilN1 = isPPPK ? 0 : Number(mc.diambil_n_1 ?? 0)
+    const diambilN1 = Number(mc.diambil_n_1 ?? 0)
     const diambilN2 = isPPPK ? 0 : Number(mc.diambil_n_2 ?? 0)
     const totalTahunanDiambil = diambilN2 + diambilN1 + diambilN
 
     // Sisa per 31 Desember
     const sisaN2 = Math.max(0, hakN2 - diambilN2) // HANGUS per 31 Des
-    const sisaN1 = Math.max(0, hakN1 - diambilN1) // Dibawa ke N-2 thn depan (maks 6 hari)
-    const sisaN = Math.max(0, hakN - diambilN)    // Dibawa ke N-1 thn depan (maks 6 hari)
+    const sisaN1 = Math.max(0, hakN1 - diambilN1) // PNS: dibawa ke N-2 (maks 6 hr); PPPK: tidak terbawa ke N-2
+    const sisaN = Math.max(0, hakN - diambilN)    // PNS & PPPK: dibawa ke N-1 thn depan (maks 6 hari)
 
-    // Ketentuan PP No. 49 Tahun 2018 (PPPK) & BKN No. 24 Tahun 2017 (PNS):
-    // Cuti tahunan PPPK tidak dapat diakumulasikan ke tahun berikutnya (hangus per 31 Des).
-    // Untuk PNS: sisa cuti tahun berjalan (N) maupun tahun lalu (N-1) yang lebih dari 6 hari,
-    // maka yang diakui sebagai sisa tahun berikutnya maksimal adalah 6 hari saja.
+    // Ketentuan BKN No. 24 Tahun 2017 (PNS) & PP Nomor 7 Tahun 2022 Pasal 7 ayat (2) (PPPK):
+    // Sisa cuti tahunan tahun berjalan (N) yang dapat diakumulasi menjadi sisa tahun berikutnya (N-1) paling banyak 6 hari.
+    // Contoh PPPK: sisa 8 hari -> N-1 tahun depan adalah 6 hari; sisa 4 hari -> N-1 tahun depan adalah 4 hari.
+    // Untuk PPPK, hak N-2 tidak berlaku sehingga sisa N-1 tahun berjalan tidak diteruskan ke N-2.
     const bawaKeN2Depan = isPPPK ? 0 : Math.min(6, sisaN1)
-    const hangusN1 = isPPPK ? 0 : Math.max(0, sisaN1 - 6)
-    const bawaKeN1Depan = isPPPK ? 0 : Math.min(6, sisaN)
-    const hangusN = isPPPK ? 0 : Math.max(0, sisaN - 6)
+    const hangusN1 = isPPPK ? sisaN1 : Math.max(0, sisaN1 - 6)
+    const bawaKeN1Depan = Math.min(6, sisaN)
+    const hangusN = Math.max(0, sisaN - 6)
 
-    const cutiHangus = isPPPK ? sisaN : (sisaN2 + hangusN1 + hangusN)
+    const cutiHangus = sisaN2 + hangusN1 + hangusN
     const totalSisaDesember = sisaN2 + sisaN1 + sisaN
     const sisaBisaDibawa = bawaKeN1Depan + bawaKeN2Depan
 
@@ -3234,12 +3237,24 @@ export async function getRekapitulasiSisaCutiDesember({ tahun = 2026 } = {}) {
     let catatan = ''
 
     if (isPPPK) {
-      if (sisaN > 0) {
-        statusKategori = 'hangus'
-        catatan = `⚠️ PPPK: Sisa ${sisaN} hari cuti tahunan hangus (tidak dapat diakumulasikan, PP 49/2018)`
-      } else {
+      if (totalSisaDesember === 0) {
         statusKategori = 'habis'
-        catatan = '✅ PPPK: Kuota cuti tahunan telah dimanfaatkan secara penuh'
+        catatan = '✅ PPPK: Kuota cuti tahunan telah habis terpakai'
+      } else if (cutiHangus > 0) {
+        statusKategori = 'hangus'
+        if (hangusN1 > 0 && hangusN > 0) {
+          catatan = `⚠️ PPPK: ${hangusN1} hr N-1 & ${hangusN} hr sisa N (>6) hangus; diakui ${bawaKeN1Depan} hr ke N-1 ${targetTahun + 1} (PP 7/2022)`
+        } else if (hangusN > 0) {
+          catatan = `⚠️ PPPK: Sisa ${sisaN} hr → diakui ${bawaKeN1Depan} hr sbg N-1 tahun ${targetTahun + 1} (${hangusN} hr >6 hangus, PP 7/2022)`
+        } else {
+          catatan = `⚠️ PPPK: ${hangusN1} hr sisa N-1 hangus; ${bawaKeN1Depan} hr sisa N diakui ke N-1 ${targetTahun + 1}`
+        }
+      } else if (totalTahunanDiambil === 0) {
+        statusKategori = 'nol_cuti'
+        catatan = `ℹ️ PPPK: Belum cuti; ${bawaKeN1Depan} hr diakui sbg N-1 tahun ${targetTahun + 1} (PP 7/2022 Pasal 7 ayat 2)`
+      } else {
+        statusKategori = 'aman'
+        catatan = `✅ PPPK: Sisa ${bawaKeN1Depan} hr diakui sbg N-1 tahun ${targetTahun + 1} (PP 7/2022 Pasal 7 ayat 2)`
       }
     } else if (totalSisaDesember === 0) {
       statusKategori = 'habis'
@@ -3415,7 +3430,7 @@ export async function syncMasterCutiFromSpreadsheet() {
         nip: nip,
         nama_pegawai: r[1] || '',
         n: parseNum(r[2], 12),
-        n_1: isPPPK ? 0 : parseNum(r[3], 0),
+        n_1: isPPPK ? Math.min(6, Math.max(0, parseNum(r[3], 0))) : parseNum(r[3], 0),
         n_2: isPPPK ? 0 : parseNum(r[4], 0),
         kuota_besar: isPPPK ? 0 : parseNum(r[5], 90),
         kuota_sakit: parseNum(r[6], 14),
@@ -3423,7 +3438,7 @@ export async function syncMasterCutiFromSpreadsheet() {
         kuota_penting: isPPPK ? 0 : parseNum(r[8], 10),
         kuota_cltn: isPPPK ? 0 : parseNum(r[9], 1096),
         diambil_n: parseNum(r[10], 0),
-        diambil_n_1: isPPPK ? 0 : parseNum(r[11], 0),
+        diambil_n_1: parseNum(r[11], 0),
         diambil_n_2: isPPPK ? 0 : parseNum(r[12], 0),
         diambil_besar: isPPPK ? 0 : parseNum(r[13], 0),
         diambil_sakit: parseNum(r[14], 0),

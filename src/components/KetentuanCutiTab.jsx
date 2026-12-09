@@ -21,7 +21,7 @@ export default function KetentuanCutiTab({ kuota, user, onNavigate, appSettings 
       return { n2: 2, n1: 4, n: 12 }
     }
     const h2 = isPPPK ? 0 : Number(kuota.hakN2 ?? kuota.sisa2TahunLalu ?? 0)
-    const h1 = isPPPK ? 0 : Number(kuota.hakN1 ?? kuota.sisaTahunLalu ?? 0)
+    const h1 = Number(kuota.hakN1 ?? kuota.sisaTahunLalu ?? 0)
     const h0 = Number(kuota.hakN ?? kuota.tahunBerjalan ?? 12)
     let sisaDiambil = Number(kuota.diambil ?? 0)
 
@@ -176,9 +176,7 @@ export default function KetentuanCutiTab({ kuota, user, onNavigate, appSettings 
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
             <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div>
-              <strong>Catatan Khusus PPPK:</strong> Sesuai PP No. 49 Tahun 2018, cuti tahunan PPPK tidak
-              diakumulasikan ke tahun berikutnya (<strong>N-1 = 0</strong> dan <strong>N-2 = 0</strong>), sehingga
-              pengajuan cuti tahunan langsung memotong <strong>Hak Cuti Tahun Berjalan (N)</strong>.
+              <strong>Catatan Khusus PPPK:</strong> Berdasarkan PP No. 7 Tahun 2022 Pasal 7 ayat (2), sisa cuti tahunan tahun berjalan PPPK dapat diakumulasikan ke tahun berikutnya (<strong>N-1</strong>) paling banyak <strong>6 hari</strong>, sedangkan komponen <strong>N-2 = 0</strong> (tidak berlaku). Pemotongan berjalan dari <strong>N-1 &rarr; N</strong>.
             </div>
           </div>
         )}
