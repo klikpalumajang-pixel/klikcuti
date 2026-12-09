@@ -49,6 +49,8 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
   const [sampai, setSampai] = useState('')
   const [lamaCuti, setLamaCuti] = useState(0)
   const [detailHariCuti, setDetailHariCuti] = useState({
+    mode: 'kerja',
+    hariKerja: 0,
     totalKalender: 0,
     akhirPekan: 0,
     liburNasional: []
@@ -149,6 +151,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
           setLamaCuti(detail.jumlahDihitung)
           setDetailHariCuti({
             mode: detail.mode,
+            hariKerja: detail.hariKerja,
             totalKalender: detail.totalKalender,
             akhirPekan: detail.akhirPekan,
             liburNasional: detail.liburNasional
@@ -157,7 +160,7 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
       } else {
         if (isMounted) {
           setLamaCuti(0)
-          setDetailHariCuti({ mode: 'kerja', totalKalender: 0, akhirPekan: 0, liburNasional: [] })
+          setDetailHariCuti({ mode: 'kerja', hariKerja: 0, totalKalender: 0, akhirPekan: 0, liburNasional: [] })
         }
       }
     }
@@ -227,7 +230,13 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
       return Swal.fire('Perhatian', 'Nomor WhatsApp aktif wajib diisi!', 'warning')
     }
     if (!mulai || !sampai || lamaCuti <= 0) {
-      return Swal.fire('Perhatian', 'Lama cuti minimal 1 hari kerja (Periksa kembali tanggal mulai & selesai).', 'warning')
+      return Swal.fire(
+        'Perhatian',
+        detailHariCuti.mode === 'kalender'
+          ? 'Lama cuti minimal 1 hari kalender (Periksa kembali tanggal mulai & selesai).'
+          : 'Lama cuti minimal 1 hari kerja (Periksa kembali tanggal mulai & selesai).',
+        'warning'
+      )
     }
     if (!alasan.trim()) {
       return Swal.fire('Perhatian', 'Alasan cuti wajib diisi.', 'warning')
@@ -547,26 +556,60 @@ export default function PengajuanTab({ user, onNavigate, appSettings }) {
 
             {/* Hasil Perhitungan Hari Cuti */}
             <div className="sm:col-span-2 bg-amber-50 border border-amber-200 p-3 rounded-2xl space-y-2">
-              <div className="flex justify-between items-center gap-3">
-                <div>
+              <div className="flex flex-wrap justify-between items-center gap-3">
+                <div className="flex-1 min-w-[220px]">
                   <span className="text-xs font-extrabold text-amber-950 block">
                     {detailHariCuti.mode === 'kalender'
                       ? 'Total Hari Kalender Dihitung:'
                       : 'Total Hari Kerja Dihitung:'}
                   </span>
-                  <span className="text-[10px] text-amber-800">
+                  <span className="text-[10px] text-amber-800 leading-relaxed block">
                     {detailHariCuti.mode === 'kalender'
-                      ? `Cuti ${jenisCuti} terhitung hari kalender (Sabtu, Minggu & Hari Libur tetap dihitung)`
-                      : `Cuti ${jenisCuti} terhitung hari kerja (Sabtu, Minggu & Hari Libur Nasional tidak dihitung)`}
+                      ? `Cuti ${jenisCuti}${jenisCuti === 'Melahirkan' || jenisCuti === 'Besar' ? ' berjumlah 90 hari kalender (PNS & PPPK)' : ' terhitung hari kalender'} — hari libur Sabtu, Minggu & Hari Libur Nasional pemerintah tetap terhitung (bukan hari kerja).`
+                      : `Cuti ${jenisCuti} terhitung hari kerja (Sabtu, Minggu & Hari Libur Nasional tidak dihitung).`}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
+                  {mulai && (jenisCuti === 'Melahirkan' || jenisCuti === 'Besar') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const [y, m, d] = mulai.split('-').map(Number)
+                        if (!y || !m || !d) return
+                        const dt = new Date(y, m - 1, d + 89)
+                        setSampai(
+                          `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+                        )
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#1A3B2B] hover:bg-[#2D5A46] text-white text-[10px] font-bold shadow-xs transition cursor-pointer"
+                      title="Otomatis mengisi tanggal selesai tepat 90 hari kalender sejak Tanggal Mulai"
+                    >
+                      Set 90 Hari Kalender
+                    </button>
+                  )}
                   <span className="text-2xl font-black text-amber-950 bg-white px-3 py-1 rounded-xl border border-amber-300 shadow-xs">
                     {lamaCuti}
                   </span>
-                  <span className="text-xs font-bold text-amber-900">Hari</span>
+                  <span className="text-xs font-bold text-amber-900">
+                    {detailHariCuti.mode === 'kalender' ? 'Hari Kalender' : 'Hari Kerja'}
+                  </span>
                 </div>
               </div>
+
+              {detailHariCuti.mode === 'kalender' && lamaCuti > 0 && (detailHariCuti.akhirPekan > 0 || detailHariCuti.liburNasional.length > 0) && (
+                <div className="bg-white/80 border border-amber-200/80 rounded-xl px-2.5 py-2 text-[11px] text-amber-950">
+                  <span className="font-extrabold">Termasuk dalam hitungan kalender: </span>
+                  <span>
+                    {detailHariCuti.akhirPekan} hari Sabtu/Minggu
+                    {detailHariCuti.liburNasional.length > 0
+                      ? ` & ${detailHariCuti.liburNasional.length} Hari Libur Nasional (${detailHariCuti.liburNasional
+                          .map((l) => `${formatStrDate(l.tanggal)}`)
+                          .join(', ')})`
+                      : ''}
+                    {' '}(bukan dihitung {detailHariCuti.hariKerja} hari kerja).
+                  </span>
+                </div>
+              )}
 
               {detailHariCuti.mode !== 'kalender' && detailHariCuti.liburNasional.length > 0 && (
                 <div className="bg-white/80 border border-amber-200/80 rounded-xl px-2.5 py-2 text-[11px] text-amber-950">

@@ -1854,10 +1854,11 @@ export async function submitPengajuanCuti(payload) {
   else if (jenisLower.includes('melahirkan')) sisaTersedia = infoKuota.sisaMelahirkan
   else if (jenisLower.includes('tanggungan')) sisaTersedia = infoKuota.sisaCLTN
 
+  const unitHariLabel = isJenisCutiHariKalender(payload.jenis) ? 'Hari Kalender' : 'Hari Kerja'
   if (lamaFinal > sisaTersedia) {
     return {
       success: false,
-      message: `Jumlah hari pengajuan (${lamaFinal} hari) melebihi sisa kuota Cuti ${payload.jenis} Anda (${sisaTersedia} hari).`
+      message: `Jumlah pengajuan (${lamaFinal} ${unitHariLabel.toLowerCase()}) melebihi sisa kuota Cuti ${payload.jenis} Anda (${sisaTersedia} ${unitHariLabel.toLowerCase()}).`
     }
   }
 
@@ -1906,7 +1907,7 @@ export async function submitPengajuanCuti(payload) {
     `👤 *Atas Nama:* ${payload.nama}\n` +
     `🆔 *NIP:* ${cleanN}\n` +
     `📋 *Jenis Cuti:* Cuti ${payload.jenis}\n` +
-    `⏳ *Lama Cuti:* ${lamaFinal} Hari Kerja\n` +
+    `⏳ *Lama Cuti:* ${lamaFinal} ${unitHariLabel}\n` +
     `📅 *Pelaksanaan:* ${formatStrDate(payload.mulai)} s/d ${formatStrDate(payload.sampai)}\n\n` +
     `Mohon berkenan untuk melakukan verifikasi pada aplikasi KlikCuti. Terima kasih.`
 
@@ -2282,6 +2283,7 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
 
   const jenisStr = cutiData.jenis_cuti || cutiData.jenis || 'Tahunan'
   const lamaStr = cutiData.lama_cuti || cutiData.lama || 1
+  const unitHariStr = isJenisCutiHariKalender(jenisStr) ? 'Hari Kalender' : 'Hari Kerja'
   const tglMulaiStr = formatStrDate(cutiData.mulai)
   const tglSampaiStr = formatStrDate(cutiData.sampai)
 
@@ -2294,7 +2296,7 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
     `Diberitahukan bahwa permohonan cuti Anda telah diproses oleh Administrator Kepegawaian dengan keputusan sebagai berikut:\n\n` +
     `📌 *Status Keputusan:* *${statusBaru.toUpperCase()}* ${statusIcon}\n` +
     `📋 *Jenis Cuti:* Cuti ${jenisStr}\n` +
-    `⏳ *Lama Cuti:* ${lamaStr} Hari Kerja\n` +
+    `⏳ *Lama Cuti:* ${lamaStr} ${unitHariStr}\n` +
     `📅 *Pelaksanaan:* ${tglMulaiStr} s/d ${tglSampaiStr}\n` +
     `📄 *Nomor Surat:* ${noSurat || '-'}\n` +
     `💬 *Catatan / Pertimbangan:* ${catatan || '-'}\n\n` +
@@ -2325,7 +2327,7 @@ export async function kirimNotifikasiKeputusanCuti(cutiData, statusBaru, catatan
         `👤 *Nama Pegawai:* ${namaPegawai}\n` +
         `🆔 *NIP:* ${cleanN}\n` +
         `📋 *Jenis Cuti:* Cuti ${jenisStr}\n` +
-        `⏳ *Lama Cuti:* ${lamaStr} Hari Kerja\n` +
+        `⏳ *Lama Cuti:* ${lamaStr} ${unitHariStr}\n` +
         `📅 *Pelaksanaan:* ${tglMulaiStr} s/d ${tglSampaiStr}\n` +
         `📄 *Nomor Surat:* ${noSurat || '-'}\n` +
         `💬 *Catatan:* ${catatan || '-'}\n\n` +

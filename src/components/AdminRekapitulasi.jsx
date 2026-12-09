@@ -1079,6 +1079,10 @@ export default function AdminRekapitulasi({ appSettings }) {
               <strong>N-1 tahun {Number(tahun) + 1} adalah 6 hari</strong>; jika sisa tinggal 4 hari &rarr;{' '}
               <strong>N-1 tahun {Number(tahun) + 1} adalah 4 hari</strong>), sedangkan <strong>N-2</strong> tidak
               berlaku bagi PPPK.
+              <br className="hidden sm:block" />{' '}
+              <strong>Cuti Melahirkan &amp; Cuti Besar (PNS &amp; PPPK):</strong> Berjumlah{' '}
+              <strong>90 hari kalender</strong> — hari libur <strong>Sabtu, Minggu, dan Hari Libur Nasional</strong>{' '}
+              yang ditetapkan pemerintah tetap terhitung (bukan hari kerja).
             </p>
           </div>
 
@@ -1256,10 +1260,10 @@ export default function AdminRekapitulasi({ appSettings }) {
                     <th className="py-2 px-1 w-12 text-orange-200" title="Maksimal 6 hari dari sisa N-1">Ke N-2 (Maks 6)</th>
                     <th className="py-2 px-1.5 w-12 font-black text-white bg-[#B55A30]">Est. Total</th>
                     {/* Cuti Lainnya */}
-                    <th className="py-2 px-1 w-9 text-gray-300">Sakit</th>
-                    <th className="py-2 px-1 w-9 text-gray-300">Penting</th>
-                    <th className="py-2 px-1 w-9 text-gray-300">Besar</th>
-                    <th className="py-2 px-1 w-9 text-gray-300">Hamil</th>
+                    <th className="py-2 px-1 w-9 text-gray-300" title="Hari Kerja">Sakit</th>
+                    <th className="py-2 px-1 w-9 text-gray-300" title="Hari Kerja">Penting</th>
+                    <th className="py-2 px-1 w-9 text-gray-300" title="90 Hari Kalender (termasuk Sabtu, Minggu & Libur Nasional)">Besar</th>
+                    <th className="py-2 px-1 w-9 text-gray-300" title="90 Hari Kalender untuk PNS & PPPK (termasuk Sabtu, Minggu & Libur Nasional)">Hamil</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">

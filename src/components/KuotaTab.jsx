@@ -308,9 +308,9 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
             </span>
           </div>
           <div className="py-2.5 flex justify-between items-center">
-            <span className="text-gray-700 font-semibold">Cuti Melahirkan ({k.kuotaMelahirkan}):</span>
+            <span className="text-gray-700 font-semibold">Cuti Melahirkan ({k.kuotaMelahirkan} Hari Kalender):</span>
             <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
-              {k.sisaMelahirkan} Hari
+              {k.sisaMelahirkan} Hari Kalender
             </span>
           </div>
           {!isPPPK && (
@@ -318,13 +318,13 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
               <div className="py-2.5 flex justify-between items-center">
                 <span className="text-gray-700 font-semibold">Cuti Alasan Penting ({k.kuotaPenting}):</span>
                 <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
-                  {k.sisaPenting} Hari
+                  {k.sisaPenting} Hari Kerja
                 </span>
               </div>
               <div className="py-2.5 flex justify-between items-center">
-                <span className="text-gray-700 font-semibold">Cuti Besar / Haji ({k.kuotaBesar}):</span>
+                <span className="text-gray-700 font-semibold">Cuti Besar / Haji ({k.kuotaBesar} Hari Kalender):</span>
                 <span className="font-extrabold text-blue-700 bg-blue-50 border border-blue-200/60 px-3 py-1 rounded-xl">
-                  {k.sisaBesar} Hari
+                  {k.sisaBesar} Hari Kalender
                 </span>
               </div>
               <div className="py-2.5 flex justify-between items-center">
@@ -355,12 +355,12 @@ export default function KuotaTab({ kuota, user, onNavigate, appSettings, onUpdat
 
         <div className="divide-y divide-gray-100 text-xs">
           {[
-            { nama: 'Cuti Tahunan', mode: 'kerja', ket: 'Terhitung hari kerja (hari libur tidak dihitung)' },
-            { nama: 'Cuti Sakit', mode: 'kerja', ket: 'Terhitung hari kerja (hari libur tidak dihitung)' },
-            { nama: 'Cuti Melahirkan', mode: 'kalender', ket: 'Terhitung hari kalender (hari libur dihitung)' },
-            { nama: 'Cuti Alasan Penting', mode: 'kerja', ket: 'Terhitung hari kerja (hari libur tidak dihitung)' },
-            { nama: 'Cuti Besar', mode: 'kalender', ket: 'Terhitung hari kalender (hari libur dihitung)' },
-            { nama: 'Cuti Di Luar Tanggungan Negara', mode: 'kalender', ket: 'Terhitung hari kalender (hari libur dihitung)' }
+            { nama: 'Cuti Tahunan', mode: 'kerja', ket: 'Terhitung hari kerja (Sabtu, Minggu & Hari Libur Nasional tidak dihitung)' },
+            { nama: 'Cuti Sakit', mode: 'kerja', ket: 'Terhitung hari kerja (Sabtu, Minggu & Hari Libur Nasional tidak dihitung)' },
+            { nama: 'Cuti Melahirkan', mode: 'kalender', ket: 'Berjumlah 90 hari kalender (PNS & PPPK) — hari libur Sabtu, Minggu & Hari Libur Nasional pemerintah tetap terhitung, bukan hari kerja' },
+            { nama: 'Cuti Alasan Penting', mode: 'kerja', ket: 'Terhitung hari kerja (Sabtu, Minggu & Hari Libur Nasional tidak dihitung)' },
+            { nama: 'Cuti Besar', mode: 'kalender', ket: 'Berjumlah 90 hari kalender — hari libur Sabtu, Minggu & Hari Libur Nasional pemerintah tetap terhitung, bukan hari kerja' },
+            { nama: 'Cuti Di Luar Tanggungan Negara', mode: 'kalender', ket: 'Terhitung hari kalender (Sabtu, Minggu & Hari Libur Nasional tetap terhitung, bukan hari kerja)' }
           ].map((rule) => (
             <div key={rule.nama} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <div>

@@ -9,7 +9,7 @@ import {
   RefreshCw,
   FileText
 } from 'lucide-react'
-import { getRiwayatCutiUser } from '../services/api'
+import { getRiwayatCutiUser, isJenisCutiHariKalender } from '../services/api'
 import { formatStrDate } from '../lib/utils'
 
 export default function RiwayatTab({ user, onNavigate }) {
@@ -132,7 +132,7 @@ export default function RiwayatTab({ user, onNavigate }) {
                   </span>
                 </div>
                 <span className="font-extrabold text-[#B55A30] bg-orange-50 border border-orange-200/60 px-2.5 py-0.5 rounded-lg">
-                  {row.lama} Hari
+                  {row.lama} {isJenisCutiHariKalender(row.jenis) ? 'Hari Kalender' : 'Hari Kerja'}
                 </span>
               </div>
 

@@ -27,6 +27,7 @@ import {
   editPengajuanCuti,
   hapusPengajuanCuti,
   hitungLamaCuti,
+  isJenisCutiHariKalender,
   getKontakPejabatPersetujuan
 } from '../services/api'
 import { formatStrDate, toInputDate, getNamaSingkatInstansi } from '../lib/utils'
@@ -407,7 +408,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
                   </div>
                   <h4 className="text-sm font-black text-gray-800">{row.nama}</h4>
                   <span className="inline-block mt-0.5 text-xs font-extrabold text-[#B55A30]">
-                    Cuti {row.jenis} ({row.lama} Hari Kerja) • Formulir {row.form}
+                    Cuti {row.jenis} ({row.lama} {isJenisCutiHariKalender(row.jenis) ? 'Hari Kalender' : 'Hari Kerja'}) • Formulir {row.form}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -533,7 +534,7 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
                 </span>
               </div>
               <p className="text-emerald-800 text-[11px]">
-                Cuti {selectedRow.jenis} • {selectedRow.lama} Hari Kerja ({formatStrDate(selectedRow.mulai)} s/d {formatStrDate(selectedRow.sampai)})
+                Cuti {selectedRow.jenis} • {selectedRow.lama} {isJenisCutiHariKalender(selectedRow.jenis) ? 'Hari Kalender' : 'Hari Kerja'} ({formatStrDate(selectedRow.mulai)} s/d {formatStrDate(selectedRow.sampai)})
               </p>
             </div>
 
@@ -769,7 +770,9 @@ export default function AdminPersetujuan({ onNavigateToCetak, user, appSettings,
               </div>
 
               <div>
-                <label className="block font-bold text-gray-700 mb-1">Lama Cuti (Hari Kerja)</label>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Lama Cuti ({isJenisCutiHariKalender(selectedRow?.jenis) ? 'Hari Kalender' : 'Hari Kerja'})
+                </label>
                 <input
                   type="number"
                   value={editLama}

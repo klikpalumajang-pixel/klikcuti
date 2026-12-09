@@ -180,6 +180,22 @@ export default function KetentuanCutiTab({ kuota, user, onNavigate, appSettings 
             </div>
           </div>
         )}
+
+        {/* Aturan Hari Kalender Cuti Melahirkan & Cuti Besar */}
+        <div className="bg-white rounded-2xl p-4 border border-[#E5DCC2] flex items-start gap-3 text-xs text-stone-700">
+          <CalendarDays className="w-4 h-4 text-[#B55A30] shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-extrabold text-[#1A3B2B]">
+              Aturan 90 Hari Kalender — Cuti Melahirkan &amp; Cuti Besar (PNS &amp; PPPK)
+            </div>
+            <p className="leading-relaxed">
+              <strong>Cuti Melahirkan</strong> (berlaku untuk <strong>PNS &amp; PPPK</strong>) dan{' '}
+              <strong>Cuti Besar</strong> berjumlah <strong>90 hari kalender</strong>. Artinya seluruh{' '}
+              <strong>hari libur Sabtu, Minggu, dan Hari Libur Nasional yang ditetapkan pemerintah tetap terhitung</strong>{' '}
+              (bukan menggunakan hitungan hari kerja seperti Cuti Tahunan, Cuti Sakit, atau Cuti Alasan Penting).
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Simulasi Interaktif Urutan Pemotongan */}
