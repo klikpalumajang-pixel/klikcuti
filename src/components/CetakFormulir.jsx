@@ -563,7 +563,6 @@ export default function CetakFormulir({
             <tr>
               <td colSpan={3} className="p-1 border border-black"></td>
               <td className="p-1.5 border border-black text-center align-bottom">
-                <p className="text-[9px]">{kotaInstansi}, {tglAtasanStr}</p>
                 {qrAtasan ? (
                   <img src={qrAtasan} alt="TTD Atasan" className="w-11 h-11 mx-auto object-contain my-1" />
                 ) : (
