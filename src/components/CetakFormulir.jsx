@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Printer, ArrowLeft } from 'lucide-react'
 import { createQRCodeDataUrl, formatStrDate, getNamaKotaInstansi } from '../lib/utils'
+import logoBsre from '../assets/logo-bsre.jpg'
 
 export default function CetakFormulir({
   dataCuti,
@@ -27,7 +28,6 @@ export default function CetakFormulir({
   const [qrPemohon, setQrPemohon] = useState('')
   const [qrAtasan, setQrAtasan] = useState('')
   const [qrPetugas, setQrPetugas] = useState('')
-  const [qrPejabat, setQrPejabat] = useState('')
 
   const tglPengajuanStr = formatStrDate(
     dataCuti?.tanggal_pengajuan || dataCuti?.tglPengajuan || dataCuti?.tgl || new Date()
@@ -55,15 +55,10 @@ export default function CetakFormulir({
       const petugasText = `Paraf Petugas Cuti: ${petugasCuti?.nama_pegawai || '-'} | NIP: ${petugasCuti?.nip || '-'} | ${namaInstansi}`
       const urlPetugas = await createQRCodeDataUrl(petugasText, { width: 65 })
 
-      // 4. QR Pejabat Pemberi Cuti
-      const pejabatText = `Disetujui oleh Pejabat Pemberi Cuti: ${dataCuti?.namaPejabat || '-'} | NIP: ${dataCuti?.nipPejabat || '-'} | Tgl: ${tglPejabatStr} | ${namaInstansi}`
-      const urlPejabat = await createQRCodeDataUrl(pejabatText, { width: 70 })
-
       if (isMounted) {
         setQrPemohon(urlPemohon)
         setQrAtasan(urlAtasan)
         setQrPetugas(urlPetugas)
-        setQrPejabat(urlPejabat)
       }
     }
 
@@ -612,12 +607,15 @@ export default function CetakFormulir({
             <tr>
               <td colSpan={3} className="p-1 border border-black"></td>
               <td className="p-1.5 border border-black text-center align-bottom">
-                <p className="text-[9px]">{kotaInstansi}, {tglPejabatStr}</p>
-                {qrPejabat ? (
-                  <img src={qrPejabat} alt="TTD Pejabat" className="w-11 h-11 mx-auto object-contain my-1" />
-                ) : (
-                  <div className="h-11"></div>
-                )}
+                <img
+                  src={logoBsre}
+                  alt="Balai Sertifikasi Elektronik (BSrE)"
+                  className="h-9 sm:h-10 w-auto mx-auto object-contain my-1.5"
+                  onError={(e) => {
+                    e.target.onerror = null
+                    e.target.src = '/logo-bsre.jpg'
+                  }}
+                />
                 <p className="font-bold text-[9.5px]">
                   ({dataCuti?.namaPejabat || '-'})
                 </p>
