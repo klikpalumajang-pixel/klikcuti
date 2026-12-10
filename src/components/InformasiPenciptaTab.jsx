@@ -6,7 +6,9 @@ import {
   Building2,
   UserCheck,
   Layers,
-  ArrowLeft
+  ArrowLeft,
+  Mail,
+  Phone
 } from 'lucide-react'
 import logoKlikCuti from '../assets/logo-klikcuti.png'
 
@@ -74,13 +76,41 @@ export default function InformasiPenciptaTab({ onNavigate }) {
           </div>
         </div>
 
-        <p className="text-sm text-stone-700 leading-relaxed">
-          Aplikasi <strong className="font-extrabold text-[#1A3B2B]">KlikCuti</strong> dikembangkan oleh{' '}
-          <strong className="text-stone-900">Abdul Kodir, S.Ag., M.M.</strong> (Sekretaris Pengadilan Agama
-          Lumajang Kelas IA) dengan Hak Cipta &copy; bangQo-2026. Aplikasi ini dipersembahkan secara sukarela guna
-          mendukung layanan pengajuan cuti warga Peradilan Agama secara cepat, kolaboratif dan efisien dengan
-          melibatkan aparatur dalam pengelolaannya.
-        </p>
+        <div className="space-y-3 text-sm text-stone-700 leading-relaxed">
+          <p>
+            <strong className="font-extrabold text-[#1A3B2B]">KlikCuti</strong> dikembangkan oleh{' '}
+            <strong className="text-stone-900">Sekretaris Pengadilan Agama Lumajang periode 2025</strong>. Aplikasi
+            ini merupakan karya yang dilindungi hak cipta &copy; bangQo-2026.
+          </p>
+          <p>
+            KlikCuti hadir untuk mendukung layanan pengajuan cuti agar dapat berjalan lebih cepat, mudah, kolaboratif,
+            dan efisien melalui keterlibatan aparatur dalam proses pengelolaannya.
+          </p>
+          <div className="space-y-1.5">
+            <p>
+              Bagi siapa pun yang berminat untuk memperoleh informasi lebih lanjut atau memanfaatkan aplikasi ini,
+              khususnya warga Peradilan Agama, dapat menghubungi melalui kontak berikut:
+            </p>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 pt-1">
+              <a
+                href="mailto:myname.kodir@gmail.com"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-[#E5DCC2] text-xs font-bold text-[#1A3B2B] transition shadow-2xs w-max"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#B55A30] shrink-0" />
+                <span>Email: myname.kodir@gmail.com</span>
+              </a>
+              <a
+                href="https://wa.me/6285232575331"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-[#E5DCC2] text-xs font-bold text-[#1A3B2B] transition shadow-2xs w-max"
+              >
+                <Phone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span>WhatsApp: 085232575331</span>
+              </a>
+            </div>
+          </div>
+        </div>
 
         <div className="bg-white/75 border border-[#E5DCC2] rounded-2xl p-4 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-[#1A3B2B] shrink-0 mt-0.5" />
@@ -100,12 +130,22 @@ export default function InformasiPenciptaTab({ onNavigate }) {
             </div>
             <h3 className="text-sm font-black">Pencipta &amp; Pengembang</h3>
           </div>
-          <div className="text-xs text-gray-600 space-y-1 leading-relaxed">
-            <p className="font-extrabold text-gray-900 text-sm">Abdul Kodir, S.Ag., M.M.</p>
+          <div className="text-xs text-gray-600 space-y-1.5 leading-relaxed">
+            <p className="font-extrabold text-gray-900 text-sm">Sekretaris Pengadilan Agama Lumajang</p>
             <p className="flex items-center gap-1.5">
               <Building2 className="w-3.5 h-3.5 text-[#B55A30] shrink-0" />
-              <span>Sekretaris Pengadilan Agama Lumajang Kelas IA</span>
+              <span>Periode 2025 &bull; Hak Cipta &copy; bangQo-2026</span>
             </p>
+            <div className="pt-1 space-y-1 text-[11px] font-semibold text-gray-700">
+              <p className="flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#B55A30] shrink-0" />
+                <span>Email: myname.kodir@gmail.com</span>
+              </p>
+              <p className="flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span>WhatsApp: 085232575331</span>
+              </p>
+            </div>
           </div>
         </div>
 
@@ -114,13 +154,13 @@ export default function InformasiPenciptaTab({ onNavigate }) {
             <div className="p-2 rounded-xl bg-orange-50 text-[#B55A30]">
               <Award className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-black">Lisensi &amp; Dedikasi</h3>
+            <h3 className="text-sm font-black">Tujuan &amp; Hak Cipta</h3>
           </div>
           <div className="text-xs text-gray-600 space-y-1 leading-relaxed">
             <p className="font-extrabold text-gray-900 text-sm">Hak Cipta &copy; bangQo-2026</p>
             <p>
-              Dipersembahkan secara sukarela untuk mendukung layanan kepegawaian warga Peradilan Agama secara
-              cepat, kolaboratif, dan efisien.
+              Mendukung layanan pengajuan cuti agar dapat berjalan lebih cepat, mudah, kolaboratif, dan efisien
+              melalui keterlibatan aparatur dalam proses pengelolaannya.
             </p>
           </div>
         </div>

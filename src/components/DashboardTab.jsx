@@ -288,12 +288,31 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, isD
               <span>Tentang Pencipta KlikCuti</span>
             </h3>
             <p>
-              Aplikasi <strong className="font-extrabold text-[#1A3B2B]">KlikCuti</strong> dikembangkan oleh{' '}
-              <strong className="text-stone-900">Abdul Kodir, S.Ag., M.M.</strong> (Sekretaris Pengadilan Agama
-              Lumajang Kelas IA) dengan Hak Cipta &copy; bangQo-2026. Aplikasi ini dipersembahkan secara sukarela guna
-              mendukung layanan pengajuan cuti warga Peradilan Agama secara cepat, kolaboratif dan efisien dengan
-              melibatkan aparatur dalam pengelolaanya.
+              <strong className="font-extrabold text-[#1A3B2B]">KlikCuti</strong> dikembangkan oleh{' '}
+              <strong className="text-stone-900">Sekretaris Pengadilan Agama Lumajang periode 2025</strong>. Aplikasi
+              ini merupakan karya yang dilindungi hak cipta &copy; bangQo-2026.
             </p>
+            <p>
+              KlikCuti hadir untuk mendukung layanan pengajuan cuti agar dapat berjalan lebih cepat, mudah,
+              kolaboratif, dan efisien melalui keterlibatan aparatur dalam proses pengelolaannya.
+            </p>
+            <p>
+              Bagi siapa pun yang berminat untuk memperoleh informasi lebih lanjut atau memanfaatkan aplikasi ini,
+              khususnya warga Peradilan Agama, dapat menghubungi melalui kontak berikut:
+            </p>
+            <div className="flex flex-wrap gap-3 text-[11px] font-bold text-[#1A3B2B]">
+              <a href="mailto:myname.kodir@gmail.com" className="underline hover:text-[#B55A30]">
+                Email: myname.kodir@gmail.com
+              </a>
+              <a
+                href="https://wa.me/6285232575331"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-[#B55A30]"
+              >
+                WhatsApp: 085232575331
+              </a>
+            </div>
             <p className="text-[11px] font-bold text-[#1A3B2B]/85 pt-1">
               Seluruh hak dilindungi; dilarang menghapus, mengubah, atau menghilangkan identitas pencipta tanpa izin
               tertulis.
