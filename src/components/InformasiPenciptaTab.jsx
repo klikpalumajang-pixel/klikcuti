@@ -79,8 +79,11 @@ export default function InformasiPenciptaTab({ onNavigate }) {
         <div className="space-y-3 text-sm text-stone-700 leading-relaxed">
           <p>
             <strong className="font-extrabold text-[#1A3B2B]">KlikCuti</strong> dikembangkan oleh{' '}
-            <strong className="text-stone-900">Sekretaris Pengadilan Agama Lumajang periode 2025</strong>. Aplikasi
-            ini merupakan karya yang dilindungi hak cipta &copy; bangQo-2026.
+            <strong className="text-stone-900">Sekretaris Pengadilan Agama Lumajang periode 2025</strong>.
+          </p>
+          <p>
+            Aplikasi ini merupakan karya yang dilindungi hak cipta{' '}
+            <span className="whitespace-nowrap">&copy; bangQo-2026</span>.
           </p>
           <p>
             KlikCuti hadir untuk mendukung layanan pengajuan cuti agar dapat berjalan lebih cepat, mudah, kolaboratif,
