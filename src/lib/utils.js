@@ -219,14 +219,26 @@ export function extractGoogleDriveFileId(url = '') {
   return ''
 }
 
+function isSafeAttachmentDataUrl(dataUrl) {
+  const s = String(dataUrl || '').trim()
+  return (
+    /^data:application\/pdf(;base64)?,/i.test(s) ||
+    /^data:image\/(png|jpe?g|webp|gif|bmp)(;base64)?,/i.test(s) ||
+    /^data:image\/svg\+xml(;utf8|,|;base64)/i.test(s)
+  )
+}
+
 export function serializeLampiranFile({ fileName = '', fileBase64 = '', fileMime = '', externalUrl = '' } = {}) {
   const cleanUrl = String(externalUrl || '').trim()
-  if (cleanUrl) return cleanUrl
+  if (cleanUrl) {
+    return /^https?:\/\//i.test(cleanUrl) ? cleanUrl : ''
+  }
 
   const rawData = String(fileBase64 || '').trim()
   if (!rawData) return ''
   if (/^https?:\/\//i.test(rawData)) return rawData
   if (rawData.startsWith('data:')) {
+    if (!isSafeAttachmentDataUrl(rawData)) return ''
     const cleanName = String(fileName || 'lampiran').trim() || 'lampiran'
     const cleanMime = String(fileMime || '').trim()
     return JSON.stringify({
@@ -261,9 +273,24 @@ export function parseLampiranFile(rawVal) {
       const obj = JSON.parse(raw)
       if (obj && typeof obj.dataUrl === 'string' && obj.dataUrl.trim()) {
         const dataUrl = obj.dataUrl.trim()
+        if (!isSafeAttachmentDataUrl(dataUrl)) {
+          return {
+            hasAttachment: false,
+            kind: 'none',
+            name: '',
+            mime: '',
+            previewUrl: '',
+            externalUrl: '',
+            downloadUrl: '',
+            isImage: false,
+            isPdf: false,
+            isGoogleDrive: false,
+            label: ''
+          }
+        }
         const mime = String(obj.mime || '').toLowerCase()
         const isImage = mime.startsWith('image/') || /^data:image\//i.test(dataUrl)
-        const isPdf = mime === 'application/pdf' || /^data:application\/pdf/i.test(dataUrl)
+        const isPdf = !isImage && (mime === 'application/pdf' || /^data:application\/pdf/i.test(dataUrl))
         return {
           hasAttachment: true,
           kind: 'data_url',
@@ -284,8 +311,23 @@ export function parseLampiranFile(rawVal) {
   }
 
   if (/^data:/i.test(raw)) {
+    if (!isSafeAttachmentDataUrl(raw)) {
+      return {
+        hasAttachment: false,
+        kind: 'none',
+        name: '',
+        mime: '',
+        previewUrl: '',
+        externalUrl: '',
+        downloadUrl: '',
+        isImage: false,
+        isPdf: false,
+        isGoogleDrive: false,
+        label: ''
+      }
+    }
     const isImage = /^data:image\//i.test(raw)
-    const isPdf = /^data:application\/pdf/i.test(raw)
+    const isPdf = !isImage && /^data:application\/pdf/i.test(raw)
     return {
       hasAttachment: true,
       kind: 'data_url',

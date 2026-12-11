@@ -1,4 +1,146 @@
-import { supabase, isSupabaseConfigured, isDemoMode } from '../lib/supabase.js'
+import { supabase as rawSupabase, isSupabaseConfigured, isDemoMode } from '../lib/supabase.js'
+
+const IS_LOCALHOST_DEV =
+  typeof window !== 'undefined' &&
+  /^(localhost|127\.0\.0\.1)$/i.test(window.location?.hostname || '')
+
+let _localServerApiChecked = false
+let _localServerApiReady = false
+
+async function detectServerApiForLocalhost() {
+  if (!IS_LOCALHOST_DEV) return true
+  if (_localServerApiChecked) return _localServerApiReady
+  _localServerApiChecked = true
+  try {
+    const res = await fetch('/api/auth?action=health', { method: 'GET', credentials: 'include' })
+    const ct = res.headers.get('content-type') || ''
+    _localServerApiReady = res.ok && ct.includes('application/json')
+  } catch {
+    _localServerApiReady = false
+  }
+  return _localServerApiReady
+}
+
+function shouldUseServerProxy() {
+  if (!isSupabaseConfigured()) return false
+  if (!IS_LOCALHOST_DEV) return true
+  return _localServerApiReady
+}
+
+class ServerTableQuery {
+  constructor(table) {
+    this.table = table
+    this.op = 'select'
+    this.selectCols = '*'
+    this.filters = []
+    this.orders = []
+    this.limitNum = null
+    this.singleMode = null
+    this.payload = null
+    this.onConflict = undefined
+    this.returning = false
+  }
+  select(cols = '*') {
+    if (this.op !== 'select') {
+      this.returning = true
+      this.selectCols = cols
+    } else {
+      this.selectCols = cols
+    }
+    return this
+  }
+  insert(rows) {
+    this.op = 'insert'
+    this.payload = rows
+    return this
+  }
+  upsert(rows, opts = {}) {
+    this.op = 'upsert'
+    this.payload = rows
+    this.onConflict = opts?.onConflict
+    return this
+  }
+  update(values) {
+    this.op = 'update'
+    this.payload = values
+    return this
+  }
+  delete() {
+    this.op = 'delete'
+    return this
+  }
+  eq(col, val) {
+    this.filters.push({ type: 'eq', col, val })
+    return this
+  }
+  ilike(col, val) {
+    this.filters.push({ type: 'ilike', col, val })
+    return this
+  }
+  in(col, val) {
+    this.filters.push({ type: 'in', col, val })
+    return this
+  }
+  order(col, opts = {}) {
+    this.orders.push({ col, ascending: opts?.ascending !== false })
+    return this
+  }
+  limit(n) {
+    this.limitNum = n
+    return this
+  }
+  single() {
+    this.singleMode = 'single'
+    return this
+  }
+  maybeSingle() {
+    this.singleMode = 'maybeSingle'
+    return this
+  }
+  then(resolve, reject) {
+    return this._execute().then(resolve, reject)
+  }
+  async _execute() {
+    try {
+      const res = await fetch('/api/data', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          table: this.table,
+          op: this.op,
+          select: this.selectCols,
+          filters: this.filters,
+          orders: this.orders,
+          limit: this.limitNum,
+          singleMode: this.singleMode,
+          payload: this.payload,
+          onConflict: this.onConflict,
+          returning: this.returning
+        })
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        return {
+          data: null,
+          error: json?.error || { message: json?.reason || `HTTP ${res.status}` }
+        }
+      }
+      return { data: json?.data ?? null, error: json?.error ?? null }
+    } catch (err) {
+      return { data: null, error: { message: err?.message || 'Koneksi server gagal' } }
+    }
+  }
+}
+
+const supabase = {
+  from(table) {
+    if (shouldUseServerProxy()) {
+      return new ServerTableQuery(table)
+    }
+    return rawSupabase.from(table)
+  }
+}
 import {
   DEMO_APP_SETTINGS,
   DEMO_PEGAWAI,
@@ -200,9 +342,38 @@ export async function getAppSettings() {
   const localSettings = getAppSettingsSync()
   if (!isSupabaseConfigured()) return localSettings
 
+  const serverReady = await detectServerApiForLocalhost()
+  if (serverReady) {
+    try {
+      const res = await fetch('/api/auth?action=public_settings', {
+        method: 'GET',
+        credentials: 'include'
+      })
+      if (res.ok) {
+        const json = await res.json()
+        const s = json?.settings
+        if (s && typeof s === 'object' && Object.keys(s).length > 0) {
+          const merged = {
+            ...localSettings,
+            ...s,
+            tahunKuota: String(s.tahunKuota || localSettings.tahunKuota).trim() || localSettings.tahunKuota,
+            namaInstansi: String(s.namaInstansi || localSettings.namaInstansi).trim() || localSettings.namaInstansi,
+            kodeSatker: String(s.kodeSatker || localSettings.kodeSatker).trim() || localSettings.kodeSatker,
+            namaPta: String(s.namaPta || localSettings.namaPta).trim() || localSettings.namaPta,
+            alamatInstansi: String(s.alamatInstansi || localSettings.alamatInstansi).trim() || localSettings.alamatInstansi
+          }
+          setLocal('app_settings', merged)
+          return merged
+        }
+      }
+    } catch (e) {
+      console.warn('getAppSettings public_settings fallback:', e)
+    }
+  }
+
   try {
     const cfgKeys = Object.values(APP_CFG_USERNAMES)
-    const { data, error } = await supabase
+    const { data, error } = await rawSupabase
       .from('users')
       .select('username, password')
       .in('username', cfgKeys)
@@ -271,15 +442,41 @@ export async function verifyUserSession(sessionUser) {
   if (!cleanU || cleanU.startsWith('__cfg_')) return { valid: false, user: null }
 
   if (isSupabaseConfigured()) {
+    const serverReady = await detectServerApiForLocalhost()
+    if (serverReady) {
+      try {
+        const res = await fetch('/api/auth?action=me', {
+          method: 'GET',
+          credentials: 'include'
+        })
+        if (res.status === 401) {
+          return { valid: false, user: null }
+        }
+        const json = await res.json().catch(() => ({}))
+        if (res.ok && json?.valid && json?.user) {
+          return {
+            valid: true,
+            user: json.user,
+            offlineFallback: Boolean(json.offlineFallback)
+          }
+        }
+      } catch {
+        return { valid: true, user: sessionUser, offlineFallback: true }
+      }
+    }
+
+    if (!IS_LOCALHOST_DEV) {
+      return { valid: false, user: null }
+    }
+
     try {
-      const { data: userRow, error } = await supabase
+      const { data: userRow, error } = await rawSupabase
         .from('users')
         .select('username, role')
         .ilike('username', cleanU)
         .maybeSingle()
 
       if (error) {
-        // Jika offline / error jaringan sesaat, pertahankan sesi hanya bila role bukan admin yang belum terkonfirmasi
         return { valid: true, user: sessionUser, offlineFallback: true }
       }
       if (!userRow || userRow.role === 'config') return { valid: false, user: null }
@@ -289,7 +486,7 @@ export async function verifyUserSession(sessionUser) {
       let linkBarcode = ''
 
       if (userRow.username !== 'admin') {
-        const { data: pegData } = await supabase
+        const { data: pegData } = await rawSupabase
           .from('pegawai')
           .select('nama_pegawai, jabatan, link_barcode_ttd, status')
           .eq('nip', userRow.username)
@@ -509,8 +706,30 @@ export async function saveAppSettings(partialSettings = {}, currentUser = null) 
 // ============================================================================
 export async function checkDatabaseConnection() {
   if (isSupabaseConfigured()) {
+    const serverReady = await detectServerApiForLocalhost()
+    if (serverReady) {
+      try {
+        const res = await fetch('/api/auth?action=health', { method: 'GET', credentials: 'include' })
+        if (res.ok) {
+          const health = await res.json()
+          return {
+            isSupabase: Boolean(health?.isSupabase ?? true),
+            connected: Boolean(health?.connected),
+            hasServiceRole: Boolean(health?.hasServiceRole),
+            message: health?.message || '🟢 Supabase Cloud Terhubung'
+          }
+        }
+      } catch (err) {
+        return {
+          isSupabase: true,
+          connected: false,
+          message: `🔴 Supabase Error: ${err.message || 'Koneksi gagal'}`
+        }
+      }
+    }
+
     try {
-      const { data, error } = await supabase.from('pegawai').select('nip').limit(1)
+      const { data, error } = await rawSupabase.from('pegawai').select('nip').limit(1)
       if (error) throw error
       return {
         isSupabase: true,
@@ -537,19 +756,59 @@ export async function checkDatabaseConnection() {
 }
 
 // ============================================================================
-// AUTENTIKASI: LOGIN, REGISTER, FORGOT PASSWORD
+// AUTENTIKASI: LOGIN, LOGOUT, REGISTER, FORGOT PASSWORD
 // ============================================================================
+export async function logoutUser() {
+  if (!isSupabaseConfigured()) return { success: true }
+  const serverReady = await detectServerApiForLocalhost()
+  if (!serverReady) return { success: true }
+  try {
+    await fetch('/api/auth', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'logout' })
+    })
+  } catch {}
+  return { success: true }
+}
+
 export async function loginUser(username, password) {
   const cleanU = cleanNip(username).toLowerCase()
   const cleanP = (password || '').toString().trim()
-  const hashedInput = await hashPassword(cleanP)
 
   if (isSupabaseConfigured()) {
+    const serverReady = await detectServerApiForLocalhost()
+    if (serverReady) {
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'login', username: cleanU, password: cleanP })
+        })
+        const json = await res.json().catch(() => ({}))
+        if (res.ok && json?.success && json?.user) {
+          return { success: true, user: json.user }
+        }
+        return {
+          success: false,
+          message: json?.message || 'NIP atau Password salah!'
+        }
+      } catch (err) {
+        return { success: false, message: `Gagal menghubungi server autentikasi: ${err.message}` }
+      }
+    }
+
+    if (!IS_LOCALHOST_DEV) {
+      return { success: false, message: 'Server autentikasi belum tersedia.' }
+    }
+
+    const hashedInput = await hashPassword(cleanP)
     try {
-      // 1. Cek tabel users
-      const { data: userRows, error } = await supabase
+      const { data: userRows, error } = await rawSupabase
         .from('users')
-        .select('*')
+        .select('username, password, role')
         .ilike('username', cleanU)
 
       if (error) throw error
@@ -563,15 +822,14 @@ export async function loginUser(username, password) {
             (user.password === '' && cleanP === '123456')
 
           if (isMatch) {
-            // Ambil nama & jabatan
             let nama = user.username === 'admin' ? 'Administrator Sistem' : user.username
             let jabatan = user.role === 'admin' ? 'Super Admin' : 'Pegawai'
             let linkBarcode = ''
 
             if (user.username !== 'admin') {
-              const { data: pegData } = await supabase
+              const { data: pegData } = await rawSupabase
                 .from('pegawai')
-                .select('*')
+                .select('nama_pegawai, jabatan, link_barcode_ttd, status')
                 .eq('nip', user.username)
                 .maybeSingle()
 
@@ -599,26 +857,13 @@ export async function loginUser(username, password) {
         }
       }
 
-      // Jika user admin pertama kali dan belum ada di tabel users
-      if (cleanU === 'admin' && cleanP === '123456') {
-        await supabase.from('users').upsert({ username: 'admin', password: hashedInput, role: 'admin' })
-        return {
-          success: true,
-          user: {
-            username: 'admin',
-            role: 'admin',
-            nama: 'Administrator Sistem',
-            jabatan: 'Super Admin',
-            linkBarcode: ''
-          }
-        }
-      }
-
-      return { success: false, message: 'NIP atau Password salah! (Default PIN baru: 123456)' }
+      return { success: false, message: 'NIP atau Password salah!' }
     } catch (err) {
       return { success: false, message: `Error Database Supabase: ${err.message}` }
     }
   }
+
+  const hashedInput = await hashPassword(cleanP)
 
   // --- LOCAL FALLBACK ---
   const users = getLocal('users', INITIAL_USERS)
@@ -679,8 +924,29 @@ export async function registerUser(nip, password) {
   const hashedPass = await hashPassword(cleanP)
 
   if (isSupabaseConfigured()) {
+    const serverReady = await detectServerApiForLocalhost()
+    if (serverReady) {
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'register', nip: cleanN, password: cleanP })
+        })
+        const json = await res.json().catch(() => ({}))
+        return {
+          success: Boolean(res.ok && json?.success),
+          message: json?.message || (res.ok ? 'Daftar akun berhasil!' : 'Gagal mendaftar akun.')
+        }
+      } catch (err) {
+        return { success: false, message: err.message }
+      }
+    }
+    if (!IS_LOCALHOST_DEV) {
+      return { success: false, message: 'Server autentikasi belum tersedia.' }
+    }
     try {
-      const { data: peg, error: pegErr } = await supabase
+      const { data: peg, error: pegErr } = await rawSupabase
         .from('pegawai')
         .select('nip, status')
         .eq('nip', cleanN)
@@ -694,7 +960,7 @@ export async function registerUser(nip, password) {
         return { success: false, message: `Status kepegawaian Anda ${peg.status}. Tidak dapat mendaftar akun.` }
       }
 
-      const { data: existingUser, error: chkErr } = await supabase
+      const { data: existingUser, error: chkErr } = await rawSupabase
         .from('users')
         .select('username, password')
         .eq('username', cleanN)
@@ -708,7 +974,7 @@ export async function registerUser(nip, password) {
         }
       }
 
-      const { error: userErr } = await supabase
+      const { error: userErr } = await rawSupabase
         .from('users')
         .upsert({ username: cleanN, password: hashedPass, role: 'pegawai' }, { onConflict: 'username' })
 
@@ -763,8 +1029,34 @@ export async function forgotPasswordUser(nip, password, verifikasiWa = '') {
   const hashedPass = await hashPassword(cleanP)
 
   if (isSupabaseConfigured()) {
+    const serverReady = await detectServerApiForLocalhost()
+    if (serverReady) {
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'forgot_password',
+            nip: cleanN,
+            password: cleanP,
+            verifikasiWa: cleanWa4
+          })
+        })
+        const json = await res.json().catch(() => ({}))
+        return {
+          success: Boolean(res.ok && json?.success),
+          message: json?.message || (res.ok ? 'PIN berhasil diubah!' : 'Gagal reset PIN.')
+        }
+      } catch (err) {
+        return { success: false, message: err.message }
+      }
+    }
+    if (!IS_LOCALHOST_DEV) {
+      return { success: false, message: 'Server autentikasi belum tersedia.' }
+    }
     try {
-      const { data: peg } = await supabase
+      const { data: peg } = await rawSupabase
         .from('pegawai')
         .select('nip, no_wa, status')
         .eq('nip', cleanN)
@@ -785,7 +1077,7 @@ export async function forgotPasswordUser(nip, password, verifikasiWa = '') {
         return { success: false, message: '4 digit terakhir nomor WhatsApp verifikasi tidak cocok.' }
       }
 
-      const { error: upErr } = await supabase
+      const { error: upErr } = await rawSupabase
         .from('users')
         .upsert({ username: cleanN, password: hashedPass, role: 'pegawai' }, { onConflict: 'username' })
       if (upErr) throw upErr
@@ -1666,33 +1958,22 @@ export async function getKontakPenerimaIzinKeluar(kategori = 'Hakim', targetTaha
 // ============================================================================
 // WHATSAPP GATEWAY (FONNTE API)
 // ============================================================================
-const FONNTE_TOKEN = (
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_FONNTE_TOKEN) ||
-  (typeof process !== 'undefined' && process.env?.VITE_FONNTE_TOKEN) ||
-  ''
-).trim()
-
+// Token gateway WA TIDAK PERNAH dibundel di browser. Semua panggilan WA melewati /api/fonnte.
 export async function cekStatusFonnte() {
   if (DEMO_ACTIVE) {
     return { status: false, reason: 'Gateway WA dinonaktifkan pada Versi Demo' }
   }
   try {
-    if (FONNTE_TOKEN) {
-      const res = await fetch('https://api.fonnte.com/device', {
-        method: 'POST',
-        headers: {
-          Authorization: FONNTE_TOKEN
-        }
-      })
-      return await res.json()
-    }
-
     const res = await fetch('/api/fonnte', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'device' })
     })
-    if (!res.ok) return { status: false, reason: 'Endpoint Gateway WA belum tersedia' }
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}))
+      return { status: false, reason: errJson?.reason || 'Endpoint Gateway WA belum tersedia' }
+    }
     return await res.json()
   } catch (err) {
     return { status: false, reason: err.message }
@@ -1708,35 +1989,19 @@ export async function kirimPesanFonnte(targetPhone, message) {
   }
 
   try {
-    let data
-    if (FONNTE_TOKEN) {
-      const formData = new FormData()
-      formData.append('target', targetPhone)
-      formData.append('message', message)
-      formData.append('countryCode', '62')
-
-      const res = await fetch('https://api.fonnte.com/send', {
-        method: 'POST',
-        headers: {
-          Authorization: FONNTE_TOKEN
-        },
-        body: formData
+    const res = await fetch('/api/fonnte', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'send',
+        target: targetPhone,
+        message
       })
-      data = await res.json()
-    } else {
-      const res = await fetch('/api/fonnte', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'send',
-          target: targetPhone,
-          message
-        })
-      })
-      data = await res.json()
-    }
+    })
+    const data = await res.json().catch(() => ({}))
 
-    if (data && data.status === true) {
+    if (res.ok && data && data.status === true) {
       return { success: true, data }
     }
     return { success: false, reason: data?.reason || 'Gagal mengirim via Fonnte', data }
@@ -1763,6 +2028,7 @@ export async function getFonnteConfigStatus() {
   try {
     const res = await fetch('/api/fonnte', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'config_status' })
     })
@@ -1772,16 +2038,6 @@ export async function getFonnteConfigStatus() {
     }
   } catch {
     // fallback if running locally on vite dev without Vercel serverless
-  }
-  if (FONNTE_TOKEN) {
-    const tail = FONNTE_TOKEN.length > 4 ? FONNTE_TOKEN.slice(-4) : FONNTE_TOKEN
-    return {
-      status: true,
-      configured: true,
-      source: 'local_env',
-      maskedToken: `••••••••${tail}`,
-      canManageInPanel: false
-    }
   }
   return { status: true, configured: false, source: 'none', maskedToken: '', canManageInPanel: false }
 }
@@ -1805,6 +2061,7 @@ export async function saveFonnteTokenConfig({ token, adminUsername, adminPin }) 
   try {
     const res = await fetch('/api/fonnte', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'save_token',
@@ -1842,6 +2099,7 @@ export async function deleteFonnteTokenConfig({ adminUsername, adminPin }) {
   try {
     const res = await fetch('/api/fonnte', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'delete_token',

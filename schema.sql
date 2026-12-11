@@ -278,55 +278,52 @@ ALTER TABLE public.master_kgb ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.penerima_notifikasi ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.izin_keluar ENABLE ROW LEVEL SECURITY;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.izin_keluar TO anon, authenticated;
-
 -- ============================================================================
--- ATURAN ROW LEVEL SECURITY (RLS) - HAK AKSES ADMIN & PEGAWAI
+-- ATURAN ROW LEVEL SECURITY (RLS) KETAT — ZERO ANON ACCESS
 -- ============================================================================
--- 1. HAK AKSES ADMIN:
---    - Dapat mengakses seluruh menu utama, panel admin, kelola 10 master data
---    - Hak penuh (SELECT, INSERT, UPDATE, DELETE) pada seluruh tabel
---    - Berhak menyetujui, menolak, menangguhkan cuti, dan mengisi nomor surat
---
--- 2. HAK AKSES PEGAWAI:
---    - Hanya dapat melihat data pribadinya (pegawai, kuota_cuti, masa_kerja, kgb, riwayat cuti)
---    - TIDAK DAPAT melihat data pegawai lainnya
---    - Dapat mengajukan cuti (INSERT pengajuan_cuti atas NIP pribadinya)
---    - Dapat membaca data referensi pendukung (master_libur, atasan, petugas, pejabat)
+-- Semua akses data dari browser wajib melalui endpoint server Vercel
+-- (/api/auth, /api/data, /api/fonnte) yang memverifikasi sesi HttpOnly Cookie
+-- dan mengakses Supabase menggunakan SUPABASE_SERVICE_ROLE_KEY.
+-- Peran publik `anon` diblokir total agar anon key di browser tidak bisa
+-- membaca atau memodifikasi data tabel secara langsung.
 -- ============================================================================
 
--- Bersihkan policy lama jika ada
 DO $$
 DECLARE
     tbl text;
 BEGIN
-    FOR tbl IN 
-        SELECT tablename FROM pg_tables WHERE schemaname = 'public' 
+    FOR tbl IN
+        SELECT tablename FROM pg_tables WHERE schemaname = 'public'
         AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi', 'izin_keluar')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS "Akses Penuh Anon %I" ON public.%I', tbl, tbl);
         EXECUTE format('DROP POLICY IF EXISTS "Admin Full Access %I" ON public.%I', tbl, tbl);
         EXECUTE format('DROP POLICY IF EXISTS "Pegawai Personal %I" ON public.%I', tbl, tbl);
         EXECUTE format('DROP POLICY IF EXISTS "KlikCuti RLS Policy %I" ON public.%I', tbl, tbl);
+        EXECUTE format('DROP POLICY IF EXISTS "Deny Anon %I" ON public.%I', tbl, tbl);
+        EXECUTE format('CREATE POLICY "Deny Anon %I" ON public.%I FOR ALL TO anon USING (false) WITH CHECK (false)', tbl, tbl);
+        EXECUTE format('CREATE POLICY "Deny Authenticated Direct %I" ON public.%I FOR ALL TO authenticated USING (false) WITH CHECK (false)', tbl, tbl);
     END LOOP;
 END $$;
 
--- 1. KEBIJAKAN PENGGUNA PUBLIK / ANON & APLIKASI WEB KLIKCUTI
--- Catatan: Aplikasi KlikCuti menggunakan autentikasi akun internal dengan tabel `public.users`
--- dan Supabase Anon Key. Kebijakan ini memastikan aplikasi dapat beroperasi dengan aman
--- sambil penegakan aturan hak akses dikendalikan oleh lapisan otentikasi role ('admin' vs 'pegawai').
+REVOKE ALL ON TABLE
+    public.users,
+    public.pegawai,
+    public.masa_kerja,
+    public.master_cuti,
+    public.master_libur,
+    public.pengajuan_cuti,
+    public.petugas_cuti,
+    public.atasan_pns,
+    public.atasan_pppk,
+    public.pemberi_cuti,
+    public.master_kgb,
+    public.penerima_notifikasi,
+    public.izin_keluar
+FROM anon, authenticated;
 
-DO $$
-DECLARE
-    tbl text;
-BEGIN
-    FOR tbl IN 
-        SELECT tablename FROM pg_tables WHERE schemaname = 'public' 
-        AND tablename IN ('users', 'pegawai', 'masa_kerja', 'master_cuti', 'master_libur', 'pengajuan_cuti', 'petugas_cuti', 'atasan_pns', 'atasan_pppk', 'pemberi_cuti', 'master_kgb', 'penerima_notifikasi', 'izin_keluar')
-    LOOP
-        EXECUTE format('CREATE POLICY "KlikCuti RLS Policy %I" ON public.%I FOR ALL USING (true) WITH CHECK (true)', tbl, tbl);
-    END LOOP;
-END $$;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
 
 -- ============================================================================
 -- DATA AWAL BERSIH (SEED DATA DEFAULT TANPA DATA PEGAWAI SATKER TERTENTU)

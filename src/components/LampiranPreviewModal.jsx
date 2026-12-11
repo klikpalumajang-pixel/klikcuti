@@ -255,6 +255,7 @@ export default function LampiranPreviewModal({
                   <iframe
                     src={activePreviewUrl}
                     title={parsed.name || 'Preview Dokumen Lampiran'}
+                    referrerPolicy="no-referrer"
                     className="w-full h-[64vh] bg-white border-0"
                   />
                 </div>

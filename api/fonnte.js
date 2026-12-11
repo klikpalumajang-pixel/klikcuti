@@ -1,15 +1,19 @@
 import crypto from 'node:crypto'
-import { createClient } from '@supabase/supabase-js'
+import {
+  checkRateLimit,
+  getClientIp,
+  getSupabaseServerClient as getServerSb,
+  parseJsonBody,
+  requireAdmin,
+  requireSession,
+  verifyPinServer
+} from './_lib/auth.js'
 
 const CFG_FONNTE_USERNAME = '__cfg_fonnte_token'
-const DEFAULT_HASH_123456 = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
 
 function getEncryptionKey() {
   const seed = String(
-    process.env.FONNTE_CONFIG_SECRET ||
-      process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      process.env.FONNTE_TOKEN ||
-      ''
+    process.env.FONNTE_CONFIG_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || ''
   ).trim()
   if (!seed) return null
   return crypto.createHash('sha256').update(seed, 'utf8').digest()
@@ -54,18 +58,6 @@ function maskToken(token) {
   return `${'•'.repeat(Math.min(12, s.length - 4))}${s.slice(-4)}`
 }
 
-function getSupabaseServerClient() {
-  const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim()
-  const key = String(
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      process.env.VITE_SUPABASE_ANON_KEY ||
-      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-      ''
-  ).trim()
-  if (!url || !key) return null
-  return createClient(url, key)
-}
-
 async function verifyAdminCredentials(sb, adminUsername, adminPin) {
   if (!sb) return { ok: false, reason: 'Koneksi Supabase server belum terkonfigurasi.' }
   const cleanUser = String(adminUsername || '').trim().toLowerCase()
@@ -84,13 +76,8 @@ async function verifyAdminCredentials(sb, adminUsername, adminPin) {
     return { ok: false, reason: 'Akun Administrator tidak ditemukan atau tidak berwenang.' }
   }
 
-  const hashed = crypto.createHash('sha256').update(cleanPin, 'utf8').digest('hex')
-  const isMatch =
-    userRow.password === hashed ||
-    userRow.password === cleanPin ||
-    (cleanPin === '123456' && userRow.password === DEFAULT_HASH_123456)
-
-  if (!isMatch) {
+  const pinCheck = verifyPinServer(userRow.password, cleanPin)
+  if (!pinCheck.ok) {
     return { ok: false, reason: 'PIN Administrator salah. Perubahan token ditolak.' }
   }
   return { ok: true, username: userRow.username }
@@ -117,11 +104,11 @@ async function resolveEffectiveToken(sb) {
         }
       }
     } catch {
-      // fallback to server env
+      // fallback ke server env
     }
   }
 
-  const envToken = String(process.env.FONNTE_TOKEN || process.env.VITE_FONNTE_TOKEN || '').trim()
+  const envToken = String(process.env.FONNTE_TOKEN || '').trim()
   if (envToken) {
     return {
       token: envToken,
@@ -134,25 +121,22 @@ async function resolveEffectiveToken(sb) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store')
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ status: false, reason: 'Method Not Allowed' })
   }
 
-  let body = req.body
-  if (typeof body === 'string') {
-    try {
-      body = JSON.parse(body)
-    } catch {
-      body = {}
-    }
-  }
-
+  const body = parseJsonBody(req)
   const action = String(body?.action || '').trim().toLowerCase()
-  const sb = getSupabaseServerClient()
+  const { sb } = getServerSb()
+  const ip = getClientIp(req)
 
   try {
     if (action === 'config_status') {
+      const session = requireAdmin(req, res)
+      if (!session) return
       const info = await resolveEffectiveToken(sb)
       return res.status(200).json({
         status: true,
@@ -164,6 +148,16 @@ export default async function handler(req, res) {
     }
 
     if (action === 'save_token') {
+      const session = requireAdmin(req, res)
+      if (!session) return
+      const rl = checkRateLimit(`fonnte-admin:${ip}:${session.username}`, 6, 5 * 60 * 1000)
+      if (!rl.allowed) {
+        return res.status(429).json({
+          status: false,
+          reason: `Terlalu banyak percobaan. Coba lagi dalam ${rl.retryAfterSec} detik.`
+        })
+      }
+
       if (!getEncryptionKey()) {
         return res.status(400).json({
           status: false,
@@ -224,6 +218,16 @@ export default async function handler(req, res) {
     }
 
     if (action === 'delete_token') {
+      const session = requireAdmin(req, res)
+      if (!session) return
+      const rl = checkRateLimit(`fonnte-admin:${ip}:${session.username}`, 6, 5 * 60 * 1000)
+      if (!rl.allowed) {
+        return res.status(429).json({
+          status: false,
+          reason: `Terlalu banyak percobaan. Coba lagi dalam ${rl.retryAfterSec} detik.`
+        })
+      }
+
       const auth = await verifyAdminCredentials(sb, body?.adminUsername, body?.adminPin)
       if (!auth.ok) {
         return res.status(401).json({ status: false, reason: auth.reason })
@@ -247,15 +251,16 @@ export default async function handler(req, res) {
       })
     }
 
-    const tokenInfo = await resolveEffectiveToken(sb)
-    if (!tokenInfo.token) {
-      return res.status(200).json({
-        status: false,
-        reason: 'Token Fonnte belum disetel (atur lewat Panel Admin → Pengaturan Notifikasi)'
-      })
-    }
-
     if (action === 'device') {
+      const session = requireAdmin(req, res)
+      if (!session) return
+      const tokenInfo = await resolveEffectiveToken(sb)
+      if (!tokenInfo.token) {
+        return res.status(200).json({
+          status: false,
+          reason: 'Token Fonnte belum disetel (atur lewat Panel Admin → Pengaturan Notifikasi)'
+        })
+      }
       const upstream = await fetch('https://api.fonnte.com/device', {
         method: 'POST',
         headers: { Authorization: tokenInfo.token }
@@ -265,10 +270,34 @@ export default async function handler(req, res) {
     }
 
     if (action === 'send') {
+      const session = requireSession(req, res)
+      if (!session) return
+      const rl = checkRateLimit(`fonnte-send:${session.username}:${ip}`, 40, 60 * 1000)
+      if (!rl.allowed) {
+        return res.status(429).json({
+          status: false,
+          reason: `Batas pengiriman notifikasi tercapai. Coba lagi dalam ${rl.retryAfterSec} detik.`
+        })
+      }
+
       const target = String(body?.target || '').trim()
       const message = String(body?.message || '').trim()
       if (!target || !message) {
         return res.status(400).json({ status: false, reason: 'Nomor tujuan dan pesan wajib diisi' })
+      }
+      if (!/^[0-9+\-\s]{8,25}$/.test(target)) {
+        return res.status(400).json({ status: false, reason: 'Format nomor tujuan tidak valid.' })
+      }
+      if (message.length > 4000) {
+        return res.status(400).json({ status: false, reason: 'Pesan notifikasi melebihi batas panjang.' })
+      }
+
+      const tokenInfo = await resolveEffectiveToken(sb)
+      if (!tokenInfo.token) {
+        return res.status(200).json({
+          status: false,
+          reason: 'Token Fonnte belum disetel (atur lewat Panel Admin → Pengaturan Notifikasi)'
+        })
       }
 
       const formData = new FormData()

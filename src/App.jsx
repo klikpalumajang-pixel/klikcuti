@@ -29,6 +29,7 @@ import {
   getAppSettings,
   saveAppSettings,
   verifyUserSession,
+  logoutUser,
   resetDemoDatabase,
   SESSION_STORAGE_KEY
 } from './services/api'
@@ -169,6 +170,7 @@ export default function App() {
 
   // Logout Handler
   const handleLogout = () => {
+    logoutUser()
     setUser(null)
     setKuota(null)
     try {
