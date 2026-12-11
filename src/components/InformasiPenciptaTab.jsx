@@ -100,13 +100,13 @@ export default function InformasiPenciptaTab({ onNavigate }) {
                 <span>Email: myname.kodir@gmail.com</span>
               </a>
               <a
-                href="https://wa.me/6285232575331"
+                href="https://wa.me/6282314213191"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-[#E5DCC2] text-xs font-bold text-[#1A3B2B] transition shadow-2xs w-max"
               >
                 <Phone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>WhatsApp: 085232575331</span>
+                <span>WhatsApp: 082314213191</span>
               </a>
             </div>
           </div>
@@ -143,7 +143,7 @@ export default function InformasiPenciptaTab({ onNavigate }) {
               </p>
               <p className="flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>WhatsApp: 085232575331</span>
+                <span>WhatsApp: 082314213191</span>
               </p>
             </div>
           </div>

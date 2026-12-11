@@ -305,12 +305,12 @@ export default function DashboardTab({ user, kuota, onNavigate, appSettings, isD
                 Email: myname.kodir@gmail.com
               </a>
               <a
-                href="https://wa.me/6285232575331"
+                href="https://wa.me/6282314213191"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline hover:text-[#B55A30]"
               >
-                WhatsApp: 085232575331
+                WhatsApp: 082314213191
               </a>
             </div>
             <p className="text-[11px] font-bold text-[#1A3B2B]/85 pt-1">
